@@ -86,15 +86,13 @@
               class="block px-4 py-2.5 text-sm text-[#EDEDEC] hover:bg-[#1f1f1f] transition-colors">
               Legal
             </a>
-            @if(!auth()->user()->is_guest)
-              <form method="POST" action="{{ route('logout') }}" class="m-0">
-                @csrf
-                <button type="submit"
-                    class="block w-full text-left px-4 py-2.5 text-sm text-[#EDEDEC] hover:bg-[#1f1f1f] transition-colors">
-                    Log Out
-                </button>
-              </form>
-            @endif
+            <form method="POST" action="{{ route('logout') }}" class="m-0">
+              @csrf
+              <button type="submit"
+                  class="block w-full text-left px-4 py-2.5 text-sm text-[#EDEDEC] hover:bg-[#1f1f1f] transition-colors">
+                  Log Out
+              </button>
+            </form>
           </div>
         </div>
       </div>
