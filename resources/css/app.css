@@ -114,9 +114,11 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
 }
 
 /* header / nav */
-/* overflow-x:clip contains a crowded nav without expanding the page, while
-   overflow-y stays visible so the account dropdown can still overflow downward. */
-.sp-header { position:sticky; top:0; z-index:60; background:color-mix(in srgb,var(--sp-bg) 80%, transparent); backdrop-filter:blur(12px); border-bottom:1px solid var(--sp-border); overflow-x:clip; }
+/* No overflow clip on the header: iOS Safari treats `overflow-x:clip` as clipping the
+   account dropdown too (it overflows downward), hiding the menu on real phones. Horizontal
+   page overflow is already contained by `html`/`.sp-body` (overflow-x:hidden), so the nav
+   still can't push the page sideways, and the dropdown is free to overflow below the header. */
+.sp-header { position:sticky; top:0; z-index:60; background:color-mix(in srgb,var(--sp-bg) 80%, transparent); backdrop-filter:blur(12px); border-bottom:1px solid var(--sp-border); }
 .sp-nav { display:flex; align-items:center; gap:28px; height:72px; }
 .sp-brand { font-family:var(--sp-font-display); font-size:33px; font-weight:600; letter-spacing:.3px; line-height:1; display:flex; align-items:baseline; gap:9px; color:var(--sp-text); }
 .sp-brand .dot { color:var(--sp-velvet); }
