@@ -10,8 +10,8 @@
             100% { opacity: 1; transform: translateY(0); }
         }
         @keyframes pulseGlow {
-            0%, 100% { box-shadow: 0 0 8px rgba(234, 179, 8, 0.3); }
-            50% { box-shadow: 0 0 20px rgba(234, 179, 8, 0.6); }
+            0%, 100% { box-shadow: 0 0 8px color-mix(in srgb, var(--sp-brass) 35%, transparent); }
+            50% { box-shadow: 0 0 20px color-mix(in srgb, var(--sp-brass) 60%, transparent); }
         }
         @keyframes crownDrop {
             0% { opacity: 0; transform: translateY(-60px) rotate(-10deg); }
@@ -34,24 +34,29 @@
             100% { opacity: 1; transform: translateY(0); letter-spacing: 0.05em; }
         }
         @keyframes goldenPulse {
-            0%, 100% { text-shadow: 0 0 10px rgba(234, 179, 8, 0.3); }
-            50% { text-shadow: 0 0 30px rgba(234, 179, 8, 0.6), 0 0 60px rgba(234, 179, 8, 0.2); }
+            0%, 100% { text-shadow: 0 0 10px color-mix(in srgb, var(--sp-brass) 35%, transparent); }
+            50% { text-shadow: 0 0 30px color-mix(in srgb, var(--sp-brass) 60%, transparent), 0 0 60px color-mix(in srgb, var(--sp-brass) 25%, transparent); }
         }
         @keyframes jewelSparkle {
             0%, 100% { opacity: 0.6; }
             50% { opacity: 1; }
         }
         .match-active { animation: pulseGlow 2s ease-in-out infinite; }
-        .bracket-slot { 
-            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); 
+        .bracket-slot {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
         }
         .bracket-slot.dimmed { opacity: 0.3; }
         .bracket-slot.eliminated {
             opacity: 0.25;
         }
         .bracket-slot.advanced {
-            border-color: rgba(234, 179, 8, 0.5) !important;
-            color: #eab308 !important;
+            border-color: var(--sp-brass) !important;
+            color: var(--sp-brass) !important;
+        }
+        /* Hover for the active matchup (replaces the old inline gold hover utilities). */
+        .sp-bk-hover:hover {
+            border-color: var(--sp-brass) !important;
+            background: color-mix(in srgb, var(--sp-brass) 10%, transparent) !important;
         }
         .jewel-sparkle { animation: jewelSparkle 2s ease-in-out infinite; }
         @media (min-width: 768px) {
@@ -70,7 +75,9 @@
         }
     </style>
 
-    <div class="min-h-[calc(100vh-8rem)] px-1 py-2 sm:p-4 flex flex-col"
+    {{-- Phones fill the space between header and footer (flex-1) so centered phases
+         (finals) sit at the true middle; md+ keeps the original fixed min-height. --}}
+    <div class="flex-1 md:flex-none md:min-h-[calc(100vh-8rem)] px-1 py-2 sm:p-4 flex flex-col"
          x-data="bracketGame()"
          x-cloak>
 
@@ -79,17 +86,17 @@
              x-transition:leave="transition ease-in duration-500"
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0"
-             class="fixed inset-0 z-50 flex items-center justify-center bg-[#0a0a0a]">
+             class="fixed inset-0 z-[100] flex items-center justify-center bg-[var(--sp-bg)]">
             <div class="text-center">
-                <h1 class="font-brand text-5xl sm:text-7xl text-white mb-4"
+                <h1 class="sp-display text-5xl sm:text-7xl text-[var(--sp-text)] mb-4"
                     style="animation: titleReveal 1.2s ease-out forwards">
                     {{ $userGame->title }}
                 </h1>
-                <p class="text-[#A1A09A] text-sm sm:text-base"
+                <p class="text-[var(--sp-text-2)] text-sm sm:text-base"
                    style="animation: fadeSlideUp 0.8s ease-out 0.8s both">
                     <span x-text="seeds.length"></span> entries · <span x-text="totalRounds"></span> rounds
                 </p>
-                <p class="text-[#A1A09A] text-xs mt-2"
+                <p class="text-[var(--sp-text-3)] text-xs mt-2"
                    style="animation: fadeSlideUp 0.8s ease-out 1.2s both">
                     Tournament Bracket
                 </p>
@@ -101,117 +108,107 @@
              x-transition:enter="transition ease-out duration-700"
              x-transition:enter-start="opacity-0"
              x-transition:enter-end="opacity-100"
-             class="fixed inset-0 z-50 flex items-center justify-center bg-[#0a0a0a]/95">
+             class="fixed inset-0 z-[100] flex items-center justify-center bg-[var(--sp-bg)]">
             <div class="text-center relative" style="min-width: 300px; min-height: 400px;">
-                {{-- Crown SVG --}}
-                <div class="mb-6" style="animation: crownDrop 1s ease-out 0.3s both">
+                {{-- Crown SVG (brass via currentColor) --}}
+                <div class="mb-6" style="color:var(--sp-brass); animation: crownDrop 1s ease-out 0.3s both">
                     <svg width="140" height="120" viewBox="0 0 140 120" fill="none" class="mx-auto">
                         {{-- Crown base band --}}
                         <path d="M25,85 Q30,90 70,92 Q110,90 115,85 L115,95 Q110,100 70,102 Q30,100 25,95 Z"
-                              fill="#eab308" fill-opacity="0.25" stroke="#eab308" stroke-width="1.5"/>
+                              fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.5"/>
                         <path d="M22,95 Q30,100 70,103 Q110,100 118,95 L118,103 Q110,108 70,110 Q30,108 22,103 Z"
-                              fill="#eab308" fill-opacity="0.15" stroke="#eab308" stroke-width="1.5"/>
+                              fill="currentColor" fill-opacity="0.15" stroke="currentColor" stroke-width="1.5"/>
                         {{-- Crown body --}}
                         <path d="M25,85 L15,40 L40,60 L55,20 L70,55 L85,20 L100,60 L125,40 L115,85 Q110,90 70,92 Q30,90 25,85 Z"
-                              fill="#eab308" fill-opacity="0.12" stroke="#eab308" stroke-width="2" stroke-linejoin="round"/>
+                              fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
                         {{-- Inner crown lines --}}
                         <path d="M30,82 L22,48 L42,63 L55,28 L70,58 L85,28 L98,63 L118,48 L110,82"
-                              stroke="#eab308" stroke-width="0.8" fill="none" opacity="0.3"/>
+                              stroke="currentColor" stroke-width="0.8" fill="none" opacity="0.3"/>
                         {{-- Jewels at points --}}
-                        <circle cx="55" cy="20" r="5" fill="#ef4444" fill-opacity="0.7" stroke="#eab308" stroke-width="1.5"/>
+                        <circle cx="55" cy="20" r="5" fill="var(--sp-velvet)" fill-opacity="0.7" stroke="currentColor" stroke-width="1.5"/>
                         <circle cx="55" cy="20" r="2" fill="white" fill-opacity="0.4" class="jewel-sparkle"/>
-                        <circle cx="70" cy="55" r="5" fill="#3b82f6" fill-opacity="0.7" stroke="#eab308" stroke-width="1.5"/>
+                        <circle cx="70" cy="55" r="5" fill="var(--sp-green)" fill-opacity="0.75" stroke="currentColor" stroke-width="1.5"/>
                         <circle cx="70" cy="55" r="2" fill="white" fill-opacity="0.4" class="jewel-sparkle" style="animation-delay: 0.3s"/>
-                        <circle cx="85" cy="20" r="5" fill="#10b981" fill-opacity="0.7" stroke="#eab308" stroke-width="1.5"/>
+                        <circle cx="85" cy="20" r="5" fill="var(--sp-velvet)" fill-opacity="0.7" stroke="currentColor" stroke-width="1.5"/>
                         <circle cx="85" cy="20" r="2" fill="white" fill-opacity="0.4" class="jewel-sparkle" style="animation-delay: 0.6s"/>
                         {{-- Jewels on band --}}
-                        <circle cx="45" cy="89" r="3.5" fill="#8b5cf6" fill-opacity="0.7" stroke="#eab308" stroke-width="1"/>
+                        <circle cx="45" cy="89" r="3.5" fill="var(--sp-green)" fill-opacity="0.7" stroke="currentColor" stroke-width="1"/>
                         <circle cx="45" cy="89" r="1.5" fill="white" fill-opacity="0.3" class="jewel-sparkle" style="animation-delay: 0.9s"/>
-                        <circle cx="70" cy="91" r="4" fill="#ef4444" fill-opacity="0.7" stroke="#eab308" stroke-width="1"/>
+                        <circle cx="70" cy="91" r="4" fill="var(--sp-velvet)" fill-opacity="0.7" stroke="currentColor" stroke-width="1"/>
                         <circle cx="70" cy="91" r="1.5" fill="white" fill-opacity="0.3" class="jewel-sparkle" style="animation-delay: 0.4s"/>
-                        <circle cx="95" cy="89" r="3.5" fill="#3b82f6" fill-opacity="0.7" stroke="#eab308" stroke-width="1"/>
+                        <circle cx="95" cy="89" r="3.5" fill="var(--sp-green)" fill-opacity="0.7" stroke="currentColor" stroke-width="1"/>
                         <circle cx="95" cy="89" r="1.5" fill="white" fill-opacity="0.3" class="jewel-sparkle" style="animation-delay: 0.7s"/>
                         {{-- Top point ornaments --}}
-                        <circle cx="15" cy="40" r="3" fill="#eab308" fill-opacity="0.5" stroke="#eab308" stroke-width="1"/>
-                        <circle cx="125" cy="40" r="3" fill="#eab308" fill-opacity="0.5" stroke="#eab308" stroke-width="1"/>
+                        <circle cx="15" cy="40" r="3" fill="currentColor" fill-opacity="0.5" stroke="currentColor" stroke-width="1"/>
+                        <circle cx="125" cy="40" r="3" fill="currentColor" fill-opacity="0.5" stroke="currentColor" stroke-width="1"/>
                     </svg>
                 </div>
                 {{-- Shine burst --}}
                 <div class="absolute top-0 left-1/2 -translate-x-1/2" style="animation: crownShine 1.5s ease-out 1s both">
-                    <div class="w-40 h-40 rounded-full" style="background: radial-gradient(circle, rgba(234,179,8,0.3) 0%, transparent 70%);"></div>
+                    <div class="w-40 h-40 rounded-full" style="background: radial-gradient(circle, color-mix(in srgb, var(--sp-brass) 30%, transparent) 0%, transparent 70%);"></div>
                 </div>
                 {{-- Star bursts --}}
-                <template x-for="i in 8" :key="i">
+                <template x-for="(star, i) in stars" :key="i">
                     <div class="absolute"
-                         :style="'top: ' + (10 + Math.random()*70) + '%; left: ' + (5 + Math.random()*90) + '%; animation: starBurst 1s ease-out ' + (0.5 + i*0.15) + 's both;'">
-                        <svg width="16" height="16" viewBox="0 0 16 16" fill="#eab308">
+                         :style="'top: ' + star.top + '%; left: ' + star.left + '%; animation: starBurst 1s ease-out ' + star.delay + 's both;'">
+                        <svg width="16" height="16" viewBox="0 0 16 16" style="fill:var(--sp-brass)">
                             <polygon points="8,0 10,6 16,8 10,10 8,16 6,10 0,8 6,6"/>
                         </svg>
                     </div>
                 </template>
 
-                <h1 class="text-4xl sm:text-6xl font-semibold text-white mb-4 relative z-10"
+                <h1 class="sp-display text-4xl sm:text-6xl font-semibold text-[var(--sp-text)] mb-4 relative z-10"
                     style="animation: winnerTextReveal 1s ease-out 1.4s both"
                     x-text="winner"></h1>
-                <p class="text-[#eab308] text-sm relative z-10 mb-8"
+                <p class="text-[var(--sp-brass)] text-sm relative z-10 mb-8"
                    style="animation: goldenPulse 3s ease-in-out 2s infinite, fadeSlideUp 0.6s ease-out 1.8s both">
                     &#9733; Champion &#9733;
                 </p>
 
                 <div class="flex gap-3 justify-center relative z-10"
                      style="animation: fadeSlideUp 0.6s ease-out 2.2s both">
-                    <button @click="resetGame()"
-                            class="rounded-sm border border-[#3E3E3A] bg-[#1f1f1f] text-white px-5 py-2 text-sm
-                                   transition-all duration-200 hover:bg-[#2a2a2a] hover:border-[#62605b]">
-                        Play Again
-                    </button>
-                    <a href="{{ route('games.brackets.edit', $userGame) }}"
-                       class="rounded-sm border border-[#3E3E3A] px-5 py-2 text-sm text-[#A1A09A]
-                              transition-all duration-200 hover:border-[#62605b] hover:text-white">
-                        Edit
-                    </a>
-                    <a href="{{ route('dashboard') }}"
-                       class="rounded-sm border border-[#3E3E3A] px-5 py-2 text-sm text-[#A1A09A]
-                              transition-all duration-200 hover:border-[#62605b] hover:text-white">
-                        Dashboard
-                    </a>
+                    <button @click="resetGame()" class="sp-btn velvet">Play again</button>
+                    <a href="{{ route('games.brackets.edit', $userGame) }}" class="sp-btn sp-btn-outline">Edit</a>
+                    <a href="{{ route('dashboard') }}" class="sp-btn sp-btn-outline">Bar Games</a>
                 </div>
             </div>
         </div>
 
         {{-- FINALS VIEW (mobile/tablet only) --}}
-        <div x-show="phase === 'finals'" class="flex-1 flex flex-col xl:hidden">
-            <div class="text-center">
-                <h2 class="text-xl sm:text-2xl font-medium text-[#EDEDEC]">{{ $userGame->title }}</h2>
-                <p class="text-xs text-[#A1A09A] mt-1">Finals</p>
+        {{-- On phones (<md) center the whole title+matchup group like This-or-That;
+             md+ (tablet) keeps the original top-title / buttons-in-remaining-space layout. --}}
+        <div x-show="phase === 'finals'" class="flex-1 flex flex-col justify-center md:justify-start xl:hidden">
+            <div class="text-center mb-8 md:mb-0">
+                <h2 class="sp-display text-2xl sm:text-3xl font-semibold text-[var(--sp-text)]">{{ $userGame->title }}</h2>
+                <p class="text-xs text-[var(--sp-text-2)] mt-1">Finals</p>
             </div>
-            <div class="flex-1 flex items-center justify-center">
+            <div class="flex-none md:flex-1 flex items-center justify-center">
                 <div class="flex flex-col items-center gap-10 w-full max-w-sm px-4">
                     <button @click="pickFinal(0)"
                             :class="{
                                 'match-active': finalsResult === null,
-                                'hover:border-[#eab308] hover:bg-[#eab308]/5 cursor-pointer': finalsResult === null,
+                                'sp-bk-hover cursor-pointer': finalsResult === null,
                                 'eliminated': finalsResult !== null && finalsResult !== 0,
                                 'advanced': finalsResult === 0
                             }"
-                            class="text-center rounded-sm border border-[#3E3E3A] bg-[#161615] text-[#EDEDEC] font-medium transition-all w-full px-6 py-4 text-base md:py-12 md:text-3xl md:px-16 xl:py-4 xl:text-base xl:px-6"
+                            class="text-center rounded-md border border-[var(--sp-border)] bg-[var(--sp-surface)] text-[var(--sp-text)] font-medium transition-all w-full px-6 py-4 text-base md:py-12 md:text-3xl md:px-16 xl:py-4 xl:text-base xl:px-6"
                             x-text="finals[0] || '—'">
                     </button>
 
                     <div class="flex items-center gap-3 w-full">
-                        <div class="flex-1 h-px bg-[#3E3E3A]"></div>
-                        <span class="text-xs font-medium text-[#A1A09A]">VS</span>
-                        <div class="flex-1 h-px bg-[#3E3E3A]"></div>
+                        <div class="flex-1 h-px bg-[var(--sp-border)]"></div>
+                        <span class="text-xs font-medium text-[var(--sp-text-2)]">VS</span>
+                        <div class="flex-1 h-px bg-[var(--sp-border)]"></div>
                     </div>
 
                     <button @click="pickFinal(1)"
                             :class="{
                                 'match-active': finalsResult === null,
-                                'hover:border-[#eab308] hover:bg-[#eab308]/5 cursor-pointer': finalsResult === null,
+                                'sp-bk-hover cursor-pointer': finalsResult === null,
                                 'eliminated': finalsResult !== null && finalsResult !== 1,
                                 'advanced': finalsResult === 1
                             }"
-                            class="text-center rounded-sm border border-[#3E3E3A] bg-[#161615] text-[#EDEDEC] font-medium transition-all w-full px-6 py-4 text-base md:py-12 md:text-3xl md:px-16 xl:py-4 xl:text-base xl:px-6"
+                            class="text-center rounded-md border border-[var(--sp-border)] bg-[var(--sp-surface)] text-[var(--sp-text)] font-medium transition-all w-full px-6 py-4 text-base md:py-12 md:text-3xl md:px-16 xl:py-4 xl:text-base xl:px-6"
                             x-text="finals[1] || '—'">
                     </button>
                 </div>
@@ -224,22 +221,22 @@
 
             {{-- Title bar --}}
             <div class="text-center mb-4">
-                <h2 class="text-lg sm:text-xl lg:text-2xl font-medium text-[#EDEDEC]">{{ $userGame->title }}</h2>
-                <p class="text-xs text-[#A1A09A] mt-1">
-                    Round <span x-text="currentRoundDisplay"></span> · <span x-text="currentSideDisplay"></span> side
+                <h2 class="sp-display text-xl sm:text-2xl lg:text-3xl font-semibold text-[var(--sp-text)]">{{ $userGame->title }}</h2>
+                <p class="text-xs text-[var(--sp-text-2)] mt-1">
+                    Round <span x-text="currentRoundDisplay"></span><span class="xl:hidden"> · <span x-text="currentSideDisplay"></span> side</span>
                 </p>
             </div>
 
             {{-- Mobile/Tablet: Side toggle --}}
             <div class="flex xl:hidden justify-center gap-2 mb-4">
                 <button @click="mobileView = 'left'"
-                        :class="mobileView === 'left' ? 'border-[#eab308] text-[#eab308]' : 'border-[#3E3E3A] text-[#A1A09A]'"
-                        class="px-4 py-1.5 lg:px-6 lg:py-2 text-xs lg:text-sm rounded-sm border transition-all">
+                        :class="mobileView === 'left' ? 'border-[var(--sp-brass)] text-[var(--sp-brass)]' : 'border-[var(--sp-border)] text-[var(--sp-text-2)]'"
+                        class="px-4 py-1.5 lg:px-6 lg:py-2 text-xs lg:text-sm rounded-md border transition-all">
                     Left Bracket
                 </button>
                 <button @click="mobileView = 'right'"
-                        :class="mobileView === 'right' ? 'border-[#eab308] text-[#eab308]' : 'border-[#3E3E3A] text-[#A1A09A]'"
-                        class="px-4 py-1.5 lg:px-6 lg:py-2 text-xs lg:text-sm rounded-sm border transition-all">
+                        :class="mobileView === 'right' ? 'border-[var(--sp-brass)] text-[var(--sp-brass)]' : 'border-[var(--sp-border)] text-[var(--sp-text-2)]'"
+                        class="px-4 py-1.5 lg:px-6 lg:py-2 text-xs lg:text-sm rounded-md border transition-all">
                     Right Bracket
                 </button>
             </div>
@@ -263,10 +260,10 @@
                                                 'dimmed': phase === 'playing' && !isActiveMatch('left', ri, mi) && !isCompleted('left', ri, mi),
                                                 'eliminated': isEliminated('left', ri, mi, ei),
                                                 'advanced': isAdvanced('left', ri, mi, ei),
-                                                'hover:border-[#eab308] hover:bg-[#eab308]/5 cursor-pointer': isActiveMatch('left', ri, mi),
+                                                'sp-bk-hover cursor-pointer': isActiveMatch('left', ri, mi),
                                                 'cursor-default': !isActiveMatch('left', ri, mi)
                                             }"
-                                            class="bracket-slot w-24 xl:w-44 px-2 py-2 xl:px-2 xl:py-2 text-[11px] xl:text-sm text-left rounded-sm border border-[#3E3E3A] bg-[#161615] text-[#EDEDEC] truncate disabled:cursor-default transition-all"
+                                            class="bracket-slot w-24 xl:w-44 px-2 py-2 xl:px-2 xl:py-2 text-[11px] xl:text-sm text-left rounded-md border border-[var(--sp-border)] bg-[var(--sp-surface)] text-[var(--sp-text)] truncate disabled:cursor-default transition-all"
                                             x-text="entry || '—'">
                                         </button>
                                     </template>
@@ -284,17 +281,17 @@
                                     :disabled="!isFinalsActive()"
                                     :class="{
                                         'match-active': isFinalsActive(),
-                                        'hover:border-[#eab308] hover:bg-[#eab308]/5 cursor-pointer': isFinalsActive(),
+                                        'sp-bk-hover cursor-pointer': isFinalsActive(),
                                         'eliminated': isFinalEliminated(ei),
                                         'advanced': isFinalAdvanced(ei),
                                         'cursor-default': !isFinalsActive()
                                     }"
-                                    class="bracket-slot w-24 xl:w-44 px-2 py-2 xl:px-2 xl:py-2 text-[11px] xl:text-sm text-left rounded-sm border border-[#3E3E3A] bg-[#161615] text-[#EDEDEC] truncate disabled:cursor-default transition-all"
+                                    class="bracket-slot w-24 xl:w-44 px-2 py-2 xl:px-2 xl:py-2 text-[11px] xl:text-sm text-left rounded-md border border-[var(--sp-border)] bg-[var(--sp-surface)] text-[var(--sp-text)] truncate disabled:cursor-default transition-all"
                                     x-text="entry || '—'">
                                 </button>
                             </template>
                         </div>
-                        <div class="text-[10px] text-[#A1A09A] uppercase tracking-widest">Finals</div>
+                        <div class="text-[10px] text-[var(--sp-text-2)] uppercase tracking-widest">Finals</div>
                     </div>
 
                     {{-- RIGHT SIDE (reversed display) --}}
@@ -312,10 +309,10 @@
                                                 'dimmed': phase === 'playing' && !isActiveMatch('right', rightRoundsReversed.length - 1 - ri, mi) && !isCompleted('right', rightRoundsReversed.length - 1 - ri, mi),
                                                 'eliminated': isEliminated('right', rightRoundsReversed.length - 1 - ri, mi, ei),
                                                 'advanced': isAdvanced('right', rightRoundsReversed.length - 1 - ri, mi, ei),
-                                                'hover:border-[#eab308] hover:bg-[#eab308]/5 cursor-pointer': isActiveMatch('right', rightRoundsReversed.length - 1 - ri, mi),
+                                                'sp-bk-hover cursor-pointer': isActiveMatch('right', rightRoundsReversed.length - 1 - ri, mi),
                                                 'cursor-default': !isActiveMatch('right', rightRoundsReversed.length - 1 - ri, mi)
                                             }"
-                                            class="bracket-slot w-24 xl:w-44 px-2 py-2 xl:px-2 xl:py-2 text-[11px] xl:text-sm text-left rounded-sm border border-[#3E3E3A] bg-[#161615] text-[#EDEDEC] truncate disabled:cursor-default transition-all"
+                                            class="bracket-slot w-24 xl:w-44 px-2 py-2 xl:px-2 xl:py-2 text-[11px] xl:text-sm text-left rounded-md border border-[var(--sp-border)] bg-[var(--sp-surface)] text-[var(--sp-text)] truncate disabled:cursor-default transition-all"
                                             x-text="entry || '—'">
                                         </button>
                                     </template>
@@ -330,18 +327,18 @@
             <div class="flex justify-center gap-3 mt-auto pt-4 pb-2">
                 <button @click="undo()"
                     :disabled="history.length === 0"
-                    :class="history.length > 0 ? 'text-[#A1A09A] hover:border-[#62605b] hover:text-white' : 'text-[#2a2a2a] border-[#2a2a2a] cursor-default'"
-                    class="px-4 py-2 lg:px-6 lg:py-2.5 text-xs lg:text-sm rounded-sm border border-[#3E3E3A] transition-all">
+                    :class="history.length > 0 ? 'text-[var(--sp-text-2)] hover:border-[var(--sp-border-hi)] hover:text-[var(--sp-text)]' : 'text-[var(--sp-text-3)] border-[var(--sp-border)] cursor-default'"
+                    class="px-4 py-2 lg:px-6 lg:py-2.5 text-xs lg:text-sm rounded-md border border-[var(--sp-border)] transition-all">
                         Undo
                 </button>
                 <button @click="resetKeepOrder()"
                     :disabled="history.length === 0"
-                    :class="history.length > 0 ? 'text-[#A1A09A] hover:border-[#62605b] hover:text-white' : 'text-[#2a2a2a] border-[#2a2a2a] cursor-default'"
-                    class="px-4 py-2 lg:px-6 lg:py-2.5 text-xs lg:text-sm rounded-sm border border-[#3E3E3A] transition-all">
+                    :class="history.length > 0 ? 'text-[var(--sp-text-2)] hover:border-[var(--sp-border-hi)] hover:text-[var(--sp-text)]' : 'text-[var(--sp-text-3)] border-[var(--sp-border)] cursor-default'"
+                    class="px-4 py-2 lg:px-6 lg:py-2.5 text-xs lg:text-sm rounded-md border border-[var(--sp-border)] transition-all">
                         Reset
                 </button>
                 <button @click="resetGame()"
-                    class="px-4 py-2 lg:px-6 lg:py-2.5 text-xs lg:text-sm rounded-sm border border-[#3E3E3A] text-[#A1A09A] transition-all hover:border-[#62605b] hover:text-white">
+                    class="px-4 py-2 lg:px-6 lg:py-2.5 text-xs lg:text-sm rounded-md border border-[var(--sp-border)] text-[var(--sp-text-2)] transition-all hover:border-[var(--sp-border-hi)] hover:text-[var(--sp-text)]">
                         Shuffle
                 </button>
             </div>
@@ -383,6 +380,7 @@
                 phase: 'intro',
                 mobileView: 'left',
                 winner: null,
+                stars: [],
                 totalRounds: Math.log2(seeds.length),
                 isDesktop: window.innerWidth >= 1280,
 
@@ -415,6 +413,10 @@
 
                 init() {
                     var self = this;
+                    // Pre-compute star-burst positions once so they don't jitter on re-render.
+                    this.stars = Array.from({ length: 8 }, function (_, k) {
+                        return { top: 10 + Math.random() * 70, left: 5 + Math.random() * 90, delay: 0.5 + (k + 1) * 0.15 };
+                    });
                     setTimeout(function() {
                         self.phase = 'playing';
                     }, 3000);

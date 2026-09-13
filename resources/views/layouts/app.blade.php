@@ -140,8 +140,10 @@
   <footer class="sp-footer">
     <div class="checkstrip"></div>
     <div class="sp-wrap">
-      &copy; made with <span style="color:var(--sp-velvet)">&hearts;</span> by Jono Lane ·
-      <a href="{{ route('privacy.policy') }}">Legal</a>
+      &copy; made with <span style="color:var(--sp-velvet)">&hearts;</span> by Jono Lane
+      @guest
+        · <a href="{{ route('privacy.policy') }}">Legal</a>
+      @endguest
     </div>
   </footer>
 
