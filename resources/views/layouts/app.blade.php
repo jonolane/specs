@@ -18,9 +18,23 @@
   </script>
 
   @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+  {{-- Google AdSense: site-verification meta + async loader. Inert until ADSENSE_CLIENT
+       is set, so nothing loads locally or before approval. Safe to ship now. --}}
+  @if (config('services.adsense.client'))
+    <meta name="google-adsense-account" content="{{ config('services.adsense.client') }}">
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ config('services.adsense.client') }}" crossorigin="anonymous"></script>
+  @endif
 </head>
 
-<body @class(['sp-body min-h-screen flex flex-col', 'sp-pin-ad' => request()->routeIs('shelf', 'discover', 'dashboard', 'profile.edit', 'legal', 'privacy.policy')])>
+@php
+  // Ads only render on content-rich, higher-traffic pages (AdSense discourages ads on
+  // thin/utility screens, and they earn ~nothing there). Auth pages use guest-layout and
+  // never show ads. `sp-pin-ad` pins the ad above the footer on short content pages.
+  $showAd = request()->routeIs('home', 'discover', 'shelf', 'specs.index', 'specs.show', 'dashboard');
+  $pinAd  = request()->routeIs('discover', 'shelf', 'specs.index', 'specs.show', 'dashboard');
+@endphp
+<body @class(['sp-body min-h-screen flex flex-col', 'sp-pin-ad' => $pinAd])>
   <x-loader />
 
   {{-- App-download banner (future mobile app) --}}
@@ -117,8 +131,10 @@
   {{-- Main --}}
   {{ $slot }}
 
-  {{-- Ad slot (near footer) --}}
-  <x-ad-slot />
+  {{-- Ad slot (near footer) — content pages only --}}
+  @if ($showAd)
+    <x-ad-slot />
+  @endif
 
   {{-- Footer --}}
   <footer class="sp-footer">

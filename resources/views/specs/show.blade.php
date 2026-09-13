@@ -30,18 +30,35 @@
       @auth
         <form method="POST" action="{{ route('specs.save', $spec) }}">
           @csrf
-          <button type="submit" class="sp-btn" style="border-color:var(--sp-border); color:var(--sp-text-2);">＋ Add to shelf</button>
+          <button type="submit" class="sp-btn sp-btn-outline">＋ Add to shelf</button>
         </form>
         @if (auth()->id() === $spec->user_id)
-          <a href="{{ route('specs.edit', $spec) }}" class="sp-btn" style="border-color:var(--sp-border); color:var(--sp-text-2);">Edit</a>
-          <form method="POST" action="{{ route('specs.destroy', $spec) }}" onsubmit="return confirm('Delete this spec?')">
-            @csrf @method('DELETE')
-            <button type="submit" class="sp-btn" style="border-color:var(--sp-border); color:var(--sp-velvet);">Delete</button>
-          </form>
+          <a href="{{ route('specs.edit', $spec) }}" class="sp-btn sp-btn-outline">Edit</a>
+          <button type="button" class="sp-btn sp-btn-danger"
+            x-data x-on:click="$dispatch('open-modal', 'confirm-spec-deletion')">Delete</button>
         @endif
       @else
         <a href="{{ route('login') }}" class="sp-btn velvet">＋ Add to shelf</a>
       @endauth
     </div>
+
+    @auth
+      @if (auth()->id() === $spec->user_id)
+        <x-modal name="confirm-spec-deletion" focusable>
+          <div class="p-6" style="background:var(--sp-surface); color:var(--sp-text);">
+            <h2 class="sp-ph2">{{ __('Delete this spec?') }}</h2>
+            <p class="sp-hint">{{ __('Are you sure you want to delete "' . $spec->title . '"? This action cannot be undone.') }}</p>
+
+            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px;">
+              <button type="button" class="sp-btn sp-btn-outline" x-on:click="$dispatch('close')">{{ __('Cancel') }}</button>
+              <form method="POST" action="{{ route('specs.destroy', $spec) }}" class="m-0">
+                @csrf @method('DELETE')
+                <button type="submit" class="sp-btn sp-btn-danger">{{ __('Delete') }}</button>
+              </form>
+            </div>
+          </div>
+        </x-modal>
+      @endif
+    @endauth
   </div>
 </x-app-layout>

@@ -323,6 +323,11 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
    border and (ink) icon colour — pair with the .velvet class in markup. */
 .sp-playbtn { width:36px; height:36px; border-radius:var(--sp-radius-sm); display:grid; place-items:center; }
 
+/* Keep the ad zone beneath page content's stacking context (which is z-index:1) so a
+   modal opened inside the page — and its dark overlay — paints over the ad, not under it.
+   Overrides the z-index:1 the ad zone inherits from .sp-wrap. */
+.sp-adzone { z-index: 0; }
+
 /* Toggle switch (public / private) */
 .sp-switch { display:inline-flex; align-items:center; gap:12px; cursor:pointer; user-select:none; }
 .sp-switch input { position:absolute; width:1px; height:1px; opacity:0; margin:0; }
