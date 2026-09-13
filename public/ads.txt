@@ -1,0 +1,4 @@
+# Google AdSense ads.txt
+# Replace pub-XXXXXXXXXXXXXXXX with your real AdSense publisher ID once approved.
+# Required at https://your-domain.com/ads.txt for ads to serve.
+google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0

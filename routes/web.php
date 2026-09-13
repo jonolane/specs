@@ -9,10 +9,43 @@ use App\Http\Controllers\GameController;
 use App\Http\Controllers\ThisOrThatController;
 use App\Http\Controllers\Auth\GuestController;
 use App\Http\Controllers\BracketsController;
+use App\Http\Controllers\SpecController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ShelfController;
 
-Route::get('/', function () {
-    return Auth::check() ? redirect()->route('dashboard') : view('welcome');
-});
+// Universal landing feed — public specs, readable by everyone (welcome gate retired).
+Route::get('/', [HomeController::class, 'index'])->name('home');
+
+// Discover (stub — full page to be built from an artifact later).
+Route::view('/discover', 'discover')->name('discover');
+
+// My Shelf (auth) — saved + created specs.
+Route::get('/shelf', [ShelfController::class, 'index'])
+    ->middleware(['auth', 'verified'])->name('shelf');
+
+// Specs — public browse (index/show); create/edit/delete require auth.
+// NOTE: /specs/create must be declared before /specs/{spec} so it isn't captured as a slug.
+Route::get('/specs', [SpecController::class, 'index'])->name('specs.index');
+
+Route::get('/specs/create', [SpecController::class, 'create'])
+    ->middleware(['auth', 'verified'])->name('specs.create');
+
+Route::post('/specs', [SpecController::class, 'store'])
+    ->middleware(['auth', 'verified'])->name('specs.store');
+
+Route::get('/specs/{spec}', [SpecController::class, 'show'])->name('specs.show');
+
+Route::get('/specs/{spec}/edit', [SpecController::class, 'edit'])
+    ->middleware(['auth', 'verified'])->name('specs.edit');
+
+Route::put('/specs/{spec}', [SpecController::class, 'update'])
+    ->middleware(['auth', 'verified'])->name('specs.update');
+
+Route::delete('/specs/{spec}', [SpecController::class, 'destroy'])
+    ->middleware(['auth', 'verified'])->name('specs.destroy');
+
+Route::post('/specs/{spec}/save', [SpecController::class, 'toggleSave'])
+    ->middleware(['auth', 'verified'])->name('specs.save');
 
 Route::post('/guest', [GuestController::class, 'store'])->name('guest.login');
 

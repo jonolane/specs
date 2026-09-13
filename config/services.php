@@ -47,4 +47,11 @@ return [
         'redirect' => env('FACEBOOK_REDIRECT_URI'),
     ],
 
+    // Google AdSense. Leave unset locally (renders a placeholder). Set on production
+    // once the site is approved. Ads only serve on the approved live domain.
+    'adsense' => [
+        'client' => env('ADSENSE_CLIENT'),   // e.g. ca-pub-XXXXXXXXXXXXXXXX
+        'slot'   => env('ADSENSE_SLOT'),      // numeric ad unit id
+    ],
+
 ];

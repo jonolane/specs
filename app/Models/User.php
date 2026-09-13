@@ -50,4 +50,13 @@ class User extends Authenticatable
     public function games() {
         return $this->hasMany(UserGame::class);
     }
+
+    public function specs() {
+        return $this->hasMany(Spec::class);
+    }
+
+    // Specs this user has saved to their shelf.
+    public function savedSpecs() {
+        return $this->belongsToMany(Spec::class, 'spec_saves')->withTimestamps();
+    }
 }

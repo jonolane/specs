@@ -49,7 +49,7 @@ class OAuthController extends Controller
                 $user->avatar = $avatar;
             }
             $user->save();
-            return redirect()->intended('/dashboard');
+            return redirect()->intended('/');
         }
 
         if ($email) {
@@ -84,6 +84,6 @@ class OAuthController extends Controller
         $user->save();
 
         Auth::login($user, remember: true);
-        return redirect()->intended('/dashboard');
+        return redirect()->intended('/');
     }
 }

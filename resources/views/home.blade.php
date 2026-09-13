@@ -1,0 +1,127 @@
+{{-- Home feed — matches the finished artifact. Read-only for guests.
+     Stats are placeholders (0) wired to future functionality. --}}
+<x-app-layout>
+  @php
+    $stripColors = ['var(--sp-velvet)', 'var(--sp-green-solid)', 'var(--sp-brass)'];
+    $glassSvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 3h14l-6 8v7"/><path d="M8 21h8"/></svg>';
+    $glassSvgLg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 3h14l-6 8v7"/><path d="M8 21h8"/></svg>';
+    $flameSvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 3-2 4-2 7a2 2 0 0 0 4 0c0-1 0-1 .5-2 1.5 2 2.5 3.5 2.5 6a5 5 0 1 1-10 0c0-4 3-6 5-11z"/></svg>';
+    $categories = ['Whiskey', 'Agave', 'Sours', 'Zero-proof', 'Classics'];
+  @endphp
+
+  <div class="sp-wrap">
+
+    {{-- Hero + Trending --}}
+    <section class="sp-hero">
+      <div>
+        <span class="sp-badge">🔥 Trending by the fire</span>
+        <h1 class="sp-title">What the bar is <em>pouring</em> tonight</h1>
+        <p class="sp-sub">A living library of cocktail specs from real people — save the ones you love, share your own, and let the fire tell you what's good this week.</p>
+
+        <form action="{{ route('specs.index') }}" method="GET" class="sp-searchbar">
+          <input name="q" placeholder="Search specs — &ldquo;mezcal&rdquo;, &ldquo;low-ABV&rdquo;, &ldquo;Negroni&rdquo;&hellip;" />
+          <button class="velvet" type="submit">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            Search
+          </button>
+        </form>
+
+        {{-- Stats (placeholders — wired to future functionality) --}}
+        <div class="sp-meta">
+          <span><b>0</b> public specs</span>
+          <span><b>0</b> shaken today</span>
+          <span><b>0</b> new this week</span>
+        </div>
+
+        <div style="margin-top:30px;">
+          <x-fireplace />
+        </div>
+      </div>
+
+      <aside class="sp-panel">
+        <div class="sp-panel-head">
+          <h3>Trending Tonight</h3>
+          <a href="{{ route('specs.index') }}">Browse all &rarr;</a>
+        </div>
+        @forelse ($trending as $i => $spec)
+          <div class="sp-trow">
+            <span class="sp-tnum">{{ $i + 1 }}</span>
+            <span class="sp-tthumb" style="background:{{ $stripColors[$i % 3] }}">{!! $glassSvgLg !!}</span>
+            <span class="sp-tmeta">
+              <div class="tn">{{ $spec->title }}</div>
+              <div class="ta">{{ '@'.($spec->user->name ?? 'unknown') }}</div>
+            </span>
+            <a href="{{ route('specs.show', $spec) }}" class="sp-tbtn">View spec</a>
+          </div>
+        @empty
+          <div class="sp-trow"><span class="ta" style="color:var(--sp-text-3);font-size:13px;">No public specs yet — be the first to add one.</span></div>
+        @endforelse
+      </aside>
+    </section>
+
+    <div class="sp-divider"></div>
+
+    {{-- Library --}}
+    <div class="sp-sechead">
+      <div>
+        <h2>The Library</h2>
+        <p>Public specs the community is saving right now.</p>
+      </div>
+    </div>
+
+    <div class="sp-chips">
+      <a href="{{ route('specs.index') }}" class="sp-chip active velvet">All</a>
+      @foreach ($categories as $cat)
+        <a href="{{ route('specs.index', ['category' => $cat]) }}" class="sp-chip">{{ $cat }}</a>
+      @endforeach
+    </div>
+
+    <section class="sp-feed">
+      @forelse ($library as $spec)
+        <article class="sp-card">
+          <div class="sp-cardstrip" style="background-image:repeating-conic-gradient({{ $stripColors[$loop->index % 3] }} 0% 25%, transparent 0% 50%);background-size:20px 20px;"></div>
+          <div class="sp-cardtop">
+            <span class="sp-cat">{{ $spec->category ?? 'Spec' }}</span>
+            @if ($loop->iteration <= 3)
+              <span style="font-family:var(--sp-font-mono);font-size:12px;font-weight:700;color:var(--sp-brass);display:flex;align-items:center;gap:5px;">{!! $flameSvg !!} #{{ $loop->iteration }} trending</span>
+            @endif
+          </div>
+          <div>
+            <a href="{{ route('specs.show', $spec) }}" class="sp-cname">{{ $spec->title }}</a>
+            <div class="sp-byline">
+              <span class="who">{{ '@'.($spec->user->name ?? 'unknown') }}</span>
+              <span class="sep">·</span>
+              <span style="display:inline-flex;align-items:center;gap:5px;color:var(--sp-text-3);">{!! $glassSvg !!} {{ $spec->glass ?? '—' }}</span>
+            </div>
+          </div>
+          <div class="sp-specrows">
+            @foreach ($spec->ingredients->take(4) as $ing)
+              <div class="m">{{ $ing->measure }}</div><div class="i">{{ $ing->name }}</div>
+            @endforeach
+          </div>
+          <div class="sp-method">
+            @if ($spec->method)<span><b>Method</b>{{ $spec->method }}</span>@endif
+            @if ($spec->garnish)<span><b>Garnish</b>{{ $spec->garnish }}</span>@endif
+          </div>
+          <div class="sp-cardfoot">
+            <div class="sp-stats"><span>&hearts; {{ $spec->saves_count }}</span></div>
+          </div>
+          <div class="sp-cardfoot">
+            @auth
+              <form method="POST" action="{{ route('specs.save', $spec) }}" style="width:100%;">
+                @csrf
+                <button type="submit" class="sp-save">＋ Save to shelf</button>
+              </form>
+            @else
+              <a href="{{ route('login') }}" class="sp-save">＋ Save to shelf</a>
+            @endauth
+          </div>
+        </article>
+      @empty
+        <p style="color:var(--sp-text-3);grid-column:1/-1;">No public specs yet.</p>
+      @endforelse
+    </section>
+
+    <div style="padding-bottom:60px;">{{ $library->links() }}</div>
+  </div>
+</x-app-layout>

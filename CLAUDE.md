@@ -1,5 +1,25 @@
 # CLAUDE.md — Voyage (Laravel Project)
 
+## Version Control — IMPORTANT
+- **NEVER commit or push.** Claude Code must never run `git commit`, `git push`, or any command that creates commits or writes to a remote. The user is the ONLY one who commits and pushes — ever.
+- After making changes, leave them in the working tree (unstaged/staged is fine) for the user to review, commit, and push themselves.
+- Branching, staging for inspection, reading git state (`git status`, `git diff`, `git log`) are all fine — just never commit or push.
+
+## Project Transition — IN PROGRESS (Voyage → Specs)
+This codebase is mid-pivot from **Voyage** (a games platform) into **Specs**, a cocktail-recipe
+app with a public community feed. Active work is on the `specs` branch.
+- The games (This or That, Brackets) are **preserved unchanged** and demoted to a "Bar Games"
+  nav item — do NOT modify the game models/controllers/routes/views.
+- The new **Spec** feature is fully separate: `Spec` / `SpecIngredient` models, `spec_saves`
+  pivot, `SpecController` / `HomeController` / `ShelfController`, the home feed, My Shelf, and a
+  new design system (deep crimson / green / brass, `.velvet` accents, `<x-fireplace />`,
+  light + dark themes via `data-theme` + `--sp-*` tokens in `resources/css/app.css`).
+- Locked decisions: home feed is the public landing page (guests browse read-only, welcome gate
+  retired); no ABV field; categories are a mixed list (suggestions + free text); no "made" counter
+  (trending = `saves_count`).
+- Much of the documentation BELOW still describes the Voyage/games era; treat **Specs** as the
+  direction of travel until this note is removed.
+
 ## Project Overview
 Voyage is a Laravel 12 game platform where users create and play interactive decision-based games (e.g., "This or That", "Brackets"). Users authenticate via Google OAuth, email/password, or enter as guests. The app is deployed on Laravel Cloud with a PostgreSQL database.
 

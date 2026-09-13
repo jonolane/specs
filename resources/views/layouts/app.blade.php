@@ -3,126 +3,148 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>{{ config('app.name', 'Laravel') }}</title>
+  <title>{{ $title ?? 'Specs' }}</title>
 
+  {{-- Fonts kept in the project (My Soul currently unused; display uses a serif stack) --}}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=My+Soul&display=swap" rel="stylesheet">
   <link rel="preconnect" href="https://fonts.bunny.net">
   <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600" rel="stylesheet" />
+
+  {{-- Apply saved theme before paint to avoid a flash --}}
+  <script>
+    (function(){ try { var t = localStorage.getItem('sp-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch(e){} })();
+  </script>
+
   @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
-<body class="min-h-screen flex flex-col bg-[#FDFDFC] dark:bg-[#0a0a0a] text-[#1b1b18]">
-  {{-- Loader --}}
+<body class="sp-body min-h-screen flex flex-col">
   <x-loader />
-  
+
+  {{-- App-download banner (future mobile app) --}}
+  <div class="sp-appbar" id="sp-appbar">
+    <div class="sp-navwrap">
+      <span>🍸</span>
+      <span><b>Specs for iPhone</b> <span class="sp-long">— pour, save, and share faster with the app.</span></span>
+      <button class="sp-get velvet">Get it on the App Store</button>
+      <button class="sp-x" id="sp-appbar-x" aria-label="Dismiss">✕</button>
+    </div>
+  </div>
+
   {{-- Header --}}
-  <header class="border-b border-[#3E3E3A] backdrop-blur">
-    <div class="mx-auto max-w-5xl px-8 sm:px-10 h-16 flex items-center justify-between">
-      <a href="{{ route('dashboard') }}" class="font-brand text-white font-medium text-xl sm:text-2xl">
-        VOYAGE
-      </a>
+  <header class="sp-header">
+    <div class="sp-navwrap sp-nav">
+      <a href="{{ route('home') }}" class="sp-brand">Specs<span class="dot">.</span><small>Cocktails</small></a>
 
-      @auth
-      <div class="flex items-center gap-2 sm:gap-4">
-        <a href="{{ route('games.create') }}"
-          class="text-white h-10 w-10 sm:w-auto sm:h-auto sm:px-4 sm:py-2 grid sm:flex place-items-center sm:items-center sm:gap-2 rounded-sm border border-[#19140035] dark:border-[#3E3E3A]
-           hover:border-[#1915014a] dark:hover:border-[#62605b]"
-          aria-label="Add">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
-            fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 sm:hidden">
-              <path d="M12 5v14" />
-              <path d="M5 12h14" />
-          </svg>
-          <span class="hidden sm:inline text-sm">New Game</span>
-        </a>
+      <nav class="sp-navlinks">
+        <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'active' : '' }}">Home</a>
+        <a href="{{ route('shelf') }}" class="{{ request()->routeIs('shelf') ? 'active' : '' }}">My Shelf</a>
+        <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">Bar Games<span class="tag">{{ \App\Models\Game::count() }}</span></a>
+        <a href="{{ route('discover') }}" class="{{ request()->routeIs('discover') ? 'active' : '' }}">Discover</a>
+      </nav>
 
-        <div class="relative" x-data="{ open: false, isMobile: window.innerWidth < 1024 }"
-          x-init="window.addEventListener('resize', () => isMobile = window.innerWidth < 1024)"
-          @mouseenter="if (!isMobile) open = true"
-          @mouseleave="if (!isMobile) open = false"
-          @click.away="if (isMobile) open = false">
-          <div class="flex items-center cursor-pointer group relative"
-              @click="if (isMobile) open = !open">
-              @if(auth()->user()->avatar)
-              <img src="{{ auth()->user()->avatar }}" alt="{{ auth()->user()->name }}"
-                class="h-10 w-10 rounded-full object-cover border border-[#3E3E3A] group-hover:border-[#62605b] transition-colors" />
+      <div class="sp-navright">
+        @auth
+          <a href="{{ route('specs.create') }}" class="sp-btn velvet">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+            New Spec
+          </a>
+
+          <button id="sp-theme-toggle" class="sp-icon-btn" title="Toggle theme" aria-label="Toggle theme">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          </button>
+
+          <div class="sp-account" x-data="{ open:false, isMobile: window.innerWidth < 1024 }"
+               x-init="window.addEventListener('resize', () => isMobile = window.innerWidth < 1024)"
+               @mouseenter="if (!isMobile) open = true"
+               @mouseleave="if (!isMobile) open = false"
+               @click.away="open = false">
+            <button class="sp-acct-btn" @click="if (isMobile) open = !open" aria-haspopup="true">
+              <span class="sp-avatar">
+                @if(auth()->user()->avatar)
+                  <img src="{{ auth()->user()->avatar }}" alt="{{ auth()->user()->name }}" />
+                @else
+                  {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
+                @endif
+              </span>
+              <svg class="sp-caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                   :style="open ? 'transform:rotate(180deg)' : ''"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+
+            <div class="sp-menu" x-show="open"
+                 x-transition:enter="transition ease-out duration-200"
+                 x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
+                 x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                 x-transition:leave="transition ease-in duration-150"
+                 x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+                 x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
+                 x-cloak>
+              <a href="{{ route('home') }}" class="sp-mnav">Home</a>
+              <a href="{{ route('shelf') }}" class="sp-mnav">My Shelf</a>
+              <a href="{{ route('dashboard') }}" class="sp-mnav">Bar Games</a>
+              <a href="{{ route('discover') }}" class="sp-mnav">Discover</a>
+              <div class="sep sp-mnav"></div>
+              @if(!auth()->user()->is_guest)
+                <a href="{{ route('profile.edit') }}">Profile</a>
               @else
-              <div class="h-10 w-10 rounded-full border border-[#3E3E3A] group-hover:border-[#62605b] flex items-center justify-center text-base font-medium text-[#EDEDEC] bg-[#1f1f1f] transition-colors">
-                {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
-              </div>
+                <a href="{{ route('register') }}">Create Account</a>
               @endif
-              <svg class="h-3 w-3 text-[#A1A09A] absolute bottom-0.5 right-0.5 transition-transform duration-300 ease-out"
-                :class="open ? 'rotate-90' : 'rotate-0'"
-                fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
-              </svg>
-        </div>
-
-        <div x-show="open"
-            x-transition:enter="transition ease-out duration-200"
-            x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
-            x-transition:enter-end="opacity-100 scale-100 translate-y-0"
-            x-transition:leave="transition ease-in duration-150"
-            x-transition:leave-start="opacity-100 scale-100 translate-y-0"
-            x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
-            x-cloak
-            class="absolute right-0 mt-2 w-40 rounded-sm border border-[#3E3E3A]
-                bg-[#161615] shadow-lg overflow-hidden">
-            @if(!auth()->user()->is_guest)
-              <a href="{{ route('profile.edit') }}"
-                class="block px-4 py-2.5 text-sm text-[#EDEDEC] hover:bg-[#1f1f1f] transition-colors">
-                Profile
-              </a>
-            @else
-              <a href="{{ route('register') }}"
-                class="block px-4 py-2.5 text-sm text-[#EDEDEC] hover:bg-[#1f1f1f] transition-colors">
-                Create Account
-              </a>
-            @endif
-            <a href="{{ route('legal') }}"
-              class="block px-4 py-2.5 text-sm text-[#EDEDEC] hover:bg-[#1f1f1f] transition-colors">
-              Legal
-            </a>
-            <form method="POST" action="{{ route('logout') }}" class="m-0">
-              @csrf
-              <button type="submit"
-                  class="block w-full text-left px-4 py-2.5 text-sm text-[#EDEDEC] hover:bg-[#1f1f1f] transition-colors">
-                  Log Out
-              </button>
-            </form>
+              <a href="{{ route('legal') }}">Legal</a>
+              <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit">Log Out</button>
+              </form>
+            </div>
           </div>
-        </div>
-      </div>
-      @endauth
+        @endauth
 
-      @guest
-        <a href="{{ route('login') }}"
-           class="inline-block px-4 py-1.5 border border-[#19140035] dark:border-[#3E3E3A]
-                  rounded-sm text-sm text-[#1b1b18] dark:text-[#EDEDEC]
-                  hover:border-[#1915014a] dark:hover:border-[#62605b]">
-          Log in
-        </a>
-      @endguest
+        @guest
+          <a href="{{ route('login') }}" class="sp-btn" style="border-color:var(--sp-border); color:var(--sp-text-2);">Log in</a>
+          <form method="POST" action="{{ route('guest.login') }}" class="m-0">
+            @csrf
+            <button type="submit" class="sp-btn" style="border-color:var(--sp-border); color:var(--sp-text-2);">Enter as Guest</button>
+          </form>
+          <button id="sp-theme-toggle" class="sp-icon-btn" title="Toggle theme" aria-label="Toggle theme">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          </button>
+        @endguest
+      </div>
     </div>
   </header>
 
   {{-- Main --}}
-    {{ $slot }}
+  {{ $slot }}
 
-  {{-- Footer (sticky, not fixed) --}}
-  @auth
-  <footer class="mt-auto border-t border-[#19140035] bg-white/90 backdrop-blur dark:bg-[#0a0a0a]/90">
-    <div class="mx-auto max-w-5xl px-6">
-        <div class="h-16 flex items-start justify-center pt-3">
-            <span class="text-xs text-[#3E3E3A]">&copy; made with <span class="text-red-500">&hearts;</span> by Jono Lane</span>
-        </div>
+  {{-- Ad slot (near footer) --}}
+  <x-ad-slot />
+
+  {{-- Footer --}}
+  <footer class="sp-footer">
+    <div class="checkstrip"></div>
+    <div class="sp-wrap">
+      &copy; made with <span style="color:var(--sp-velvet)">&hearts;</span> by Jono Lane ·
+      <a href="{{ route('privacy.policy') }}">Legal</a>
     </div>
   </footer>
-  @endauth
 
-<x-toast />
+  <x-toast />
+
+  <script>
+    // Theme toggle (vanilla — safe for back/forward cache)
+    document.getElementById('sp-theme-toggle')?.addEventListener('click', function () {
+      var el = document.documentElement;
+      var cur = el.getAttribute('data-theme');
+      var isDark = cur ? cur === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+      var next = isDark ? 'light' : 'dark';
+      el.setAttribute('data-theme', next);
+      try { localStorage.setItem('sp-theme', next); } catch (e) {}
+    });
+    // Dismiss app banner
+    document.getElementById('sp-appbar-x')?.addEventListener('click', function () {
+      document.getElementById('sp-appbar').style.display = 'none';
+    });
+  </script>
 </body>
 </html>
