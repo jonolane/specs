@@ -5,7 +5,7 @@
     $slot   = config('services.adsense.slot');
 @endphp
 
-<section class="sp-wrap" style="padding-top:20px; padding-bottom:8px;">
+<section class="sp-wrap sp-adzone" style="padding-top:20px; padding-bottom:8px;">
   <div style="border:1px solid var(--sp-border); border-radius:var(--sp-radius); background:var(--sp-bg-elev); padding:12px 14px;">
     <span style="display:block; text-align:center; font-size:9px; letter-spacing:.24em; text-transform:uppercase; color:var(--sp-text-3); margin-bottom:9px;">Advertisement</span>
 

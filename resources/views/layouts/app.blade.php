@@ -20,14 +20,14 @@
   @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
-<body class="sp-body min-h-screen flex flex-col">
+<body @class(['sp-body min-h-screen flex flex-col', 'sp-pin-ad' => request()->routeIs('shelf', 'discover')])>
   <x-loader />
 
   {{-- App-download banner (future mobile app) --}}
   <div class="sp-appbar" id="sp-appbar">
     <div class="sp-navwrap">
       <span>🍸</span>
-      <span><b>Specs for iPhone</b> <span class="sp-long">— pour, save, and share faster with the app.</span></span>
+      <span class="sp-appmsg"><b>Specs for Mobile</b> <span class="sp-long">— pour, save, and share faster with the app.</span></span>
       <button class="sp-get velvet">Get it on the App Store</button>
       <button class="sp-x" id="sp-appbar-x" aria-label="Dismiss">✕</button>
     </div>
@@ -52,8 +52,8 @@
             New Spec
           </a>
 
-          <button id="sp-theme-toggle" class="sp-icon-btn" title="Toggle theme" aria-label="Toggle theme">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          <button class="sp-icon-btn sp-theme-icon js-theme-toggle" title="Toggle theme" aria-label="Toggle theme">
+            <span class="js-theme-ico" aria-hidden="true"></span>
           </button>
 
           <div class="sp-account" x-data="{ open:false, isMobile: window.innerWidth < 1024 }"
@@ -85,6 +85,10 @@
               <a href="{{ route('shelf') }}" class="sp-mnav">My Shelf</a>
               <a href="{{ route('dashboard') }}" class="sp-mnav">Bar Games</a>
               <a href="{{ route('discover') }}" class="sp-mnav">Discover</a>
+              <button type="button" class="sp-mtheme js-theme-toggle" @click="open = false">
+                <span class="js-theme-label">Dark mode</span>
+                <span class="js-theme-ico" aria-hidden="true"></span>
+              </button>
               <div class="sep sp-mnav"></div>
               @if(!auth()->user()->is_guest)
                 <a href="{{ route('profile.edit') }}">Profile</a>
@@ -106,8 +110,8 @@
             @csrf
             <button type="submit" class="sp-btn" style="border-color:var(--sp-border); color:var(--sp-text-2);">Enter as Guest</button>
           </form>
-          <button id="sp-theme-toggle" class="sp-icon-btn" title="Toggle theme" aria-label="Toggle theme">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          <button class="sp-icon-btn js-theme-toggle" title="Toggle theme" aria-label="Toggle theme">
+            <span class="js-theme-ico" aria-hidden="true"></span>
           </button>
         @endguest
       </div>
@@ -132,15 +136,29 @@
   <x-toast />
 
   <script>
-    // Theme toggle (vanilla — safe for back/forward cache)
-    document.getElementById('sp-theme-toggle')?.addEventListener('click', function () {
-      var el = document.documentElement;
-      var cur = el.getAttribute('data-theme');
-      var isDark = cur ? cur === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-      var next = isDark ? 'light' : 'dark';
-      el.setAttribute('data-theme', next);
-      try { localStorage.setItem('sp-theme', next); } catch (e) {}
-    });
+    // Theme toggle (vanilla — safe for back/forward cache). Shared by the nav icon
+    // (desktop/tablet) and the dropdown item (phones).
+    (function () {
+      var SUN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+      var MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+      function effective() {
+        var c = document.documentElement.getAttribute('data-theme');
+        return c ? c : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      }
+      function updateUI() {
+        var dark = effective() === 'dark';
+        document.querySelectorAll('.js-theme-ico').forEach(function (e) { e.innerHTML = dark ? SUN : MOON; });
+        document.querySelectorAll('.js-theme-label').forEach(function (e) { e.textContent = dark ? 'Light mode' : 'Dark mode'; });
+      }
+      function toggle() {
+        var next = effective() === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        try { localStorage.setItem('sp-theme', next); } catch (e) {}
+        updateUI();
+      }
+      document.querySelectorAll('.js-theme-toggle').forEach(function (b) { b.addEventListener('click', toggle); });
+      updateUI();
+    })();
     // Dismiss app banner
     document.getElementById('sp-appbar-x')?.addEventListener('click', function () {
       document.getElementById('sp-appbar').style.display = 'none';

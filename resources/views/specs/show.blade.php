@@ -30,7 +30,7 @@
       @auth
         <form method="POST" action="{{ route('specs.save', $spec) }}">
           @csrf
-          <button type="submit" class="sp-btn" style="border-color:var(--sp-border); color:var(--sp-text-2);">＋ Save to shelf</button>
+          <button type="submit" class="sp-btn" style="border-color:var(--sp-border); color:var(--sp-text-2);">＋ Add to shelf</button>
         </form>
         @if (auth()->id() === $spec->user_id)
           <a href="{{ route('specs.edit', $spec) }}" class="sp-btn" style="border-color:var(--sp-border); color:var(--sp-text-2);">Edit</a>
@@ -40,7 +40,7 @@
           </form>
         @endif
       @else
-        <a href="{{ route('login') }}" class="sp-btn velvet">＋ Save to shelf</a>
+        <a href="{{ route('login') }}" class="sp-btn velvet">＋ Add to shelf</a>
       @endauth
     </div>
   </div>

@@ -62,11 +62,12 @@
 
 /* Always reserve the scrollbar gutter so centered nav/content doesn't shift
    between short pages (no scrollbar) and tall pages (scrollbar). */
-html { scrollbar-gutter: stable; }
+html { scrollbar-gutter: stable; overflow-x: hidden; }
 
 .sp-body {
   background: var(--sp-bg); color: var(--sp-text);
   font-family: var(--sp-font-body); position: relative;
+  overflow-x: hidden;   /* prevent a crowded nav from pushing content off-center on phones */
 }
 .sp-body::before {
   content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
@@ -103,18 +104,25 @@ html { scrollbar-gutter: stable; }
 .sp-appbar { background:linear-gradient(90deg,var(--sp-green-solid),color-mix(in srgb,var(--sp-green-solid) 68%, #000)); color:#f4f7f0; }
 .sp-appbar .sp-navwrap { display:flex; align-items:center; gap:12px; height:42px; font-size:13.5px; }
 .sp-appbar b { font-weight:700; }
-.sp-appbar .sp-get { margin-left:auto; font-weight:700; padding:6px 15px; border-radius:99px; font-size:12.5px; }
-.sp-appbar .sp-x { background:transparent; border:0; color:#f4f7f0cc; font-size:16px; padding:4px; line-height:1; cursor:pointer; }
+.sp-appbar .sp-get { margin-left:auto; font-weight:700; padding:6px 15px; border-radius:99px; font-size:12.5px; white-space:nowrap; flex:none; }
+.sp-appbar .sp-x { background:transparent; border:0; color:#f4f7f0cc; font-size:16px; padding:4px; line-height:1; cursor:pointer; flex:none; }
+.sp-appmsg { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 @media (max-width:560px){ .sp-appbar .sp-long { display:none; } }
+@media (max-width:400px){
+  .sp-appbar .sp-navwrap { font-size:12px; gap:8px; }
+  .sp-appbar .sp-get { padding:5px 11px; font-size:11px; }
+}
 
 /* header / nav */
-.sp-header { position:sticky; top:0; z-index:60; background:color-mix(in srgb,var(--sp-bg) 80%, transparent); backdrop-filter:blur(12px); border-bottom:1px solid var(--sp-border); }
+/* overflow-x:clip contains a crowded nav without expanding the page, while
+   overflow-y stays visible so the account dropdown can still overflow downward. */
+.sp-header { position:sticky; top:0; z-index:60; background:color-mix(in srgb,var(--sp-bg) 80%, transparent); backdrop-filter:blur(12px); border-bottom:1px solid var(--sp-border); overflow-x:clip; }
 .sp-nav { display:flex; align-items:center; gap:28px; height:72px; }
 .sp-brand { font-family:var(--sp-font-display); font-size:33px; font-weight:600; letter-spacing:.3px; line-height:1; display:flex; align-items:baseline; gap:9px; color:var(--sp-text); }
 .sp-brand .dot { color:var(--sp-velvet); }
 .sp-brand small { font-family:var(--sp-font-body); font-size:9px; letter-spacing:.2em; text-transform:uppercase; color:var(--sp-green); align-self:center; border:1px solid var(--sp-border); padding:3px 7px; border-radius:99px; }
 .sp-navlinks { display:flex; gap:2px; margin-left:10px; }
-.sp-navlinks a { font-size:14.5px; color:var(--sp-text-2); padding:8px 15px; border-radius:var(--sp-radius-sm); border:1px solid transparent; transition:.15s; }
+.sp-navlinks a { font-size:14.5px; color:var(--sp-text-2); padding:8px 15px; border-radius:var(--sp-radius-sm); border:1px solid transparent; transition:.15s; white-space:nowrap; }
 .sp-navlinks a:hover { color:var(--sp-text); background:var(--sp-surface); }
 .sp-navlinks a.active { color:var(--sp-text); background:var(--sp-surface); }
 .sp-navlinks a .tag { font-size:9px; letter-spacing:.1em; text-transform:uppercase; color:var(--sp-text-3); border:1px solid var(--sp-border); border-radius:99px; padding:1px 5px; margin-left:6px; }
@@ -135,12 +143,29 @@ html { scrollbar-gutter: stable; }
 .sp-menu a, .sp-menu button { display:block; width:100%; text-align:left; padding:11px 15px; font-size:14px; color:var(--sp-text); background:transparent; border:0; transition:.12s; cursor:pointer; }
 .sp-menu a:hover, .sp-menu button:hover { background:var(--sp-surface-2); }
 .sp-menu .sep { height:1px; background:var(--sp-border); margin:4px 0; }
-.sp-mnav { display:none; }
-@media (max-width:900px){ .sp-mnav { display:block; } }
+/* Higher specificity than `.sp-menu a/button` so these actually hide on desktop */
+.sp-menu .sp-mnav { display:none; }
+@media (max-width:900px){ .sp-menu .sp-mnav { display:block; } }
+/* Theme toggle: icon lives in the nav on desktop/tablet; on phones (<=640px) the icon is
+   hidden and a labelled toggle item appears in the dropdown instead. */
+.sp-menu .sp-mtheme { display:none; align-items:center; gap:8px; }
+.js-theme-ico { display:inline-flex; align-items:center; }
+@media (max-width:640px){
+  .sp-menu .sp-mtheme { display:flex; }
+  .sp-theme-icon { display:none; }
+  .sp-brand small { display:none; }   /* free up nav space on phones */
+  .sp-nav { gap:14px; }
+}
+/* Safety nets so a crowded nav/banner can't push page content off-center on phones */
+.sp-appbar { overflow:hidden; }
+.sp-searchbar input { min-width:0; }
 
 /* hero */
-.sp-hero { display:grid; grid-template-columns:1.05fr .95fr; gap:52px; align-items:center; padding:60px 0 44px; }
-@media (max-width:960px){ .sp-hero { grid-template-columns:1fr; gap:34px; padding:42px 0 30px; } }
+/* minmax(0,...) + min-width:0 so tracks can shrink below their content's intrinsic
+   size instead of forcing the page wider than the viewport on phones. */
+.sp-hero { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); gap:52px; align-items:center; padding:60px 0 44px; }
+.sp-hero > * { min-width:0; }
+@media (max-width:960px){ .sp-hero { grid-template-columns:minmax(0,1fr); gap:34px; padding:42px 0 30px; } }
 .sp-badge { display:inline-flex; align-items:center; gap:7px; font-size:11px; letter-spacing:.16em; text-transform:uppercase; font-weight:700; color:var(--sp-green); border:1px solid color-mix(in srgb,var(--sp-green) 45%, var(--sp-border)); border-radius:99px; padding:6px 12px; }
 .sp-title { font-family:var(--sp-font-display); font-weight:600; font-size:clamp(40px,6.2vw,74px); margin:18px 0 0; line-height:1.01; text-wrap:balance; letter-spacing:.2px; color:var(--sp-text); }
 .sp-title em { font-style:italic; color:var(--sp-velvet); }
@@ -184,6 +209,8 @@ html { scrollbar-gutter: stable; }
 .sp-card { background:var(--sp-surface); border:1px solid var(--sp-border); border-radius:var(--sp-radius); padding:0 20px 16px; display:flex; flex-direction:column; gap:13px; box-shadow:var(--sp-shadow); position:relative; transition:border-color .15s, transform .15s; overflow:hidden; }
 .sp-card:hover { border-color:var(--sp-border-hi); transform:translateY(-3px); }
 .sp-cardstrip { height:5px; margin:0 -20px; opacity:.9; }
+/* diagonal "Top Shelf" corner sash on the #1 card (clipped by the card's overflow:hidden) */
+.sp-ribbon { position:absolute; top:16px; right:-40px; transform:rotate(45deg); padding:5px 46px; font-size:9.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; z-index:3; }
 .sp-cat { font-size:10px; letter-spacing:.12em; text-transform:uppercase; font-weight:700; color:var(--sp-green); border:1px solid color-mix(in srgb,var(--sp-green) 45%, var(--sp-border)); border-radius:99px; padding:3px 9px; }
 .sp-cardtop { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; padding-top:16px; }
 .sp-cname { font-family:var(--sp-font-display); font-size:25px; font-weight:600; margin:0; line-height:1.1; color:var(--sp-text); }
@@ -202,6 +229,11 @@ html { scrollbar-gutter: stable; }
 
 /* footer */
 .sp-footer { border-top:1px solid var(--sp-border); color:var(--sp-text-3); font-size:13px; padding:0 0 40px; text-align:center; margin-top:auto; }
+/* On pages that opt in (currently Discover + My Shelf), pin the ad to the bottom so it sits
+   right above the footer instead of floating mid-page. The ad absorbs the free space and the
+   footer follows directly beneath it. Add more routes to `sp-pin-ad` as pages are finished. */
+.sp-pin-ad .sp-adzone { margin-top:auto; }
+.sp-pin-ad .sp-footer { margin-top:0; }
 .sp-footer .checkstrip { height:14px; width:100%; max-width:calc(var(--sp-maxw) - 80px); margin:0 auto 22px; -webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent); mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent); background-image:repeating-conic-gradient(#101010 0% 25%, #ededed 0% 50%); background-size:18px 18px; }
 .sp-footer a { color:var(--sp-text-3); }
 .sp-footer a:hover { color:var(--sp-text-2); }
