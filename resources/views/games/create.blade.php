@@ -1,29 +1,24 @@
 <x-app-layout>
-    <div class="grid place-items-center min-h-[calc(100vh-8rem)] p-6">
-        <div class="w-full max-w-md space-y-4">
-            @foreach ($games as $game)
-                <a href="{{ route('games.' . $game->slug . '.create') }}"
-                    class="flex flex-col rounded-sm overflow-hidden
-                           bg-white dark:bg-[#161615]
-                           border border-[#3E3E3A]
-                           transition-all duration-200 hover:shadow-[0px_0px_20px_rgba(255,255,255,0.15)]
-                           aspect-square">
+    <div class="sp-content">
+        <div class="sp-wrap" style="max-width:760px;">
+            <h1 class="sp-ptitle">New Game</h1>
+            <p class="sp-psub">Pick a game type to build.</p>
 
-                    @if(file_exists(public_path('images/' . $game->slug . '-demo.gif')))
-                        <img src="/images/{{ $game->slug }}-demo.gif"
-                            alt="{{ $game->name }}"
-                            class="w-full flex-[3] object-cover border-b border-[#3E3E3A]" />
-                    @else
-                        <div class="w-full flex-[3] bg-[#0a0a0a] flex items-center justify-center border-b border-[#3E3E3A]">
-                            <span class="text-4xl text-[#3E3E3A]">?</span>
+            <div class="sp-cards" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr));">
+                @foreach ($games as $game)
+                    <a href="{{ route('games.' . $game->slug . '.create') }}" class="sp-gcard" style="padding:0; overflow:hidden; text-align:left;">
+                        @if(file_exists(public_path('images/' . $game->slug . '-demo.gif')))
+                            <img src="/images/{{ $game->slug }}-demo.gif" alt="{{ $game->name }}"
+                                 style="width:100%; aspect-ratio:16/10; object-fit:cover; border-bottom:1px solid var(--sp-border); display:block;" />
+                        @else
+                            <div style="width:100%; aspect-ratio:16/10; display:grid; place-items:center; background:var(--sp-surface-2); border-bottom:1px solid var(--sp-border); color:var(--sp-text-3); font-size:2rem;">?</div>
+                        @endif
+                        <div style="padding:16px 18px;">
+                            <h3 style="margin:0;">{{ $game->name }}</h3>
                         </div>
-                    @endif
-
-                    <div class="flex-[1] flex items-center justify-center bg-white dark:bg-[#161615]">
-                        <h1 class="font-brand text-3xl font-medium text-[#1b1b18] dark:text-[#EDEDEC] text-center">{{ $game->name }}</h1>
-                    </div>
-                </a>
-            @endforeach
+                    </a>
+                @endforeach
+            </div>
         </div>
     </div>
 </x-app-layout>

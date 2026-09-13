@@ -1,56 +1,48 @@
 <x-guest-layout>
-    <form method="POST" action="{{ route('register') }}" class="space-y-4">
-        @csrf
+    <div class="sp-brand">Specs<span class="dot">.</span></div>
+    <div class="sp-tagline">Create your account — keep your specs forever</div>
 
-        <!-- Name -->
-        <div>
-            <x-input-label for="name" :value="__('Name')" />
-            <x-text-input id="name" name="name" type="text" class="block mt-1 w-full" :value="old('name')" required autofocus autocomplete="name" />
-            <x-input-error :messages="$errors->get('name')" class="mt-2" />
+    <div class="sp-panelbox">
+        <form method="POST" action="{{ route('register') }}">
+            @csrf
+
+            <label class="sp-fld" for="name">
+                <span>Name</span>
+                <input id="name" class="sp-input" type="text" name="name" value="{{ old('name') }}" required autofocus autocomplete="name" />
+            </label>
+            <x-input-error :messages="$errors->get('name')" class="mb-3 -mt-2" />
+
+            <label class="sp-fld" for="email">
+                <span>Email</span>
+                <input id="email" class="sp-input" type="email" name="email" value="{{ old('email') }}" required autocomplete="username" />
+            </label>
+            <x-input-error :messages="$errors->get('email')" class="mb-3 -mt-2" />
+
+            <label class="sp-fld" for="password">
+                <span>Password</span>
+                <input id="password" class="sp-input" type="password" name="password" required autocomplete="new-password" />
+            </label>
+            <x-input-error :messages="$errors->get('password')" class="mb-3 -mt-2" />
+
+            <label class="sp-fld" for="password_confirmation">
+                <span>Confirm password</span>
+                <input id="password_confirmation" class="sp-input" type="password" name="password_confirmation" required autocomplete="new-password" />
+            </label>
+            <x-input-error :messages="$errors->get('password_confirmation')" class="mb-3 -mt-2" />
+
+            <button type="submit" class="sp-btn velvet sp-btn-block">Create account</button>
+        </form>
+
+        <div class="sp-divider-or">or</div>
+
+        <div class="sp-oauth">
+            <a href="{{ route('oauth.redirect', ['provider' => 'google']) }}" class="sp-btn sp-btn-outline sp-btn-block">Sign up with Google</a>
+
+            {{-- Facebook signup — enable once the Facebook app is configured in services.php
+            <a href="{{ route('oauth.redirect', ['provider' => 'facebook']) }}" class="sp-btn sp-btn-outline sp-btn-block">Sign up with Facebook</a>
+            --}}
         </div>
+    </div>
 
-        <!-- Email -->
-        <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" name="email" type="email" class="block mt-1 w-full" :value="old('email')" required autocomplete="username" />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
-        </div>
-
-        <!-- Password -->
-        <div>
-            <x-input-label for="password" :value="__('Password')" />
-            <x-text-input id="password" name="password" type="password" class="block mt-1 w-full" required autocomplete="new-password" />
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
-        </div>
-
-        <!-- Confirm Password -->
-        <div>
-            <x-input-label for="password_confirmation" :value="__('Confirm Password')" />
-            <x-text-input id="password_confirmation" name="password_confirmation" type="password" class="block mt-1 w-full" required autocomplete="new-password" />
-            <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
-        </div>
-
-        <!-- Actions -->
-        <div class="flex items-center justify-end">
-            <a href="{{ route('login') }}" class="underline text-sm text-[#706f6c] dark:text-[#A1A09A] hover:text-[#1b1b18] dark:hover:text-white rounded-md focus:outline-none">
-                {{ __('Already registered?') }}
-            </a>
-
-            <x-primary-button class="ms-3">
-                {{ __('Register') }}
-            </x-primary-button>
-        </div>
-
-        <div class="space-y-2">
-            <a href="{{ route('oauth.redirect', ['provider' => 'google']) }}" class="inline-flex w-full items-center justify-center rounded-sm px-4 py-2 dark:text-[#EDEDEC] border-[#19140035] hover:border-[#1915014a] border text-[#1b1b18] dark:border-[#3E3E3A] dark:hover:border-[#62605b] text-sm leading-normal">
-                Continue with Google
-            </a>
-
-            <!--
-            <a href="{{ route('oauth.redirect', ['provider' => 'facebook']) }}" class="inline-flex w-full items-center justify-center rounded-sm px-4 py-2 dark:text-[#EDEDEC] border-[#19140035] hover:border-[#1915014a] border text-[#1b1b18] dark:border-[#3E3E3A] dark:hover:border-[#62605b] text-sm leading-normal">
-                Continue with Facebook
-            </a>
-            -->
-        </div>
-    </form>
+    <p class="sp-authfoot">Already have an account? <a href="{{ route('login') }}" class="sp-link">Log in</a></p>
 </x-guest-layout>

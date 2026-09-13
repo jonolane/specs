@@ -1,57 +1,42 @@
-<section class="bg-white dark:bg-[#161615] dark:text-[#EDEDEC]
-                shadow-[inset_0px_0px_0px_1px_rgba(26,26,0,0.16)]
-                dark:shadow-[inset_0px_0px_0px_1px_#fffaed2d]
-                rounded-sm p-6">
-    <header class="text-center">
-        <h2 class="text-xl font-medium mb-2 text-[#1b1b18] dark:text-[#EDEDEC]">
-            {{ __('Profile Information') }}
-        </h2>
-
-        <p class="mt-1 text-sm text-[#706f6c] dark:text-[#A1A09A]">
-            {{ __("Update your account's profile information and email address.") }}
-        </p>
-    </header>
+<section class="sp-panelbox">
+    <h2 class="sp-ph2">{{ __('Profile information') }}</h2>
+    <p class="sp-hint">{{ __("Update your account's name and email address.") }}</p>
 
     <form id="send-verification" method="post" action="{{ route('verification.send') }}">
         @csrf
     </form>
 
-    <form method="post" action="{{ route('profile.update') }}" class="mt-6 space-y-6">
+    <form method="post" action="{{ route('profile.update') }}">
         @csrf
         @method('patch')
 
-        <div>
-            <x-input-label for="name" :value="__('Name')" />
-            <x-text-input id="name" name="name" type="text" class="mt-1 block w-full" :value="old('name', $user->name)" required autofocus autocomplete="name" />
-            <x-input-error class="mt-2" :messages="$errors->get('name')" />
-        </div>
+        <label class="sp-fld" for="name">
+            <span>{{ __('Name') }}</span>
+            <input id="name" class="sp-input" type="text" name="name" value="{{ old('name', $user->name) }}" required autofocus autocomplete="name" />
+        </label>
+        <x-input-error :messages="$errors->get('name')" class="mb-3 -mt-2" />
 
-        <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" name="email" type="email" class="mt-1 block w-full" :value="old('email', $user->email)" required autocomplete="username" />
-            <x-input-error class="mt-2" :messages="$errors->get('email')" />
+        <label class="sp-fld" for="email">
+            <span>{{ __('Email') }}</span>
+            <input id="email" class="sp-input" type="email" name="email" value="{{ old('email', $user->email) }}" required autocomplete="username" />
+        </label>
+        <x-input-error :messages="$errors->get('email')" class="mb-3 -mt-2" />
 
-            @if ($user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! $user->hasVerifiedEmail())
-                <div>
-                    <p class="text-sm mt-2 text-[#706f6c] dark:text-[#A1A09A]">
-                        {{ __('Your email address is unverified.') }}
+        @if ($user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! $user->hasVerifiedEmail())
+            <p class="sp-hint" style="margin-bottom:12px;">
+                {{ __('Your email address is unverified.') }}
+                <button form="send-verification" class="sp-link" style="background:none; border:0; cursor:pointer;">
+                    {{ __('Re-send the verification email.') }}
+                </button>
+            </p>
 
-                        <button form="send-verification" class="underline text-sm text-[#706f6c] dark:text-[#A1A09A] hover:text-black dark:hover:text-white rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
-                            {{ __('Click here to re-send the verification email.') }}
-                        </button>
-                    </p>
-
-                    @if (session('status') === 'verification-link-sent')
-                        <p class="mt-2 font-medium text-sm text-green-600">
-                            {{ __('A new verification link has been sent to your email address.') }}
-                        </p>
-                    @endif
-                </div>
+            @if (session('status') === 'verification-link-sent')
+                <p class="sp-hint" style="color:var(--sp-green); margin-bottom:12px;">
+                    {{ __('A new verification link has been sent to your email address.') }}
+                </p>
             @endif
-        </div>
+        @endif
 
-        <div class="flex items-center gap-4">
-            <x-primary-button>{{ __('Save') }}</x-primary-button>
-        </div>
+        <button type="submit" class="sp-btn velvet">{{ __('Save') }}</button>
     </form>
 </section>

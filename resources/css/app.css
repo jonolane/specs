@@ -254,13 +254,96 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
 
 @media (prefers-reduced-motion:reduce){ .sp-card:hover{ transform:none; } }
 
-/* Fix Chrome/Safari autofill white background */
-input:-webkit-autofill,
-input:-webkit-autofill:hover,
-input:-webkit-autofill:focus,
-input:-webkit-autofill:active {
-    -webkit-box-shadow: 0 0 0px 1000px #1f1f1f inset !important;
-    -webkit-text-fill-color: #ffffff !important;
-    caret-color: #ffffff;
+/* Fix Chrome/Safari autofill background — theme-aware so it works in both light + dark */
+.sp-body input:-webkit-autofill,
+.sp-body input:-webkit-autofill:hover,
+.sp-body input:-webkit-autofill:focus,
+.sp-body input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0px 1000px var(--sp-surface-2) inset !important;
+    -webkit-text-fill-color: var(--sp-text) !important;
+    caret-color: var(--sp-text);
     transition: background-color 9999s ease-in-out 0s;
 }
+
+/* ===========================================================================
+   Legacy views ported to the Specs system
+   (login / register + auth pages, profile, legal, Bar Games dashboard).
+   Mirrors the finished-artifact mockup; light + dark via the --sp-* tokens.
+=========================================================================== */
+
+/* Centered auth cards (login / register / password flows) */
+.sp-authwrap { min-height:100vh; display:grid; place-items:center; padding:40px 20px; position:relative; z-index:1; }
+.sp-authcard { width:100%; max-width:420px; }
+.sp-authcard .sp-brand { justify-content:center; font-size:34px; margin-bottom:6px; }
+.sp-tagline { text-align:center; color:var(--sp-text-3); font-size:13px; margin-bottom:22px; }
+
+/* Form field: <label class="sp-fld"><span>Label</span><input class="sp-input"></label> */
+.sp-fld { display:flex; flex-direction:column; gap:6px; margin-bottom:14px; }
+.sp-fld > span { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--sp-text-3); font-weight:700; }
+
+/* Outline button variant (pairs with .sp-btn) */
+.sp-btn.sp-btn-outline,
+.sp-btn-outline { background:transparent; color:var(--sp-text-2); border-color:var(--sp-border); }
+.sp-btn-outline:hover { color:var(--sp-text); border-color:var(--sp-border-hi); }
+.sp-btn-block { width:100%; justify-content:center; }
+
+/* OAuth stack, "or" divider, guest note, fine print */
+.sp-oauth { display:flex; flex-direction:column; gap:10px; margin-top:6px; }
+.sp-divider-or { display:flex; align-items:center; gap:12px; color:var(--sp-text-3); font-size:12px; margin:18px 0; }
+.sp-divider-or::before, .sp-divider-or::after { content:""; height:1px; background:var(--sp-border); flex:1; }
+.sp-guest-note { background:var(--sp-green-bg); border:1px solid color-mix(in srgb, var(--sp-green) 40%, var(--sp-border)); color:var(--sp-text-2); border-radius:var(--sp-radius-sm); padding:11px 13px; font-size:12.5px; line-height:1.5; margin-top:14px; }
+.sp-guest-note b { color:var(--sp-green); }
+.sp-fineprint { color:var(--sp-text-3); font-size:11.5px; line-height:1.5; margin-top:14px; text-align:center; }
+.sp-fineprint a, .sp-link { color:var(--sp-velvet); font-weight:600; }
+.sp-authfoot { text-align:center; margin-top:16px; color:var(--sp-text-3); font-size:14px; }
+
+/* App-chrome page scaffolding (profile / legal / bar games) */
+.sp-content { flex:1; padding:44px 0; position:relative; z-index:1; }
+.sp-ptitle { font-family:var(--sp-font-display); font-size:clamp(28px,4vw,40px); margin:0 0 4px; font-weight:600; color:var(--sp-text); line-height:1.05; }
+.sp-psub { color:var(--sp-text-2); margin:0 0 24px; }
+.sp-stack { display:flex; flex-direction:column; gap:18px; }
+.sp-ph2 { font-family:var(--sp-font-display); font-size:20px; margin:0 0 4px; font-weight:600; color:var(--sp-text); }
+.sp-hint { color:var(--sp-text-3); font-size:13px; margin:0 0 16px; }
+.sp-danger { color:var(--sp-velvet); }
+.sp-btn-danger { background:transparent; border-color:var(--sp-velvet); color:var(--sp-velvet); }
+.sp-btn-danger:hover { background:var(--sp-velvet); color:var(--sp-velvet-ink); }
+
+/* Bar Games cards */
+.sp-cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px; }
+.sp-gcard { background:var(--sp-surface); border:1px solid var(--sp-border); border-radius:var(--sp-radius); box-shadow:var(--sp-shadow); padding:20px; text-align:center; transition:border-color .15s, transform .15s; }
+.sp-gcard:hover { border-color:var(--sp-border-hi); transform:translateY(-3px); }
+.sp-gcard h3 { font-family:var(--sp-font-display); font-size:22px; margin:0 0 2px; font-weight:600; color:var(--sp-text); }
+.sp-gmeta { color:var(--sp-text-3); font-size:12.5px; margin-bottom:14px; }
+.sp-gtag { display:inline-block; font-size:10px; letter-spacing:.12em; text-transform:uppercase; font-weight:700; color:var(--sp-green); border:1px solid color-mix(in srgb, var(--sp-green) 45%, var(--sp-border)); border-radius:99px; padding:3px 9px; margin-bottom:10px; }
+.sp-gacts { display:flex; gap:8px; justify-content:center; }
+.sp-icobtn { width:36px; height:36px; border-radius:var(--sp-radius-sm); border:1px solid var(--sp-border); background:transparent; color:var(--sp-text-2); display:grid; place-items:center; transition:.15s; cursor:pointer; }
+.sp-icobtn:hover { border-color:var(--sp-border-hi); color:var(--sp-text); }
+.sp-icobtn.is-del:hover { color:var(--sp-velvet); border-color:var(--sp-velvet); }
+/* Play button: same box as .sp-icobtn but the velvet drape supplies the background,
+   border and (ink) icon colour — pair with the .velvet class in markup. */
+.sp-playbtn { width:36px; height:36px; border-radius:var(--sp-radius-sm); display:grid; place-items:center; }
+
+/* Toggle switch (public / private) */
+.sp-switch { display:inline-flex; align-items:center; gap:12px; cursor:pointer; user-select:none; }
+.sp-switch input { position:absolute; width:1px; height:1px; opacity:0; margin:0; }
+.sp-switch .sp-track { position:relative; width:46px; height:26px; border-radius:99px; background:var(--sp-surface-2); border:1px solid var(--sp-border); transition:background .18s, border-color .18s; flex:none; }
+.sp-switch .sp-knob { position:absolute; top:2px; left:2px; width:20px; height:20px; border-radius:99px; background:var(--sp-text-3); box-shadow:0 1px 2px rgba(0,0,0,.4); transition:left .18s, background .18s; }
+.sp-switch input:checked + .sp-track { background:var(--sp-velvet-fabric); border-color:rgba(28,0,4,.5); }
+.sp-switch input:checked + .sp-track .sp-knob { left:22px; background:var(--sp-velvet-ink); }
+.sp-switch input:focus-visible + .sp-track { outline:2px solid var(--sp-velvet); outline-offset:2px; }
+.sp-switch-text { display:flex; flex-direction:column; gap:1px; }
+.sp-switch-text b { color:var(--sp-text); font-weight:600; font-size:14px; }
+.sp-switch-text span { color:var(--sp-text-3); font-size:12.5px; }
+
+/* Empty state */
+.sp-empty { text-align:center; padding:52px 24px; }
+.sp-empty h2 { font-family:var(--sp-font-display); font-size:22px; margin:0 0 6px; font-weight:600; color:var(--sp-text); }
+.sp-empty p { color:var(--sp-text-3); font-size:14px; margin:0; }
+
+/* Legal body copy */
+.sp-legal-body p { color:var(--sp-text-2); max-width:66ch; margin:0 0 14px; }
+.sp-legal-body h2 { font-family:var(--sp-font-display); font-size:20px; margin:24px 0 8px; font-weight:600; color:var(--sp-text); }
+.sp-legal-body h2:first-child { margin-top:0; }
+.sp-legal-body a { color:var(--sp-velvet); font-weight:600; }
+.sp-legal-body ol, .sp-legal-body ul { color:var(--sp-text-2); max-width:66ch; margin:0 0 14px; padding-left:20px; }
+.sp-legal-body li { margin-bottom:6px; }

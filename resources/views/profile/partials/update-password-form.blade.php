@@ -1,50 +1,35 @@
-<section class="bg-white dark:bg-[#161615] dark:text-[#EDEDEC]
-                shadow-[inset_0px_0px_0px_1px_rgba(26,26,0,0.16)]
-                dark:shadow-[inset_0px_0px_0px_1px_#fffaed2d]
-                rounded-sm p-6">
-    <header class="text-center">
-        <h2 class="text-xl font-medium mb-2 text-[#1b1b18] dark:text-[#EDEDEC]">
-            {{ __('Update Password') }}
-        </h2>
+<section class="sp-panelbox">
+    <h2 class="sp-ph2">{{ __('Update password') }}</h2>
+    <p class="sp-hint">{{ __('Use a long, random password to keep your account secure.') }}</p>
 
-        <p class="mt-1 text-sm text-[#706f6c] dark:text-[#A1A09A]">
-            {{ __('Ensure your account is using a long, random password to stay secure.') }}
-        </p>
-    </header>
-
-    <form method="post" action="{{ route('password.update') }}" class="mt-6 space-y-6">
+    <form method="post" action="{{ route('password.update') }}">
         @csrf
         @method('put')
 
-        <div>
-            <x-input-label for="update_password_current_password" :value="__('Current Password')" />
-            <x-text-input id="update_password_current_password" name="current_password" type="password" class="mt-1 block w-full" autocomplete="current-password" />
-            <x-input-error :messages="$errors->updatePassword->get('current_password')" class="mt-2" />
-        </div>
+        <label class="sp-fld" for="update_password_current_password">
+            <span>{{ __('Current password') }}</span>
+            <input id="update_password_current_password" class="sp-input" type="password" name="current_password" autocomplete="current-password" />
+        </label>
+        <x-input-error :messages="$errors->updatePassword->get('current_password')" class="mb-3 -mt-2" />
 
-        <div>
-            <x-input-label for="update_password_password" :value="__('New Password')" />
-            <x-text-input id="update_password_password" name="password" type="password" class="mt-1 block w-full" autocomplete="new-password" />
-            <x-input-error :messages="$errors->updatePassword->get('password')" class="mt-2" />
-        </div>
+        <label class="sp-fld" for="update_password_password">
+            <span>{{ __('New password') }}</span>
+            <input id="update_password_password" class="sp-input" type="password" name="password" autocomplete="new-password" />
+        </label>
+        <x-input-error :messages="$errors->updatePassword->get('password')" class="mb-3 -mt-2" />
 
-        <div>
-            <x-input-label for="update_password_password_confirmation" :value="__('Confirm Password')" />
-            <x-text-input id="update_password_password_confirmation" name="password_confirmation" type="password" class="mt-1 block w-full" autocomplete="new-password" />
-            <x-input-error :messages="$errors->updatePassword->get('password_confirmation')" class="mt-2" />
-        </div>
+        <label class="sp-fld" for="update_password_password_confirmation">
+            <span>{{ __('Confirm password') }}</span>
+            <input id="update_password_password_confirmation" class="sp-input" type="password" name="password_confirmation" autocomplete="new-password" />
+        </label>
+        <x-input-error :messages="$errors->updatePassword->get('password_confirmation')" class="mb-3 -mt-2" />
 
-        <div class="flex items-center gap-4">
-            <x-primary-button>{{ __('Save') }}</x-primary-button>
+        <div style="display:flex; align-items:center; gap:14px;">
+            <button type="submit" class="sp-btn velvet">{{ __('Save') }}</button>
 
             @if (session('status') === 'password-updated')
-                <p
-                    x-data="{ show: true }"
-                    x-show="show"
-                    x-transition
-                    x-init="setTimeout(() => show = false, 2000)"
-                    class="text-sm text-[#706f6c] dark:text-[#A1A09A]"
-                >{{ __('Saved.') }}</p>
+                <p x-data="{ show: true }" x-show="show" x-transition x-init="setTimeout(() => show = false, 2000)"
+                   class="sp-hint" style="margin:0;">{{ __('Saved.') }}</p>
             @endif
         </div>
     </form>

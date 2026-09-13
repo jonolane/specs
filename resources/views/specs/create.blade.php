@@ -4,6 +4,14 @@
         $editing = isset($spec);
         $existing = $editing ? $spec->ingredients : collect();
         $rowCount = max($existing->count() + 4, 6);
+
+        // Fixed glassware set (maps to the shapes in <x-glass-icon>). Keep any
+        // pre-existing free-text value selectable when editing an older spec.
+        $glassOptions = ['Coupe', 'Martini', 'Nick & Nora', 'Rocks', 'Highball', 'Collins', 'Wine', 'Flute'];
+        $currentGlass = old('glass', $editing ? $spec->glass : '');
+        if ($currentGlass && ! in_array($currentGlass, $glassOptions, true)) {
+            array_unshift($glassOptions, $currentGlass);
+        }
     @endphp
 
     <div class="sp-wrap sp-page" style="max-width:640px; padding-top:2rem; padding-bottom:3rem;">
@@ -33,7 +41,12 @@
                     </label>
                     <label style="display:flex; flex-direction:column; gap:.4rem;">
                         <span class="sp-label">Glass</span>
-                        <input class="sp-input" type="text" name="glass" value="{{ old('glass', $editing ? $spec->glass : '') }}">
+                        <select class="sp-input" name="glass">
+                            <option value="">Select a glass…</option>
+                            @foreach ($glassOptions as $g)
+                                <option value="{{ $g }}" @selected($currentGlass === $g)>{{ $g }}</option>
+                            @endforeach
+                        </select>
                     </label>
                 </div>
 
@@ -66,9 +79,13 @@
                     <textarea class="sp-input" name="notes" rows="2">{{ old('notes', $editing ? $spec->notes : '') }}</textarea>
                 </label>
 
-                <label style="display:flex; align-items:center; gap:.5rem; color:var(--sp-text-2);">
+                <label class="sp-switch">
                     <input type="checkbox" name="is_public" value="1" {{ old('is_public', $editing ? $spec->is_public : true) ? 'checked' : '' }}>
-                    Public — share to the library
+                    <span class="sp-track"><span class="sp-knob"></span></span>
+                    <span class="sp-switch-text">
+                        <b>Public</b>
+                        <span>Share this spec to the community library</span>
+                    </span>
                 </label>
 
                 <div style="display:flex; justify-content:flex-end; gap:.75rem;">

@@ -20,7 +20,7 @@
   @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
-<body @class(['sp-body min-h-screen flex flex-col', 'sp-pin-ad' => request()->routeIs('shelf', 'discover')])>
+<body @class(['sp-body min-h-screen flex flex-col', 'sp-pin-ad' => request()->routeIs('shelf', 'discover', 'dashboard', 'profile.edit', 'legal', 'privacy.policy')])>
   <x-loader />
 
   {{-- App-download banner (future mobile app) --}}
@@ -106,10 +106,6 @@
 
         @guest
           <a href="{{ route('login') }}" class="sp-btn" style="border-color:var(--sp-border); color:var(--sp-text-2);">Log in</a>
-          <form method="POST" action="{{ route('guest.login') }}" class="m-0">
-            @csrf
-            <button type="submit" class="sp-btn" style="border-color:var(--sp-border); color:var(--sp-text-2);">Enter as Guest</button>
-          </form>
           <button class="sp-icon-btn js-theme-toggle" title="Toggle theme" aria-label="Toggle theme">
             <span class="js-theme-ico" aria-hidden="true"></span>
           </button>

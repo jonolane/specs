@@ -3,61 +3,58 @@
         <div x-data x-init="setTimeout(() => $dispatch('toast', { message: '{{ session('toast') }}', key: '{{ now()->timestamp }}' }), 300)"></div>
     @endif
 
-    <form method="POST" action="{{ route('login') }}" class="space-y-4">
-        @csrf
+    <div class="sp-brand">Specs<span class="dot">.</span></div>
+    <div class="sp-tagline">Welcome back to the bar</div>
 
-        <!-- Email Address -->
-        <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block w-full" type="email" name="email" :value="old('email')" required autofocus autocomplete="username" />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
-        </div>
+    <div class="sp-panelbox">
+        <form method="POST" action="{{ route('login') }}">
+            @csrf
 
-        <!-- Password -->
-        <div>
-            <x-input-label for="password" :value="__('Password')" />
-            <x-text-input id="password" class="block mt-1 w-full" type="password" name="password" required autocomplete="current-password" />
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
-        </div>
+            {{-- Always remember the user via Laravel's long-lived cookie --}}
+            <input type="hidden" name="remember" value="1">
 
-        <input type="hidden" name="remember" value="1">
-        <!-- Remember Me - removing this for now. opting to ALWAYS remember user with larvel long-lived cookie. hidden input above
-        <div>
-            <label for="remember_me" class="inline-flex items-center">
-                <input id="remember_me" type="checkbox" class="rounded border-[#3E3E3A] bg-[#1f1f1f] text-indigo-600 shadow-sm focus:ring-indigo-500" name="remember">
-                <span class="ms-2 text-sm text-[#706f6c] dark:text-[#A1A09A]">{{ __('Remember me') }}</span>
+            <label class="sp-fld" for="email">
+                <span>Email</span>
+                <input id="email" class="sp-input" type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="username" />
             </label>
-        </div>
-        -->
+            <x-input-error :messages="$errors->get('email')" class="mb-3 -mt-2" />
 
-        <div class="flex items-center justify-end">
+            <label class="sp-fld" for="password">
+                <span>Password</span>
+                <input id="password" class="sp-input" type="password" name="password" required autocomplete="current-password" />
+            </label>
+            <x-input-error :messages="$errors->get('password')" class="mb-3 -mt-2" />
+
             @if (Route::has('password.request'))
-                <a class="underline text-sm text-[#706f6c] dark:text-[#A1A09A] hover:text-[#1b1b18] dark:hover:text-white rounded-md focus:outline-none" href="{{ route('password.request') }}">
-                    {{ __('Forgot your password?') }}
-                </a>
+                <div style="display:flex; justify-content:flex-end; margin-bottom:16px;">
+                    <a href="{{ route('password.request') }}" class="sp-link" style="font-size:13px;">Forgot password?</a>
+                </div>
             @endif
 
-            <x-primary-button class="ms-3">
-                {{ __('Log in') }}
-            </x-primary-button>
+            <button type="submit" class="sp-btn velvet sp-btn-block">Log in</button>
+        </form>
+
+        <div class="sp-divider-or">or</div>
+
+        <div class="sp-oauth">
+            <a href="{{ route('oauth.redirect', ['provider' => 'google']) }}" class="sp-btn sp-btn-outline sp-btn-block">Continue with Google</a>
+
+            {{-- Facebook login — enable once the Facebook app is configured in services.php
+            <a href="{{ route('oauth.redirect', ['provider' => 'facebook']) }}" class="sp-btn sp-btn-outline sp-btn-block">Continue with Facebook</a>
+            --}}
         </div>
 
-        <div class="space-y-2">
-            <a href="{{ route('oauth.redirect', ['provider' => 'google']) }}" class="inline-flex w-full items-center justify-center rounded-sm px-4 py-2 dark:text-[#EDEDEC] border-[#19140035] hover:border-[#1915014a] border text-[#1b1b18] dark:border-[#3E3E3A] dark:hover:border-[#62605b] text-sm leading-normal">
-                Continue with Google
-            </a>
+        <div class="sp-divider-or">or</div>
 
-            <!--
-            <a href="{{ route('oauth.redirect', ['provider' => 'facebook']) }}" class="inline-flex w-full items-center justify-center rounded-sm px-4 py-2 dark:text-[#EDEDEC] border-[#19140035] hover:border-[#1915014a] border text-[#1b1b18] dark:border-[#3E3E3A] dark:hover:border-[#62605b] text-sm leading-normal">
-                Continue with Facebook
-            </a>
-            -->
+        <form method="POST" action="{{ route('guest.login') }}" class="m-0">
+            @csrf
+            <button type="submit" class="sp-btn sp-btn-outline sp-btn-block">Continue as guest</button>
+        </form>
+
+        <div class="sp-guest-note">
+            🍸 <b>Heads up:</b> anything you create as a guest — your specs, your shelf, and any Bar&nbsp;Games — is removed <b>24 hours</b> after your guest account is created. Create a free account anytime to keep it forever.
         </div>
-        <div class="text-center">
-            <span class="text-sm text-[#706f6c] dark:text-[#A1A09A]">Don't have an account?</span>
-            <a href="{{ route('register') }}" class="text-sm underline underline-offset-4 text-[#706f6c] dark:text-[#A1A09A] hover:text-[#1b1b18] dark:hover:text-white ms-1">
-                Register
-            </a>
-        </div>
-    </form>
+    </div>
+
+    <p class="sp-authfoot">New here? <a href="{{ route('register') }}" class="sp-link">Create an account</a></p>
 </x-guest-layout>
