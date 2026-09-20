@@ -398,3 +398,33 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
 .sp-winner .acts { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
 
 @media (prefers-reduced-motion:reduce){ .sp-vs-opt, .sp-progress > i { transition:none; } .sp-winner .name { animation:none; } }
+
+/* Success toast — on the theme tokens (light + dark), replacing the hard-coded dark pill. */
+.sp-toast-live { position:fixed; top:24px; right:24px; z-index:9999; display:inline-flex; align-items:center; gap:11px;
+  background:var(--sp-surface); border:1px solid var(--sp-border); color:var(--sp-text);
+  font-family:var(--sp-font-body); font-size:14px; font-weight:500; padding:12px 16px 12px 13px;
+  border-radius:var(--sp-radius-sm); box-shadow:var(--sp-shadow); max-width:min(92vw,380px); }
+.sp-toast-bar { width:3px; align-self:stretch; border-radius:99px; background:var(--sp-green); margin:-12px 4px -12px -13px; flex:none; }
+.sp-toast-ico { flex:none; width:22px; height:22px; border-radius:99px; display:grid; place-items:center;
+  background:color-mix(in srgb, var(--sp-green) 18%, transparent); color:var(--sp-green); }
+.sp-toast-ico svg { width:13px; height:13px; }
+@media (max-width:640px){ .sp-toast-live { top:16px; right:12px; left:12px; } }
+
+/* Page loader — martini (duotone + brass rim) swaying around its centre (replaces the ship wheel). */
+.sp-ldr { display:none; position:fixed; inset:0; z-index:9999; align-items:center; justify-content:center; background:var(--sp-bg); }
+.sp-ldr .glass { stroke:var(--sp-text); stroke-width:3; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+.sp-ldr .bowlfill { fill:color-mix(in srgb, var(--sp-text) 7%, transparent); }
+.sp-ldr .liquid { fill:color-mix(in srgb, var(--sp-velvet) 70%, transparent); }
+.sp-ldr .surface { stroke:color-mix(in srgb, var(--sp-text) 38%, transparent); stroke-width:1.4; fill:none; }
+.sp-ldr .rim { stroke:var(--sp-brass); stroke-width:3; fill:none; }
+.sp-ldr .pick { stroke:var(--sp-brass); stroke-width:2.4; stroke-linecap:round; }
+.sp-ldr .olive { fill:var(--sp-green); }
+.sp-ldr .pimento { fill:var(--sp-velvet); }
+.sp-ldr .shine { fill:rgba(255,255,255,.55); }
+.sp-ldr-martini { transform-origin:center center; animation:sp-ldr-sway 1.9s ease-in-out infinite; }
+@keyframes sp-ldr-sway { 0%,100% { transform:rotate(-15deg); } 50% { transform:rotate(15deg); } }
+/* Reduced-motion: drop the sway but keep a gentle pulse so it never looks frozen. */
+@media (prefers-reduced-motion:reduce){
+  .sp-ldr-martini { animation:sp-ldr-pulse 1.6s ease-in-out infinite; }
+}
+@keyframes sp-ldr-pulse { 0%,100% { opacity:.55; } 50% { opacity:1; } }

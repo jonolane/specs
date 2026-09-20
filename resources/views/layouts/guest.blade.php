@@ -21,7 +21,7 @@
 </head>
 
 <body class="sp-body min-h-screen">
-  <x-loader />
+  <x-loader-martini />
 
   <div class="sp-authwrap">
     <div class="sp-authcard">

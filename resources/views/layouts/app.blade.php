@@ -35,7 +35,7 @@
   $pinAd  = request()->routeIs('discover', 'shelf', 'specs.index', 'specs.show', 'dashboard');
 @endphp
 <body @class(['sp-body min-h-screen flex flex-col', 'sp-pin-ad' => $pinAd])>
-  <x-loader />
+  <x-loader-martini />
 
   {{-- App-download banner (future mobile app) --}}
   <div class="sp-appbar" id="sp-appbar">

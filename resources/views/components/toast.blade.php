@@ -19,16 +19,15 @@
         x-transition:leave-start="opacity-100"
         x-transition:leave-end="opacity-0"
         style="display: none;"
-        class="fixed top-6 right-6 z-[9999] flex items-center gap-2 rounded-sm
-               bg-[#1b1b18] dark:bg-[#161615]
-               text-sm text-[#EDEDEC]
-               shadow-[inset_0px_0px_0px_1px_rgba(26,26,0,0.16)]
-               dark:shadow-[inset_0px_0px_0px_1px_#fffaed2d]
-               px-4 py-3"
+        class="sp-toast-live"
+        role="status"
     >
-        <svg class="h-4 w-4 shrink-0 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-        </svg>
+        <span class="sp-toast-bar" aria-hidden="true"></span>
+        <span class="sp-toast-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+        </span>
         <span x-text="message"></span>
     </div>
 </div>
