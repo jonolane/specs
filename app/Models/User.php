@@ -6,6 +6,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 
 class User extends Authenticatable
 {
@@ -19,6 +20,7 @@ class User extends Authenticatable
      */
     protected $fillable = [
         'name',
+        'username',
         'email',
         'password',
         'is_guest',
@@ -45,6 +47,41 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    /**
+     * Public @handle is always stored lowercase so uniqueness is case-insensitive.
+     */
+    public function setUsernameAttribute($value): void
+    {
+        $this->attributes['username'] = $value !== null ? strtolower(trim($value)) : null;
+    }
+
+    /**
+     * Build a unique @handle. Derives from $base (a name or email local-part); when there's
+     * nothing usable (OAuth without a name, guests) it falls back to a playful bar-themed word.
+     * Collisions get a numeric suffix, then a short random one as a last resort.
+     */
+    public static function generateUniqueUsername(?string $base = null): string
+    {
+        $slug = strtolower(Str::ascii((string) $base));
+        $slug = preg_replace('/[^a-z0-9]+/', '', $slug);
+        $slug = substr($slug, 0, 20);
+
+        if ($slug === '' || $slug === null) {
+            $words = ['barkeep', 'nightcap', 'mixologist', 'shaker', 'bitters', 'garnish',
+                      'tonic', 'coupe', 'muddler', 'barfly', 'spritz', 'nightowl', 'lastcall', 'aperitif'];
+            $slug = $words[array_rand($words)];
+        }
+
+        $candidate = $slug;
+        $n = 1;
+        while (static::where('username', $candidate)->exists()) {
+            $n++;
+            $candidate = $n <= 50 ? $slug . $n : $slug . strtolower(Str::random(4));
+        }
+
+        return $candidate;
     }
 
     public function games() {

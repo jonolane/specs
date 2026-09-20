@@ -16,6 +16,13 @@
         </label>
         <x-input-error :messages="$errors->get('name')" class="mb-3 -mt-2" />
 
+        <label class="sp-fld" for="username">
+            <span>{{ __('Username') }}</span>
+            <input id="username" class="sp-input" type="text" name="username" value="{{ old('username', $user->username) }}" required autocomplete="off" />
+        </label>
+        <p class="sp-hint" style="margin:-8px 0 12px;">Your public handle, shown as <b>{{ '@'.($user->username ?? 'handle') }}</b> on your specs. Lowercase letters, numbers, and underscores.</p>
+        <x-input-error :messages="$errors->get('username')" class="mb-3 -mt-2" />
+
         <label class="sp-fld" for="email">
             <span>{{ __('Email') }}</span>
             <input id="email" class="sp-input" type="email" name="email" value="{{ old('email', $user->email) }}" required autocomplete="username" />

@@ -39,6 +39,8 @@ class RegisteredUserController extends Controller
             $user = Auth::user();
             $user->update([
                 'name' => $request->name,
+                // Keep the handle they already had as a guest; only generate if somehow missing.
+                'username' => $user->username ?: User::generateUniqueUsername($request->name),
                 'email' => $request->email,
                 'password' => Hash::make($request->password),
                 'is_guest' => false,
@@ -46,6 +48,7 @@ class RegisteredUserController extends Controller
         } else {
             $user = User::create([
                 'name' => $request->name,
+                'username' => User::generateUniqueUsername($request->name),
                 'email' => $request->email,
                 'password' => Hash::make($request->password),
             ]);

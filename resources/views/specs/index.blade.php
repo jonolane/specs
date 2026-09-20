@@ -11,7 +11,7 @@
       <div class="sp-row" style="margin-bottom:.6rem;">
         <div>
           <a href="{{ route('specs.show', $spec) }}" style="color:var(--sp-text); font-size:1.05rem;">{{ $spec->title }}</a>
-          <div class="sp-muted" style="font-size:.85rem;">{{ '@'.($spec->user->name ?? 'unknown') }} · {{ $spec->category ?? 'Uncategorized' }}</div>
+          <div class="sp-muted" style="font-size:.85rem;">{{ '@'.($spec->user->username ?? 'unknown') }} · {{ $spec->category ?? 'Uncategorized' }}</div>
         </div>
         <span class="sp-muted" style="font-size:.85rem;">&hearts; {{ $spec->saves_count }}</span>
       </div>

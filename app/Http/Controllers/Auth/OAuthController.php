@@ -32,6 +32,8 @@ class OAuthController extends Controller
             $user = Auth::user();
             $user->update([
                 'name' => $name,
+                // Keep the guest's existing handle; only generate one if it's somehow missing.
+                'username' => $user->username ?: User::generateUniqueUsername($name),
                 'email' => $email,
                 'provider_name' => $provider,
                 'provider_id' => $social->getId(),
@@ -66,6 +68,11 @@ class OAuthController extends Controller
 
         $user->provider_name = $provider;
         $user->provider_id   = $social->getId();
+
+        // New social sign-ups have no handle yet (Google/FB don't collect one) — generate one.
+        if (! $user->username) {
+            $user->username = User::generateUniqueUsername($name ?: Str::before((string) $email, '@'));
+        }
 
         if ($avatar) {
             if ($provider === 'google') {

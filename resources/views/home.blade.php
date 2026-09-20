@@ -49,7 +49,7 @@
             <span class="sp-tthumb" style="background:{{ $stripColors[$i % 3] }}"><x-glass-icon :glass="$spec->glass" :size="18" /></span>
             <span class="sp-tmeta">
               <div class="tn">{{ $spec->title }}</div>
-              <div class="ta">{{ '@'.($spec->user->name ?? 'unknown') }}</div>
+              <div class="ta">{{ '@'.($spec->user->username ?? 'unknown') }}</div>
             </span>
             <a href="{{ route('specs.show', $spec) }}" class="sp-tbtn">View spec</a>
           </div>
@@ -90,7 +90,7 @@
           <div>
             <a href="{{ route('specs.show', $spec) }}" class="sp-cname">{{ $spec->title }}</a>
             <div class="sp-byline">
-              <span class="who">{{ '@'.($spec->user->name ?? 'unknown') }}</span>
+              <span class="who">{{ '@'.($spec->user->username ?? 'unknown') }}</span>
               <span class="sep">·</span>
               <span style="display:inline-flex;align-items:center;gap:5px;color:var(--sp-text-3);"><x-glass-icon :glass="$spec->glass" :size="12" /> {{ $spec->glass ?? '—' }}</span>
             </div>

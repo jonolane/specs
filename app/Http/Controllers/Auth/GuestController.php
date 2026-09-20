@@ -13,6 +13,7 @@ class GuestController extends Controller
     {
         $user = User::create([
             'name' => 'Guest',
+            'username' => User::generateUniqueUsername(),
             'email' => 'guest_' . Str::random(16) . '@guest.local',
             'password' => bcrypt(Str::random(32)),
             'is_guest' => true,

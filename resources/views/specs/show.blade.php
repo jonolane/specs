@@ -5,7 +5,7 @@
 
     <h1 class="sp-h1" style="font-size:1.9rem;">{{ $spec->title }}</h1>
     <div class="sp-muted" style="font-size:.9rem; margin-bottom:1rem;">
-      {{ '@'.($spec->user->name ?? 'unknown') }}
+      {{ '@'.($spec->user->username ?? 'unknown') }}
       @if ($spec->glass) · {{ $spec->glass }} @endif
       @if ($spec->category) · {{ $spec->category }} @endif
       @unless ($spec->is_public) · <span style="color:var(--sp-brass);">Private</span> @endunless
