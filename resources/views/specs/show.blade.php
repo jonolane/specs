@@ -15,7 +15,7 @@
       <span class="sp-label">Ingredients</span>
       <ul style="margin:.5rem 0 0; padding-left:1.1rem;">
         @foreach ($spec->ingredients as $ing)
-          <li><span class="sp-mono" style="color:var(--sp-brass);">{{ $ing->measure }}</span> {{ $ing->name }}</li>
+          <li><span class="sp-mono" style="color:var(--sp-brass);">{{ $ing->formatted_amount }}</span> {{ $ing->display_name }}</li>
         @endforeach
       </ul>
 

@@ -97,7 +97,7 @@
           </div>
           <div class="sp-specrows">
             @foreach ($spec->ingredients->take(4) as $ing)
-              <div class="m">{{ $ing->measure }}</div><div class="i">{{ $ing->name }}</div>
+              <div class="m">{{ $ing->formatted_amount }}</div><div class="i">{{ $ing->display_name }}</div>
             @endforeach
           </div>
           <div class="sp-method">

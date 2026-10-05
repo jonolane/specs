@@ -41,24 +41,19 @@ class SpecController extends Controller
 
         $spec = DB::transaction(function () use ($request, $validated, $ingredients) {
             $spec = Spec::create([
-                'user_id'   => auth()->id(),
-                'title'     => $validated['title'],
-                'slug'      => $this->uniqueSlug($validated['title']),
-                'category'  => $validated['category'] ?? null,
-                'glass'     => $validated['glass'] ?? null,
-                'method'    => $validated['method'] ?? null,
-                'garnish'   => $validated['garnish'] ?? null,
-                'notes'     => $validated['notes'] ?? null,
-                'is_public' => $request->boolean('is_public'),
+                'user_id'     => auth()->id(),
+                'title'       => $validated['title'],
+                'slug'        => $this->uniqueSlug($validated['title']),
+                'category'    => $validated['category'] ?? null,
+                'glass'       => $validated['glass'] ?? null,
+                'base_spirit' => $this->deriveBaseSpirit($ingredients),
+                'method'      => $validated['method'] ?? null,
+                'garnish'     => $validated['garnish'] ?? null,
+                'notes'       => $validated['notes'] ?? null,
+                'is_public'   => $request->boolean('is_public'),
             ]);
 
-            foreach ($ingredients as $i => $ingredient) {
-                $spec->ingredients()->create([
-                    'measure'  => $ingredient['measure'],
-                    'name'     => $ingredient['name'],
-                    'position' => $i,
-                ]);
-            }
+            $this->syncIngredients($spec, $ingredients);
 
             return $spec;
         });
@@ -100,24 +95,18 @@ class SpecController extends Controller
 
         DB::transaction(function () use ($request, $spec, $validated, $ingredients) {
             $spec->update([
-                'title'     => $validated['title'],
-                'category'  => $validated['category'] ?? null,
-                'glass'     => $validated['glass'] ?? null,
-                'method'    => $validated['method'] ?? null,
-                'garnish'   => $validated['garnish'] ?? null,
-                'notes'     => $validated['notes'] ?? null,
-                'is_public' => $request->boolean('is_public'),
+                'title'       => $validated['title'],
+                'category'    => $validated['category'] ?? null,
+                'glass'       => $validated['glass'] ?? null,
+                'base_spirit' => $this->deriveBaseSpirit($ingredients),
+                'method'      => $validated['method'] ?? null,
+                'garnish'     => $validated['garnish'] ?? null,
+                'notes'       => $validated['notes'] ?? null,
+                'is_public'   => $request->boolean('is_public'),
             ]);
 
             $spec->ingredients()->delete();
-
-            foreach ($ingredients as $i => $ingredient) {
-                $spec->ingredients()->create([
-                    'measure'  => $ingredient['measure'],
-                    'name'     => $ingredient['name'],
-                    'position' => $i,
-                ]);
-            }
+            $this->syncIngredients($spec, $ingredients);
         });
 
         return redirect()->route('specs.show', $spec);
@@ -149,30 +138,63 @@ class SpecController extends Controller
     protected function validateSpec(Request $request): array
     {
         return $request->validate([
-            'title'              => ['required', 'string', 'max:255'],
-            'category'           => ['nullable', 'string', 'max:100'],
-            'glass'              => ['nullable', 'string', 'max:100'],
-            'method'             => ['nullable', 'string', 'max:100'],
-            'garnish'            => ['nullable', 'string', 'max:255'],
-            'notes'              => ['nullable', 'string', 'max:2000'],
-            'is_public'          => ['nullable', 'boolean'],
-            'ingredients'        => ['required', 'array', 'min:1'],
-            'ingredients.*.measure' => ['nullable', 'string', 'max:50'],
-            'ingredients.*.name'    => ['nullable', 'string', 'max:255'],
+            'title'                     => ['required', 'string', 'max:255'],
+            'category'                  => ['nullable', 'string', 'max:100'],
+            'glass'                     => ['nullable', 'string', 'max:100'],
+            'method'                    => ['nullable', 'string', 'max:100'],
+            'garnish'                   => ['nullable', 'string', 'max:255'],
+            'notes'                     => ['nullable', 'string', 'max:2000'],
+            'is_public'                 => ['nullable', 'boolean'],
+            'ingredients'               => ['required', 'array', 'min:1'],
+            'ingredients.*.amount'      => ['nullable', 'numeric', 'min:0'],
+            'ingredients.*.unit'        => ['nullable', 'string', 'max:20'],
+            'ingredients.*.spirit_type' => ['nullable', 'string', 'max:100'],
+            'ingredients.*.bottle'      => ['nullable', 'string', 'max:150'],
+            'ingredients.*.custom'      => ['nullable', 'boolean'],
         ]);
     }
 
-    // Drop blank rows; keep only ingredients that actually have a name.
+    // Normalize rows and drop any that name neither a spirit type nor a bottle.
     protected function cleanIngredients(array $ingredients): array
     {
         return collect($ingredients)
             ->map(fn ($row) => [
-                'measure' => isset($row['measure']) ? trim((string) $row['measure']) : null,
-                'name'    => isset($row['name']) ? trim((string) $row['name']) : '',
+                'amount'      => isset($row['amount']) && $row['amount'] !== '' ? (float) $row['amount'] : null,
+                'unit'        => isset($row['unit']) && $row['unit'] !== '' ? trim((string) $row['unit']) : null,
+                'spirit_type' => isset($row['spirit_type']) ? trim((string) $row['spirit_type']) : '',
+                'bottle'      => isset($row['bottle']) && trim((string) $row['bottle']) !== '' ? trim((string) $row['bottle']) : null,
+                'is_custom'   => filter_var($row['custom'] ?? false, FILTER_VALIDATE_BOOLEAN),
             ])
-            ->filter(fn ($row) => $row['name'] !== '')
+            ->filter(fn ($row) => $row['spirit_type'] !== '' || $row['bottle'] !== null)
             ->values()
             ->all();
+    }
+
+    // Persist cleaned ingredient rows against a spec in order.
+    protected function syncIngredients(Spec $spec, array $ingredients): void
+    {
+        foreach ($ingredients as $i => $ingredient) {
+            $spec->ingredients()->create([
+                'amount'      => $ingredient['amount'],
+                'unit'        => $ingredient['unit'],
+                'spirit_type' => $ingredient['spirit_type'] !== '' ? $ingredient['spirit_type'] : null,
+                'bottle'      => $ingredient['bottle'],
+                'is_custom'   => $ingredient['is_custom'],
+                'position'    => $i,
+            ]);
+        }
+    }
+
+    // Base spirit = the first ingredient that names a spirit type. Powers feed grouping.
+    protected function deriveBaseSpirit(array $ingredients): ?string
+    {
+        foreach ($ingredients as $ingredient) {
+            if (! empty($ingredient['spirit_type'])) {
+                return $ingredient['spirit_type'];
+            }
+        }
+
+        return null;
     }
 
     protected function uniqueSlug(string $title): string

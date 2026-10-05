@@ -428,3 +428,76 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
   .sp-ldr-martini { animation:sp-ldr-pulse 1.6s ease-in-out infinite; }
 }
 @keyframes sp-ldr-pulse { 0%,100% { opacity:.55; } 50% { opacity:1; } }
+
+/* ===========================================================================
+   New Spec form — interactive entry (comboboxes, ingredient rows, amount
+   scrubber, quick-pick chips). Ported from the "Specs — New Spec" artifact.
+   Reuses existing tokens + .sp-input / .sp-panelbox / .sp-label / .sp-btn /
+   .sp-switch / .velvet. New class names are namespaced to avoid colliding with
+   the nav dropdown (.sp-menu) and the home category links (.sp-chips).
+=========================================================================== */
+.sp-specform .sp-fld { margin-bottom:18px; }
+.sp-specform .sp-two { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+@media (max-width:560px){ .sp-specform .sp-two { grid-template-columns:1fr; } }
+/* keep method & garnish columns equal height with the inputs bottom-aligned */
+.sp-specform .sp-two-mg > div { display:flex; flex-direction:column; }
+.sp-specform .sp-two-mg .sp-fw { margin-top:auto; }
+.sp-specform .sp-lab-hint { text-transform:none; letter-spacing:0; font-weight:500; color:var(--sp-text-3); margin-left:6px; }
+
+/* combobox / autocomplete */
+.sp-fw { position:relative; }
+.sp-fw .sp-chev { position:absolute; right:12px; top:50%; transform:translateY(-50%); pointer-events:none; color:var(--sp-text-3); display:flex; }
+.sp-fw.has-chev .sp-input { padding-right:34px; }
+.sp-cmenu { position:absolute; left:0; right:0; top:calc(100% + 4px); z-index:50; background:var(--sp-surface); border:1px solid var(--sp-border);
+  border-radius:var(--sp-radius-sm); box-shadow:var(--sp-shadow); max-height:240px; overflow:auto; padding:5px; display:none; }
+.sp-cmenu.open { display:block; }
+.sp-copt { padding:9px 11px; border-radius:5px; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; color:var(--sp-text); }
+.sp-copt:hover, .sp-copt.active { background:var(--sp-surface-2); }
+.sp-copt .tagq { font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--sp-text-3); }
+.sp-copt.custom { color:var(--sp-velvet); font-weight:600; }
+
+/* ingredients */
+.sp-ing-note { font-size:12px; color:var(--sp-text-3); margin:2px 0 12px; }
+.sp-ing-note b { color:var(--sp-brass); }
+.sp-ing { display:grid; grid-template-columns:118px 1fr 42px; grid-template-areas:"amt main rm"; gap:10px; align-items:start; margin-bottom:10px; }
+.sp-ing .sp-amt { grid-area:amt; } .sp-ing-main { grid-area:main; } .sp-ing .sp-rm { grid-area:rm; }
+.sp-ing-main { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+@media (max-width:560px){
+  .sp-ing { grid-template-columns:1fr 42px; grid-template-areas:"amt rm" "main main"; }
+  .sp-ing-main { grid-template-columns:1fr; }
+}
+.sp-amt { width:100%; background:var(--sp-surface-2); border:1px solid var(--sp-border); border-radius:var(--sp-radius-sm); padding:11px 12px;
+  font-family:var(--sp-font-mono); font-size:14px; font-weight:600; color:var(--sp-text); display:flex; align-items:center; gap:7px; white-space:nowrap; cursor:pointer; }
+.sp-amt:hover { border-color:var(--sp-border-hi); }
+.sp-amt .num { color:var(--sp-brass); }
+.sp-amt svg { color:var(--sp-text-3); }
+.sp-rm { width:42px; height:42px; border:1px solid var(--sp-border); background:transparent; border-radius:var(--sp-radius-sm); color:var(--sp-text-3); display:grid; place-items:center; cursor:pointer; }
+.sp-rm:hover { border-color:var(--sp-velvet); color:var(--sp-velvet); }
+.sp-addbtn { display:inline-flex; align-items:center; gap:7px; border:1px dashed var(--sp-border-hi); background:transparent; color:var(--sp-text-2);
+  border-radius:var(--sp-radius-sm); padding:10px 14px; font-size:13px; font-weight:600; width:100%; justify-content:center; margin-top:4px; cursor:pointer; }
+.sp-addbtn:hover { border-color:var(--sp-brass); color:var(--sp-brass); }
+.sp-custom-dot { display:inline-block; width:6px; height:6px; border-radius:99px; background:var(--sp-brass); margin-left:6px; vertical-align:middle; }
+
+/* quick-pick chips (method / garnish) */
+.sp-qchips { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:8px; }
+.sp-qchip { font-size:12.5px; padding:6px 12px; border-radius:99px; border:1px solid var(--sp-border); background:var(--sp-bg-elev); color:var(--sp-text-2); cursor:pointer; }
+.sp-qchip:hover { border-color:var(--sp-border-hi); color:var(--sp-text); }
+.sp-qchip.sel { border-color:transparent; background:var(--sp-velvet-fabric); color:var(--sp-velvet-ink); font-weight:600; }
+
+/* amount scrubber popover */
+.sp-scrub { position:fixed; z-index:300; width:300px; background:var(--sp-surface); border:1px solid var(--sp-border); border-radius:var(--sp-radius);
+  box-shadow:var(--sp-shadow); padding:16px; display:none; }
+.sp-scrub.open { display:block; }
+.sp-scrub .sp-scrub-val { text-align:center; font-family:var(--sp-font-display); font-size:30px; font-weight:600; margin-bottom:2px; }
+.sp-scrub .sp-scrub-val small { font-family:var(--sp-font-body); font-size:14px; color:var(--sp-text-3); font-weight:500; margin-left:4px; }
+.sp-units { display:flex; gap:6px; justify-content:center; margin:10px 0 12px; flex-wrap:wrap; }
+.sp-unit { font-size:12px; padding:5px 11px; border-radius:99px; border:1px solid var(--sp-border); background:var(--sp-bg-elev); color:var(--sp-text-2); cursor:pointer; }
+.sp-unit.sel { border-color:transparent; background:var(--sp-brass); color:#fff; font-weight:700; }
+.sp-ruler { position:relative; height:56px; overflow:hidden; border-radius:var(--sp-radius-sm); background:var(--sp-surface-2); border:1px solid var(--sp-border); touch-action:none; cursor:ew-resize; }
+.sp-ruler .sp-strip { position:absolute; top:0; height:100%; will-change:transform; }
+.sp-tick { position:absolute; top:15px; width:1.5px; height:14px; background:var(--sp-text-3); opacity:.5; }
+.sp-tick.mid { top:12px; height:20px; opacity:.72; }
+.sp-tick.major { top:10px; height:24px; opacity:.9; background:var(--sp-text-2); }
+.sp-tlab { position:absolute; top:28px; left:50%; transform:translateX(-50%); font-family:var(--sp-font-mono); font-size:10px; color:var(--sp-text-3); }
+.sp-needle { position:absolute; left:50%; top:6px; bottom:6px; width:2px; transform:translateX(-50%); background:var(--sp-velvet); border-radius:2px; z-index:2; box-shadow:0 0 0 3px color-mix(in srgb,var(--sp-velvet) 18%,transparent); }
+.sp-scrub .sp-scrub-done { display:flex; justify-content:flex-end; margin-top:12px; }

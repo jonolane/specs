@@ -12,6 +12,7 @@ class Spec extends Model
         'slug',
         'category',
         'glass',
+        'base_spirit',
         'method',
         'garnish',
         'notes',
