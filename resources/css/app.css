@@ -228,6 +228,35 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
 .sp-stats { display:flex; gap:14px; color:var(--sp-text-3); font-size:12.5px; }
 .sp-save { display:inline-flex; align-items:center; justify-content:center; gap:6px; font-size:13px; font-weight:700; color:var(--sp-text-2); border:1px solid var(--sp-border); border-radius:var(--sp-radius-sm); padding:8px 11px; transition:.15s; width:100%; cursor:pointer; background:transparent; }
 .sp-save:hover { color:var(--sp-green); border-color:var(--sp-green); background:var(--sp-green-bg); }
+/* already-on-shelf state: reads as "done", hover invites removal in velvet */
+.sp-save.is-saved { color:var(--sp-green); border-color:var(--sp-green); background:var(--sp-green-bg); }
+.sp-save.is-saved:hover { color:var(--sp-velvet); border-color:var(--sp-velvet); background:transparent; }
+.sp-save.is-saved .lbl-off { display:none; }
+.sp-save:not(.is-saved) .lbl-on { display:none; }
+/* on hover of a saved button, swap "On your shelf" -> "Remove" */
+.sp-save.is-saved .lbl-on .on-hover { display:none; }
+.sp-save.is-saved:hover .lbl-on .on-rest { display:none; }
+.sp-save.is-saved:hover .lbl-on .on-hover { display:inline; }
+
+/* home category filter — two phases:
+   1) non-matching cards fade + scale out (transition below)
+   2) matching cards slide in: from the right on desktop, up from below on
+      tablet/mobile (keyframes below, re-triggered per filter, staggered in JS).
+   fill-mode is `backwards` so the from-state only shows during the stagger delay
+   and the card returns to its natural state afterward (keeping the hover lift). */
+.sp-feed .sp-card { transition:border-color .15s, transform .15s, opacity .24s ease, scale .24s ease; }
+.sp-card.sp-filtered-out { opacity:0; scale:.92; pointer-events:none; }
+
+@keyframes sp-card-in-right { from { opacity:0; transform:translateX(42px); } to { opacity:1; transform:translateX(0); } }
+@keyframes sp-card-in-up    { from { opacity:0; transform:translateY(22px); } to { opacity:1; transform:translateY(0); } }
+.sp-card.sp-enter { animation:sp-card-in-right .36s cubic-bezier(.22,.61,.36,1) backwards; }
+@media (max-width:1024px){ .sp-card.sp-enter { animation-name:sp-card-in-up; } }
+
+@media (prefers-reduced-motion:reduce){
+  .sp-feed .sp-card { transition:none; }
+  .sp-card.sp-filtered-out { scale:1; }
+  .sp-card.sp-enter { animation:none; }
+}
 
 /* footer */
 .sp-footer { border-top:1px solid var(--sp-border); color:var(--sp-text-3); font-size:13px; padding:0 0 40px; text-align:center; margin-top:auto; }
@@ -439,9 +468,13 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
 .sp-specform .sp-fld { margin-bottom:18px; }
 .sp-specform .sp-two { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
 @media (max-width:560px){ .sp-specform .sp-two { grid-template-columns:1fr; } }
-/* keep method & garnish columns equal height with the inputs bottom-aligned */
-.sp-specform .sp-two-mg > div { display:flex; flex-direction:column; }
-.sp-specform .sp-two-mg .sp-fw { margin-top:auto; }
+/* keep method & garnish columns equal height with the inputs bottom-aligned:
+   the grid stretches both columns to the taller one, the chip list grows to
+   fill the slack, so the two text inputs always land on the same baseline. */
+.sp-specform .sp-two-mg { align-items:stretch; }
+.sp-specform .sp-two-mg > div { display:flex; flex-direction:column; min-height:100%; }
+.sp-specform .sp-two-mg .sp-qchips { flex:1 1 auto; align-content:flex-start; margin-bottom:12px; }
+.sp-specform .sp-two-mg .sp-fw { margin-top:0; }
 .sp-specform .sp-lab-hint { text-transform:none; letter-spacing:0; font-weight:500; color:var(--sp-text-3); margin-left:6px; }
 
 /* combobox / autocomplete */

@@ -6,7 +6,6 @@
     $glassSvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 3h14l-6 8v7"/><path d="M8 21h8"/></svg>';
     $glassSvgLg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 3h14l-6 8v7"/><path d="M8 21h8"/></svg>';
     $flameSvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 3-2 4-2 7a2 2 0 0 0 4 0c0-1 0-1 .5-2 1.5 2 2.5 3.5 2.5 6a5 5 0 1 1-10 0c0-4 3-6 5-11z"/></svg>';
-    $categories = ['Whiskey', 'Agave', 'Sours', 'Zero-proof', 'Classics'];
   @endphp
 
   <div class="sp-wrap">
@@ -28,9 +27,9 @@
 
         {{-- Stats (placeholders — wired to future functionality) --}}
         <div class="sp-meta">
-          <span><b>0</b> public specs</span>
-          <span><b>0</b> shaken today</span>
-          <span><b>0</b> new this week</span>
+          <span><b>{{ $stats['public'] }}</b> public specs</span>
+          <span><b>{{ $stats['saves'] }}</b> saves</span>
+          <span><b>{{ $stats['week'] }}</b> new this week</span>
         </div>
 
         <div style="margin-top:30px;">
@@ -69,16 +68,16 @@
       </div>
     </div>
 
-    <div class="sp-chips">
-      <a href="{{ route('specs.index') }}" class="sp-chip active velvet">All</a>
+    <div class="sp-chips" id="sp-filter-chips">
+      <button type="button" class="sp-chip active velvet" data-cat="All">All</button>
       @foreach ($categories as $cat)
-        <a href="{{ route('specs.index', ['category' => $cat]) }}" class="sp-chip">{{ $cat }}</a>
+        <button type="button" class="sp-chip" data-cat="{{ $cat }}">{{ $cat }}</button>
       @endforeach
     </div>
 
     <section class="sp-feed">
       @forelse ($library as $spec)
-        <article class="sp-card">
+        <article class="sp-card" data-cat="{{ $spec->category }}">
           @if ($loop->first)<span class="sp-ribbon velvet">Top Shelf</span>@endif
           <div class="sp-cardstrip" style="background-image:repeating-conic-gradient({{ $stripColors[$loop->index % 3] }} 0% 25%, transparent 0% 50%);background-size:20px 20px;"></div>
           <div class="sp-cardtop">
@@ -109,9 +108,13 @@
           </div>
           <div class="sp-cardfoot">
             @auth
+              @php $saved = in_array($spec->id, $savedIds ?? []); @endphp
               <form method="POST" action="{{ route('specs.save', $spec) }}" style="width:100%;">
                 @csrf
-                <button type="submit" class="sp-save">＋ Add to shelf</button>
+                <button type="submit" class="sp-save {{ $saved ? 'is-saved' : '' }}">
+                  <span class="lbl-off">＋ Add to shelf</span>
+                  <span class="lbl-on"><span class="on-rest">✓ On your shelf</span><span class="on-hover">✕ Remove from shelf</span></span>
+                </button>
               </form>
             @else
               <a href="{{ route('login') }}" class="sp-save">＋ Add to shelf</a>
@@ -121,8 +124,58 @@
       @empty
         <p style="color:var(--sp-text-3);grid-column:1/-1;">No public specs yet.</p>
       @endforelse
+      <p id="sp-filter-empty" style="display:none;color:var(--sp-text-3);grid-column:1/-1;">No specs in this category yet.</p>
     </section>
 
     <div style="padding-bottom:60px;">{{ $library->links() }}</div>
+
+  <script>
+  // Home category filter — fade/scale the feed in place instead of navigating away.
+  (function(){
+    var chips = Array.prototype.slice.call(document.querySelectorAll('#sp-filter-chips .sp-chip'));
+    var cards = Array.prototype.slice.call(document.querySelectorAll('.sp-feed .sp-card'));
+    var empty = document.getElementById('sp-filter-empty');
+    if(!chips.length || !cards.length) return;
+
+    var OUT_MS = 240;   // must match the .sp-filtered-out fade duration in app.css
+    var runId = 0;
+
+    function setActive(chip){
+      chips.forEach(function(c){ c.classList.remove('active','velvet'); });
+      chip.classList.add('active','velvet');
+    }
+    function apply(cat){
+      var my = ++runId;
+      var matching = [];
+
+      // Phase 1 — fade out everything that doesn't match.
+      cards.forEach(function(card){
+        if(cat === 'All' || card.getAttribute('data-cat') === cat) matching.push(card);
+        else card.classList.add('sp-filtered-out');
+      });
+
+      // Phase 2 — once the fade-out finishes, collapse the hidden cards and
+      // slide the matching set in (from the right on desktop; staggered).
+      setTimeout(function(){
+        if(my !== runId) return;   // a newer click superseded this one
+        cards.forEach(function(card){
+          if(matching.indexOf(card) === -1) card.style.display = 'none';
+        });
+        matching.forEach(function(card, i){
+          card.classList.remove('sp-filtered-out');
+          card.style.display = '';
+          card.classList.remove('sp-enter');
+          void card.offsetWidth;   // restart the entrance animation
+          card.style.animationDelay = Math.min(i, 8) * 45 + 'ms';
+          card.classList.add('sp-enter');
+        });
+        if(empty) empty.style.display = matching.length ? 'none' : '';
+      }, OUT_MS);
+    }
+    chips.forEach(function(chip){
+      chip.addEventListener('click', function(){ setActive(chip); apply(chip.getAttribute('data-cat')); });
+    });
+  })();
+  </script>
   </div>
 </x-app-layout>

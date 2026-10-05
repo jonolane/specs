@@ -17,13 +17,33 @@ class HomeController extends Controller
             ->take(7)
             ->get();
 
+        // Load a generous page so the on-page category filter has specs to work with.
         $library = Spec::query()
             ->where('is_public', true)
             ->with(['user', 'ingredients'])
             ->orderByDesc('saves_count')
             ->latest()
-            ->paginate(12);
+            ->paginate(24);
 
-        return view('home', compact('trending', 'library'));
+        // Distinct categories actually in use — drives the (alphabetical) filter chips.
+        $categories = Spec::query()
+            ->where('is_public', true)
+            ->whereNotNull('category')
+            ->distinct()
+            ->orderBy('category')
+            ->pluck('category');
+
+        $stats = [
+            'public' => Spec::where('is_public', true)->count(),
+            'saves'  => (int) Spec::where('is_public', true)->sum('saves_count'),
+            'week'   => Spec::where('is_public', true)->where('created_at', '>=', now()->subWeek())->count(),
+        ];
+
+        // Spec ids already on the current user's shelf (so cards can show saved state).
+        $savedIds = auth()->check()
+            ? auth()->user()->savedSpecs()->pluck('specs.id')->all()
+            : [];
+
+        return view('home', compact('trending', 'library', 'categories', 'stats', 'savedIds'));
     }
 }

@@ -70,7 +70,9 @@ class SpecController extends Controller
 
         $spec->load(['user', 'ingredients']);
 
-        return view('specs.show', compact('spec'));
+        $isSaved = auth()->check() && auth()->user()->savedSpecs()->whereKey($spec->id)->exists();
+
+        return view('specs.show', compact('spec', 'isSaved'));
     }
 
     public function edit(Spec $spec)

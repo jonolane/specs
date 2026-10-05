@@ -30,7 +30,11 @@
       @auth
         <form method="POST" action="{{ route('specs.save', $spec) }}">
           @csrf
-          <button type="submit" class="sp-btn sp-btn-outline">＋ Add to shelf</button>
+          @if ($isSaved ?? false)
+            <button type="submit" class="sp-btn sp-btn-outline" style="color:var(--sp-green); border-color:var(--sp-green);">✓ On your shelf · Remove</button>
+          @else
+            <button type="submit" class="sp-btn sp-btn-outline">＋ Add to shelf</button>
+          @endif
         </form>
         @if (auth()->id() === $spec->user_id)
           <a href="{{ route('specs.edit', $spec) }}" class="sp-btn sp-btn-outline">Edit</a>

@@ -62,7 +62,7 @@
 
         <div class="sp-fld">
           <label class="sp-label">Ingredients</label>
-          <p class="sp-ing-note">Set an amount, pick a <b>spirit type</b> (organizes the feed), and optionally name the exact bottle — leave the bottle blank and it just uses the type.</p>
+          <p class="sp-ing-note">Set an amount, pick a <b>spirit type</b>, and optionally name the exact bottle.</p>
           <div id="ings"></div>
           <button class="sp-addbtn" type="button" id="addIng">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg> Add ingredient
@@ -122,8 +122,8 @@
   <script>
   (function(){
     /* ---------- suggestion lists (mock what a spirits API would return) ---------- */
-    const CATEGORIES = ['Whiskey','Agave','Rum','Gin','Brandy','Sours','Classics','Aperitivo','Tiki','Zero-proof','Coffee'];
-    const GLASSES = ['Coupe','Martini','Nick & Nora','Rocks','Highball','Collins','Wine','Flute'];
+    const CATEGORIES = ['Agave','Aperitivo','Bourbon','Brandy','Classics','Coffee','Gin','Rum','Sours','Tiki','Zero-proof'];
+    const GLASSES = ['Collins','Coupe','Flute','Highball','Martini','Nick & Nora','Rocks','Wine'];
     const SPIRITS = ['Bourbon','Rye Whiskey','Scotch','Irish Whiskey','Gin','London Dry Gin','Vodka','Blanco Tequila','Reposado Tequila','Mezcal','White Rum','Aged Rum','Cognac','Sweet Vermouth','Dry Vermouth','Campari','Aperol','Maraschino Liqueur','Triple Sec','Orange Curaçao','Green Chartreuse','Angostura Bitters','Orange Bitters','Peychaud’s Bitters','Simple Syrup','Demerara Syrup','Lime Juice','Lemon Juice','Egg White','Soda Water'];
     const BOTTLES = {
       'Bourbon':['Buffalo Trace','Eagle Rare','Woodford Reserve','Maker’s Mark','Four Roses','Wild Turkey 101'],
