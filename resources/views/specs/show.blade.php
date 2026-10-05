@@ -11,6 +11,14 @@
       @unless ($spec->is_public) · <span style="color:var(--sp-brass);">Private</span> @endunless
     </div>
 
+    @if ($spec->drink && $spec->drink->specs_count > 1)
+      <p style="margin:-.5rem 0 1rem;">
+        <a href="{{ route('drinks.show', $spec->drink) }}" class="sp-link">
+          One of {{ $spec->drink->specs_count }} {{ $spec->drink->name }} specs &rarr;
+        </a>
+      </p>
+    @endif
+
     <div class="sp-panelbox">
       <span class="sp-label">Ingredients</span>
       <ul style="margin:.5rem 0 0; padding-left:1.1rem;">
@@ -36,6 +44,7 @@
             <button type="submit" class="sp-btn sp-btn-outline">＋ Add to shelf</button>
           @endif
         </form>
+        <a href="{{ route('specs.create', ['from' => $spec->id]) }}" class="sp-btn sp-btn-outline">⎇ Start from this</a>
         @if (auth()->id() === $spec->user_id)
           <a href="{{ route('specs.edit', $spec) }}" class="sp-btn sp-btn-outline">Edit</a>
           <button type="button" class="sp-btn sp-btn-danger"

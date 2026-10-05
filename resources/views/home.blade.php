@@ -63,11 +63,11 @@
 
     <div class="sp-divider"></div>
 
-    {{-- Library --}}
+    {{-- Latest pours — live activity feed of individual specs (the grouped catalog lives in The Library) --}}
     <div class="sp-sechead">
       <div>
-        <h2>The Library</h2>
-        <p>Public specs the community is saving right now.</p>
+        <h2>Latest pours</h2>
+        <p>Fresh specs from the bar. Browse the full, grouped catalog in <a href="{{ route('specs.index') }}" class="sp-link">The Library →</a></p>
       </div>
     </div>
 
@@ -102,17 +102,17 @@
               <div class="m">{{ $ing->formatted_amount }}</div><div class="i">{{ $ing->display_name }}</div>
             @endforeach
           </div>
-          <div class="sp-method">
+          <div class="sp-method{{ ($spec->method || $spec->garnish) ? ' has-content' : '' }}">
             @if ($spec->method)<span><b>Method</b>{{ $spec->method }}</span>@endif
             @if ($spec->garnish)<span><b>Garnish</b>{{ $spec->garnish }}</span>@endif
           </div>
-          <div class="sp-cardfoot">
+          <div class="sp-cardfoot sp-foot-top">
             <div class="sp-stats"><span>&hearts; {{ $spec->saves_count }}</span></div>
           </div>
           <div class="sp-cardfoot">
             @auth
               @php $saved = in_array($spec->id, $savedIds ?? []); @endphp
-              <form method="POST" action="{{ route('specs.save', $spec) }}" style="width:100%;">
+              <form method="POST" action="{{ route('specs.save', $spec) }}" style="width:100%;" class="js-save-form">
                 @csrf
                 <button type="submit" class="sp-save {{ $saved ? 'is-saved' : '' }}">
                   <span class="lbl-off">＋ Add to shelf</span>

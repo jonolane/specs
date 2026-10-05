@@ -8,6 +8,7 @@ class Spec extends Model
 {
     protected $fillable = [
         'user_id',
+        'drink_id',
         'title',
         'slug',
         'category',
@@ -25,6 +26,11 @@ class Spec extends Model
 
     public function user() {
         return $this->belongsTo(User::class);
+    }
+
+    // The canonical drink this spec is a version of (nullable until linked).
+    public function drink() {
+        return $this->belongsTo(Drink::class);
     }
 
     public function ingredients() {

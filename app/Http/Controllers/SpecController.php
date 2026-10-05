@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Drink;
 use App\Models\Spec;
+use App\Support\DrinkMatcher;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -10,10 +12,35 @@ use Illuminate\Support\Str;
 class SpecController extends Controller
 {
     // Public browse of the library (read-only for logged-out visitors).
+    // Grouped (one card per drink) when the flag is on; individual specs otherwise.
     public function index(Request $request)
     {
         $category = $request->query('category');
         $q = trim((string) $request->query('q', ''));
+        $grouped = (bool) config('specs.grouped_library');
+
+        if ($grouped) {
+            $drinksQuery = Drink::query()
+                ->where('specs_count', '>', 0)
+                ->when($category, fn ($qq) => $qq->where('category', $category))
+                ->with(['topSpec.user']);
+
+            if ($q !== '') {
+                $this->applyDrinkSearch($drinksQuery, $q);
+                $lower = strtolower($q);
+                $drinksQuery->orderByRaw(
+                    'case when lower(name) = ? then 0 when lower(name) like ? then 1 else 2 end',
+                    [$lower, $lower.'%'],
+                );
+            }
+
+            $drinks = $drinksQuery->orderByDesc('specs_count')->paginate(24)->withQueryString();
+
+            $categories = Drink::where('specs_count', '>', 0)->whereNotNull('category')
+                ->distinct()->orderBy('category')->pluck('category');
+
+            return view('specs.index', compact('drinks', 'category', 'q', 'grouped', 'categories'));
+        }
 
         $query = Spec::query()
             ->where('is_public', true)
@@ -31,16 +58,37 @@ class SpecController extends Controller
             ->paginate(24)
             ->withQueryString();
 
-        return view('specs.index', compact('specs', 'category', 'q'));
+        return view('specs.index', compact('specs', 'category', 'q', 'grouped'));
     }
 
-    // Live autocomplete for the search bar — a small JSON list of matching specs.
+    // Live autocomplete for the search bar. Grouped mode returns drinks (→ drink page);
+    // otherwise individual specs (→ spec page).
     public function search(Request $request)
     {
         $q = trim((string) $request->query('q', ''));
 
         if ($q === '') {
             return response()->json([]);
+        }
+
+        if (config('specs.grouped_library')) {
+            $drinks = Drink::where('specs_count', '>', 0);
+            $this->applyDrinkSearch($drinks, $q);
+            $lower = strtolower($q);
+
+            $results = $drinks
+                ->orderByRaw('case when lower(name) = ? then 0 when lower(name) like ? then 1 else 2 end', [$lower, $lower.'%'])
+                ->orderByDesc('specs_count')
+                ->limit(8)
+                ->get()
+                ->map(fn (Drink $d) => [
+                    'title'    => $d->name,
+                    'user'     => $d->specs_count.' spec'.($d->specs_count === 1 ? '' : 's'),
+                    'category' => $d->category,
+                    'url'      => route('drinks.show', $d),
+                ]);
+
+            return response()->json($results);
         }
 
         $query = Spec::query()->where('is_public', true)->with('user');
@@ -59,6 +107,25 @@ class SpecController extends Controller
             ]);
 
         return response()->json($results);
+    }
+
+    // Match a query against a drink's name/category, or any of its public specs.
+    protected function applyDrinkSearch($query, string $q): void
+    {
+        $like = '%'.strtolower($q).'%';
+
+        $query->where(function ($w) use ($like) {
+            $w->whereRaw('lower(name) like ?', [$like])
+                ->orWhereRaw("lower(coalesce(category, '')) like ?", [$like])
+                ->orWhereHas('publicSpecs', function ($sq) use ($like) {
+                    $sq->whereRaw('lower(title) like ?', [$like])
+                        ->orWhereRaw("lower(coalesce(base_spirit, '')) like ?", [$like])
+                        ->orWhereHas('ingredients', function ($iq) use ($like) {
+                            $iq->whereRaw("lower(coalesce(spirit_type, '')) like ?", [$like])
+                                ->orWhereRaw("lower(coalesce(bottle, '')) like ?", [$like]);
+                        });
+                });
+        });
     }
 
     // Match a query against title, category, base spirit, and ingredient names.
@@ -89,9 +156,27 @@ class SpecController extends Controller
         );
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        return view('specs.create');
+        // "Start from this" — pre-fill the form from an existing spec the user may view.
+        $from = null;
+        if ($fromId = $request->query('from')) {
+            $src = Spec::with(['ingredients', 'drink'])->find($fromId);
+            if ($src && ($src->is_public || $src->user_id === auth()->id())) {
+                $from = $src;
+            }
+        }
+
+        // "Add your <drink>" — pre-fill just the name (and the drink link) for a new version.
+        $prefillTitle = null;
+        $prefillDrink = null;
+        if (! $from && ($drinkId = $request->query('drink'))) {
+            if ($prefillDrink = Drink::find($drinkId)) {
+                $prefillTitle = $prefillDrink->name;
+            }
+        }
+
+        return view('specs.create', compact('from', 'prefillTitle', 'prefillDrink'));
     }
 
     public function store(Request $request)
@@ -103,9 +188,12 @@ class SpecController extends Controller
             return back()->withErrors(['ingredients' => 'Add at least one ingredient.'])->withInput();
         }
 
-        $spec = DB::transaction(function () use ($request, $validated, $ingredients) {
+        $drink = $this->resolveDrink($request, $validated['title'], $validated['category'] ?? null);
+
+        $spec = DB::transaction(function () use ($request, $validated, $ingredients, $drink) {
             $spec = Spec::create([
                 'user_id'     => auth()->id(),
+                'drink_id'    => $drink->id,
                 'title'       => $validated['title'],
                 'slug'        => $this->uniqueSlug($validated['title']),
                 'category'    => $validated['category'] ?? null,
@@ -122,6 +210,8 @@ class SpecController extends Controller
             return $spec;
         });
 
+        $drink->recountSpecs();
+
         return redirect()->route('specs.show', $spec);
     }
 
@@ -132,7 +222,7 @@ class SpecController extends Controller
             abort_unless(auth()->id() === $spec->user_id, 403);
         }
 
-        $spec->load(['user', 'ingredients']);
+        $spec->load(['user', 'ingredients', 'drink']);
 
         $isSaved = auth()->check() && auth()->user()->savedSpecs()->whereKey($spec->id)->exists();
 
@@ -143,7 +233,7 @@ class SpecController extends Controller
     {
         abort_unless($spec->user_id === auth()->id(), 403);
 
-        $spec->load('ingredients');
+        $spec->load(['ingredients', 'drink']);
 
         return view('specs.create', compact('spec'));
     }
@@ -159,8 +249,12 @@ class SpecController extends Controller
             return back()->withErrors(['ingredients' => 'Add at least one ingredient.'])->withInput();
         }
 
-        DB::transaction(function () use ($request, $spec, $validated, $ingredients) {
+        $oldDrinkId = $spec->drink_id;
+        $drink = $this->resolveDrink($request, $validated['title'], $validated['category'] ?? null);
+
+        DB::transaction(function () use ($request, $spec, $validated, $ingredients, $drink) {
             $spec->update([
+                'drink_id'    => $drink->id,
                 'title'       => $validated['title'],
                 'category'    => $validated['category'] ?? null,
                 'glass'       => $validated['glass'] ?? null,
@@ -175,6 +269,11 @@ class SpecController extends Controller
             $this->syncIngredients($spec, $ingredients);
         });
 
+        $drink->recountSpecs();
+        if ($oldDrinkId && $oldDrinkId !== $drink->id) {
+            Drink::find($oldDrinkId)?->recountSpecs();
+        }
+
         return redirect()->route('specs.show', $spec);
     }
 
@@ -182,13 +281,15 @@ class SpecController extends Controller
     {
         abort_unless($spec->user_id === auth()->id(), 403);
 
+        $drink = $spec->drink;
         $spec->delete();
+        $drink?->recountSpecs();
 
         return redirect()->route('specs.index');
     }
 
     // Toggle a spec on/off the current user's shelf and keep saves_count in sync.
-    public function toggleSave(Spec $spec)
+    public function toggleSave(Request $request, Spec $spec)
     {
         abort_unless($spec->is_public || $spec->user_id === auth()->id(), 403);
 
@@ -198,6 +299,13 @@ class SpecController extends Controller
         $spec->saves_count = $spec->savers()->count();
         $spec->save();
 
+        $saved = auth()->user()->savedSpecs()->whereKey($spec->id)->exists();
+
+        // AJAX (card buttons) gets JSON so the page doesn't reload/jump; forms fall back to a redirect.
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['saved' => $saved, 'saves_count' => $spec->saves_count]);
+        }
+
         return back();
     }
 
@@ -205,6 +313,7 @@ class SpecController extends Controller
     {
         return $request->validate([
             'title'                     => ['required', 'string', 'max:255'],
+            'drink_id'                  => ['nullable', 'integer', 'exists:drinks,id'],
             'category'                  => ['nullable', 'string', 'max:100'],
             'glass'                     => ['nullable', 'string', 'max:100'],
             'method'                    => ['nullable', 'string', 'max:100'],
@@ -249,6 +358,19 @@ class SpecController extends Controller
                 'position'    => $i,
             ]);
         }
+    }
+
+    // Resolve the canonical drink: a confirmed/linked id if the form sent one,
+    // else find-or-create by the title (exact-name grouping).
+    protected function resolveDrink(Request $request, string $title, ?string $category): Drink
+    {
+        if ($drinkId = $request->input('drink_id')) {
+            if ($drink = Drink::find($drinkId)) {
+                return $drink;
+            }
+        }
+
+        return app(DrinkMatcher::class)->findOrCreateByName($title, $category);
     }
 
     // Base spirit = the first ingredient that names a spirit type. Powers feed grouping.

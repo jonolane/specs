@@ -10,6 +10,7 @@ use App\Http\Controllers\ThisOrThatController;
 use App\Http\Controllers\Auth\GuestController;
 use App\Http\Controllers\BracketsController;
 use App\Http\Controllers\SpecController;
+use App\Http\Controllers\DrinkController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ShelfController;
 
@@ -49,6 +50,10 @@ Route::delete('/specs/{spec}', [SpecController::class, 'destroy'])
 
 Route::post('/specs/{spec}/save', [SpecController::class, 'toggleSave'])
     ->middleware(['auth', 'verified'])->name('specs.save');
+
+// Drinks — canonical grouping. /drinks/match (JSON) before /drinks/{drink} slug.
+Route::get('/drinks/match', [DrinkController::class, 'match'])->name('drinks.match');
+Route::get('/drinks/{drink}', [DrinkController::class, 'show'])->name('drinks.show');
 
 Route::post('/guest', [GuestController::class, 'store'])->name('guest.login');
 

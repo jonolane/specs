@@ -178,5 +178,35 @@
       document.getElementById('sp-appbar').style.display = 'none';
     });
   </script>
+
+  <script>
+    // Save/un-save without a page reload — updates the button + heart count in place
+    // so the feed doesn't jump back to the top. Falls back to a normal submit on error.
+    (function () {
+      document.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (!form.matches || !form.matches('form.js-save-form')) return;
+        e.preventDefault();
+        var btn = form.querySelector('button[type="submit"]');
+        if (btn) btn.disabled = true;
+        fetch(form.action, {
+          method: 'POST',
+          headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+          body: new FormData(form),
+          credentials: 'same-origin'
+        })
+          .then(function (r) { if (!r.ok) throw new Error('bad status'); return r.json(); })
+          .then(function (data) {
+            if (btn) { btn.disabled = false; btn.classList.toggle('is-saved', !!data.saved); }
+            var card = form.closest('.sp-card');
+            if (card) {
+              var heart = card.querySelector('.sp-stats span');
+              if (heart) heart.innerHTML = '&hearts; ' + data.saves_count;
+            }
+          })
+          .catch(function () { if (btn) btn.disabled = false; form.submit(); });
+      });
+    })();
+  </script>
 </body>
 </html>

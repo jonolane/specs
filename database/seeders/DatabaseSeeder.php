@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             GameSeeder::class,
             SpecSeeder::class,
+            BackfillDrinksSeeder::class,
         ]);
 
         User::factory()->create([

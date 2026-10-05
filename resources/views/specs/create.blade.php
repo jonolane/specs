@@ -1,13 +1,17 @@
 <x-app-layout>
   @php
     $editing = isset($spec);
+    $from = $from ?? null;                       // "Start from this" source (fork)
+    $prefillTitle = $prefillTitle ?? null;       // "Add your <drink>" name prefill
+    $prefillDrink = $prefillDrink ?? null;
+    $src = $editing ? $spec : $from;             // prefill source (edit or fork)
 
     // Seed the ingredient rows: prefer old() after a validation error, then the
-    // spec being edited, else start with a single empty row.
+    // source spec (edit or fork), else start with a single empty row.
     $seed = old('ingredients');
     if ($seed === null) {
-      $seed = $editing
-        ? $spec->ingredients->map(fn ($i) => [
+      $seed = $src
+        ? $src->ingredients->map(fn ($i) => [
             'amount'      => $i->amount,
             'unit'        => $i->unit,
             'spirit_type' => $i->spirit_type,
@@ -16,10 +20,24 @@
           ])->values()->all()
         : [];
     }
+
+    // Drink-grouping state for the inline helper under Name.
+    $suggest = config('specs.suggest_drink_link');
+    $srcDrink = $editing ? $spec->drink : ($from->drink ?? $prefillDrink);
+    $initialDrink = null;
+    if (old('drink_id')) {
+      $d = \App\Models\Drink::find(old('drink_id'));
+      if ($d) $initialDrink = ['id' => $d->id, 'name' => $d->name, 'specs_count' => $d->specs_count];
+    } elseif ($srcDrink) {
+      $initialDrink = ['id' => $srcDrink->id, 'name' => $srcDrink->name, 'specs_count' => $srcDrink->specs_count];
+    }
   @endphp
 
   <div class="sp-wrap sp-page sp-specform" style="max-width:720px; padding-top:2rem; padding-bottom:6rem;">
-    <h1 class="sp-h1 sp-display" style="font-size:2rem; margin:0 0 1rem;">{{ $editing ? 'Edit Spec' : 'New Spec' }}</h1>
+    <h1 class="sp-h1 sp-display" style="font-size:2rem; margin:0 0 .35rem;">{{ $editing ? 'Edit Spec' : 'New Spec' }}</h1>
+    @if ($from)
+      <p class="sp-muted" style="margin:0 0 1rem; font-size:14px;">Starting from <span style="color:var(--sp-velvet);font-weight:600;">{{ '@'.($from->user->username ?? 'someone') }}</span>’s version — tweak anything and save it as your own.</p>
+    @endif
 
     @if ($errors->any())
       <div style="color:var(--sp-velvet); margin-bottom:1rem; font-size:14px;">
@@ -36,7 +54,11 @@
         <div class="sp-fld">
           <label class="sp-label" for="name">Name</label>
           <input id="name" name="title" class="sp-input" placeholder="e.g. Old Fashioned"
-                 value="{{ old('title', $editing ? $spec->title : '') }}" required style="margin-top:7px;">
+                 value="{{ old('title', $src->title ?? ($prefillTitle ?? '')) }}" required style="margin-top:7px;" autocomplete="off">
+          <input type="hidden" name="drink_id" id="drink_id" value="{{ old('drink_id', $srcDrink->id ?? '') }}">
+          @if ($suggest)
+            <div class="sp-group" id="dgroup" data-match-url="{{ route('drinks.match') }}"></div>
+          @endif
         </div>
 
         <div class="sp-two sp-fld">
@@ -44,7 +66,7 @@
             <label class="sp-label">Category <span class="sp-lab-hint">· type or pick</span></label>
             <div class="sp-fw has-chev" data-combo="category" style="margin-top:7px;">
               <input class="sp-input" id="category" name="category" placeholder="Choose a category…" autocomplete="off"
-                     value="{{ old('category', $editing ? $spec->category : '') }}">
+                     value="{{ old('category', $src->category ?? '') }}">
               <span class="sp-chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></span>
               <div class="sp-cmenu"></div>
             </div>
@@ -53,7 +75,7 @@
             <label class="sp-label">Glass</label>
             <div class="sp-fw has-chev" data-combo="glass" style="margin-top:7px;">
               <input class="sp-input" id="glass" name="glass" placeholder="Select a glass…" autocomplete="off" readonly style="cursor:pointer;"
-                     value="{{ old('glass', $editing ? $spec->glass : '') }}">
+                     value="{{ old('glass', $src->glass ?? '') }}">
               <span class="sp-chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></span>
               <div class="sp-cmenu"></div>
             </div>
@@ -75,7 +97,7 @@
             <div class="sp-qchips" data-chips="method"></div>
             <div class="sp-fw" data-combo="method">
               <input class="sp-input" id="method" name="method" placeholder="Stirred, shaken…" autocomplete="off"
-                     value="{{ old('method', $editing ? $spec->method : '') }}">
+                     value="{{ old('method', $src->method ?? '') }}">
               <div class="sp-cmenu"></div>
             </div>
           </div>
@@ -84,7 +106,7 @@
             <div class="sp-qchips" data-chips="garnish"></div>
             <div class="sp-fw" data-combo="garnish">
               <input class="sp-input" id="garnish" name="garnish" placeholder="Orange twist…" autocomplete="off"
-                     value="{{ old('garnish', $editing ? $spec->garnish : '') }}">
+                     value="{{ old('garnish', $src->garnish ?? '') }}">
               <div class="sp-cmenu"></div>
             </div>
           </div>
@@ -92,7 +114,7 @@
 
         <div class="sp-fld">
           <label class="sp-label" for="notes">Notes</label>
-          <textarea id="notes" name="notes" class="sp-input" rows="2" placeholder="Anything worth remembering…" style="margin-top:7px;">{{ old('notes', $editing ? $spec->notes : '') }}</textarea>
+          <textarea id="notes" name="notes" class="sp-input" rows="2" placeholder="Anything worth remembering…" style="margin-top:7px;">{{ old('notes', $src->notes ?? '') }}</textarea>
         </div>
 
         <label class="sp-switch">
@@ -340,4 +362,130 @@
     syncChips('method','method'); syncChips('garnish','garnish');
   })();
   </script>
+
+  @if ($suggest)
+  <script>window.__drinkInitial = @json($initialDrink);</script>
+  <script>
+  // Drink grouping — inline helper under Name. Exact names auto-group (no question);
+  // fuzzy matches ask; no match starts a new drink. Keeps #drink_id in sync.
+  (function(){
+    var box = document.getElementById('dgroup'); if(!box) return;
+    var name = document.getElementById('name');
+    var hidden = document.getElementById('drink_id');
+    var url = box.getAttribute('data-match-url');
+
+    // userChoice: the user's explicit decision (set by buttons); cleared when the name changes.
+    var userChoice = window.__drinkInitial ? {type:'link', drink:window.__drinkInitial} : null;
+    var comboOpen = false, comboResults = [];
+    var suggestion = {kind:'none', drink:null};
+    var lastSig = undefined, timer = null, reqId = 0;
+
+    var LINK='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>';
+    function el(t,c){ var e=document.createElement(t); if(c) e.className=c; return e; }
+    function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+
+    // Resolve the desired display from current state — pure, no DOM.
+    function resolved(){
+      if(name.value.trim() === '') return {mode:'empty'};
+      if(comboOpen) return {mode:'combo'};
+      if(userChoice) return userChoice.type === 'link' ? {mode:'linked', drink:userChoice.drink} : {mode:'new'};
+      if(suggestion.kind === 'exact' && suggestion.drink) return {mode:'linked', drink:suggestion.drink};
+      if(suggestion.kind === 'fuzzy' && suggestion.drink) return {mode:'suggest', drink:suggestion.drink};
+      return {mode:'new'};
+    }
+    function sig(r){ return r.mode + (r.drink ? ':'+r.drink.id : ''); }
+
+    // Rebuild the bar ONLY when the resolved state changes — so it never flickers
+    // on keystrokes that don't change the outcome (and only once when it does).
+    function render(force){
+      var r = resolved();
+      hidden.value = r.mode === 'linked' ? r.drink.id : '';
+      var s = sig(r);
+      if(!force && s === lastSig) return;
+      lastSig = s;
+      box.innerHTML = '';
+      if(r.mode === 'empty') return;
+      if(r.mode === 'combo') return renderCombo();
+      if(r.mode === 'linked') return renderLinked(r.drink);
+      if(r.mode === 'suggest') return renderSuggest(r.drink);
+      return renderNew();
+    }
+    function renderSuggest(d){
+      var bar = el('div','sp-gbar');
+      bar.innerHTML = '<span class="lead"><span class="dot"></span>Looks like <span class="name">'+esc(d.name)+'</span> <span class="count">'+d.specs_count+' spec'+(d.specs_count==1?'':'s')+'</span></span>'+
+        '<span class="spacer"></span><span class="acts"><button type="button" class="sp-gmini velvet" id="dyes">✓ Yes, group it</button>'+
+        '<button type="button" class="sp-gmini linkbtn" id="dno">No, keep separate</button></span>';
+      box.appendChild(bar);
+      bar.querySelector('#dyes').onclick=function(){ userChoice={type:'link', drink:d}; render(); };
+      bar.querySelector('#dno').onclick=function(){ userChoice={type:'reject'}; render(); };
+    }
+    function renderLinked(d){
+      var bar = el('div','sp-gbar linked');
+      bar.innerHTML = '<span class="lead"><span class="ico">'+LINK+'</span>Grouped with <span class="name">'+esc(d.name)+'</span> <span class="count">'+d.specs_count+' spec'+(d.specs_count==1?'':'s')+'</span></span>'+
+        '<span class="spacer"></span><span class="acts">'+
+          '<button type="button" class="sp-gmini ghost" id="dchange">Change</button>'+
+          '<button type="button" class="sp-gmini ghost sp-gx" id="dunlink" aria-label="Remove link" title="Remove link"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg></button>'+
+        '</span>';
+      box.appendChild(bar);
+      bar.querySelector('#dchange').onclick=function(){ openCombo(); };
+      bar.querySelector('#dunlink').onclick=function(){ userChoice={type:'reject'}; render(); };
+    }
+    function renderNew(){
+      var bar = el('div','sp-gbar isnew');
+      bar.innerHTML = '<span class="lead"><span class="spark">✦</span> New drink — this will start its own group</span>'+
+        '<span class="spacer"></span><span class="acts"><button type="button" class="sp-gmini ghost" id="dpick">Link to existing…</button></span>';
+      box.appendChild(bar);
+      bar.querySelector('#dpick').onclick=function(){ openCombo(); };
+    }
+    function openCombo(){ comboOpen=true; comboResults=[]; render(); var ci=document.getElementById('dcombo'); if(ci){ ci.focus(); fetchCombo(''); } }
+    function renderCombo(){
+      var bar = el('div','sp-gbar');
+      bar.innerHTML = '<span class="lead" style="flex:none;">Link to</span>'+
+        '<span class="sp-fw" style="flex:1 1 200px;min-width:180px;"><input class="sp-input" id="dcombo" placeholder="Search drinks…" autocomplete="off" style="padding:9px 11px;font-size:14px;"><div class="sp-cmenu" id="dcombomenu"></div></span>'+
+        '<button type="button" class="sp-gmini linkbtn" id="dcancel">Cancel</button>';
+      box.appendChild(bar);
+      var ci=bar.querySelector('#dcombo'); var t=null;
+      ci.addEventListener('input', function(){ clearTimeout(t); t=setTimeout(function(){ fetchCombo(ci.value.trim()); }, 180); });
+      bar.querySelector('#dcancel').onclick=function(){ comboOpen=false; render(); };
+      paintCombo();
+    }
+    function fetchCombo(q){
+      fetch(url+'?q='+encodeURIComponent(q||name.value.trim()),{headers:{Accept:'application/json'}})
+        .then(function(r){return r.json();}).then(function(d){ comboResults=d.results||[]; paintCombo(); }).catch(function(){});
+    }
+    function paintCombo(){
+      var menu=document.getElementById('dcombomenu'); if(!menu) return;
+      menu.innerHTML='';
+      comboResults.forEach(function(d){
+        var o=el('div','sp-copt'); o.innerHTML='<span>'+esc(d.name)+'</span><span class="tagq">'+d.specs_count+' spec'+(d.specs_count==1?'':'s')+'</span>';
+        o.addEventListener('mousedown', function(e){ e.preventDefault(); userChoice={type:'link', drink:{id:d.id,name:d.name,specs_count:d.specs_count}}; comboOpen=false; render(); });
+        menu.appendChild(o);
+      });
+      var keep=el('div','sp-copt custom'); keep.textContent='✦ Keep “'+(name.value.trim()||'this')+'” as its own drink';
+      keep.addEventListener('mousedown', function(e){ e.preventDefault(); userChoice={type:'reject'}; comboOpen=false; render(); });
+      menu.appendChild(keep);
+      menu.classList.add('open');
+    }
+    function fetchMatch(){
+      var v=name.value.trim(); if(v===''){ render(); return; }
+      var my=++reqId;
+      fetch(url+'?q='+encodeURIComponent(v),{headers:{Accept:'application/json'}})
+        .then(function(r){return r.json();})
+        .then(function(d){ if(my!==reqId) return; suggestion=d.suggestion||{kind:'none',drink:null}; render(); })
+        .catch(function(){});
+    }
+    // Typing a new name voids any prior explicit choice and schedules a fresh match.
+    // We DON'T re-render synchronously here — the bar only repaints when fetchMatch
+    // resolves and the outcome actually changes, so it never double-flickers.
+    name.addEventListener('input', function(){
+      userChoice=null; comboOpen=false;
+      clearTimeout(timer);
+      if(name.value.trim() === ''){ suggestion={kind:'none',drink:null}; render(); return; }
+      timer=setTimeout(fetchMatch,200);
+    });
+
+    render(true);  // initial paint (shows linked state for edit/fork)
+  })();
+  </script>
+  @endif
 </x-app-layout>

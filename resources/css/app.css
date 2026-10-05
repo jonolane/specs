@@ -234,10 +234,15 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
 .sp-byline { display:flex; align-items:center; gap:9px; color:var(--sp-text-2); font-size:12.5px; margin-top:-3px; }
 .sp-byline .who { color:var(--sp-green); font-weight:600; }
 .sp-byline .sep { color:var(--sp-border-hi); }
-.sp-specrows { display:grid; grid-template-columns:auto 1fr; gap:4px 12px; padding:13px 0; border-top:1px solid var(--sp-border); border-bottom:1px solid var(--sp-border); }
+.sp-specrows { display:grid; grid-template-columns:auto 1fr; gap:4px 12px; padding:13px 0 0; border-top:1px solid var(--sp-border); }
 .sp-specrows .m { font-family:var(--sp-font-mono); font-size:12.5px; color:var(--sp-brass); font-variant-numeric:tabular-nums; text-align:right; }
 .sp-specrows .i { font-size:13.5px; color:var(--sp-text); }
+/* Method/Garnish carries the lower separator and anchors to the bottom, so the
+   divider + method + footer all sit at a consistent height across a row (the
+   variable-height ingredient list absorbs the slack above it). */
 .sp-method { font-size:12px; color:var(--sp-text-2); display:flex; gap:14px; flex-wrap:wrap; }
+.sp-method.has-content { border-top:1px solid var(--sp-border); padding-top:13px; }
+.sp-card .sp-method { margin-top:auto; }
 .sp-method b { color:var(--sp-text-3); font-weight:700; text-transform:uppercase; letter-spacing:.08em; font-size:10px; margin-right:4px; }
 .sp-cardfoot { display:flex; align-items:center; justify-content:space-between; }
 .sp-stats { display:flex; gap:14px; color:var(--sp-text-3); font-size:12.5px; }
@@ -491,6 +496,67 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
 .sp-specform .sp-two-mg .sp-qchips { flex:1 1 auto; align-content:flex-start; margin-bottom:12px; }
 .sp-specform .sp-two-mg .sp-fw { margin-top:0; }
 .sp-specform .sp-lab-hint { text-transform:none; letter-spacing:0; font-weight:500; color:var(--sp-text-3); margin-left:6px; }
+
+/* drink-grouping helper under the Name field */
+.sp-specform .sp-group { margin-top:10px; }
+.sp-specform .sp-gbar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:11px 13px; border-radius:var(--sp-radius-sm); font-size:13.5px;
+  border:1px solid var(--sp-border); background:var(--sp-bg-elev); animation:sp-grise .22s ease both; }
+@keyframes sp-grise { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:translateY(0); } }
+.sp-specform .sp-gbar .lead { display:flex; align-items:center; gap:8px; color:var(--sp-text-2); }
+.sp-specform .sp-gbar .lead .dot { width:7px; height:7px; border-radius:99px; background:var(--sp-brass); flex:none; box-shadow:0 0 0 3px color-mix(in srgb,var(--sp-brass) 20%,transparent); }
+.sp-specform .sp-gbar .name { font-weight:700; color:var(--sp-text); }
+.sp-specform .sp-gbar .count { color:var(--sp-brass); font-family:var(--sp-font-mono); font-size:12px; font-weight:700; }
+.sp-specform .sp-gbar .spacer { flex:1 1 auto; }
+.sp-specform .sp-gbar .acts { display:flex; align-items:center; gap:8px; }
+.sp-specform .sp-gbar .ico { color:var(--sp-green); display:flex; }
+.sp-specform .sp-gbar.linked { background:var(--sp-green-bg); border-color:color-mix(in srgb,var(--sp-green) 45%,var(--sp-border)); }
+.sp-specform .sp-gbar.isnew { background:transparent; border-style:dashed; border-color:var(--sp-border-hi); color:var(--sp-text-2); }
+.sp-specform .sp-gbar.isnew .spark { color:var(--sp-brass); }
+.sp-specform .sp-gmini { font-size:13px; font-weight:700; border-radius:var(--sp-radius-sm); padding:7px 13px; border:1px solid transparent; cursor:pointer; }
+.sp-specform .sp-gmini.linkbtn { background:transparent; color:var(--sp-text-3); padding:7px 6px; }
+.sp-specform .sp-gmini.linkbtn:hover { color:var(--sp-velvet); }
+.sp-specform .sp-gmini.ghost { background:transparent; border-color:var(--sp-border); color:var(--sp-text-2); }
+.sp-specform .sp-gmini.ghost:hover { border-color:var(--sp-border-hi); color:var(--sp-text); }
+/* unlink (✕) — square icon button that hovers velvet to read as "remove" */
+.sp-specform .sp-gmini.sp-gx { padding:7px 9px; display:inline-flex; align-items:center; }
+.sp-specform .sp-gmini.sp-gx:hover { border-color:var(--sp-velvet); color:var(--sp-velvet); }
+@media (prefers-reduced-motion:reduce){ .sp-specform .sp-gbar { animation:none; } }
+
+/* ===========================================================================
+   Drink page — header, controls, fork action. Version cards reuse .sp-feed/.sp-card.
+=========================================================================== */
+.sp-dhead { display:flex; gap:22px; align-items:flex-end; justify-content:space-between; flex-wrap:wrap;
+  border:1px solid var(--sp-border); border-radius:var(--sp-radius); background:var(--sp-surface); box-shadow:var(--sp-shadow);
+  padding:24px; position:relative; overflow:hidden; }
+.sp-dhead::before { content:""; position:absolute; inset:0 auto 0 0; width:5px;
+  background:repeating-linear-gradient(180deg,var(--sp-velvet) 0 14px,transparent 0 28px); opacity:.8; }
+.sp-dtitle { font-size:34px; font-weight:600; margin:0 0 6px; line-height:1.05; }
+.sp-dmeta { display:flex; gap:8px; flex-wrap:wrap; align-items:center; color:var(--sp-text-2); font-size:13.5px; }
+.sp-dcount { font-family:var(--sp-font-mono); font-weight:700; color:var(--sp-brass); }
+.sp-pill { font-size:11px; letter-spacing:.05em; text-transform:uppercase; font-weight:700; padding:4px 10px; border-radius:99px;
+  border:1px solid var(--sp-border); background:var(--sp-bg-elev); color:var(--sp-text-2); }
+.sp-pill.brass { color:var(--sp-brass); border-color:color-mix(in srgb,var(--sp-brass) 40%,var(--sp-border)); }
+
+.sp-dcontrols { display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin:24px 0 4px; }
+.sp-seg { display:inline-flex; border:1px solid var(--sp-border); border-radius:99px; overflow:hidden; background:var(--sp-bg-elev); }
+.sp-seg button { border:0; background:transparent; color:var(--sp-text-2); font-size:13px; font-weight:600; padding:8px 15px; cursor:pointer; }
+.sp-seg button.on { background:var(--sp-velvet-fabric); color:var(--sp-velvet-ink); font-weight:700; }
+
+.sp-dloadwrap { display:flex; justify-content:center; margin-top:10px; }
+.sp-loadmore { font-size:14px; font-weight:700; border:1px solid var(--sp-border-hi); background:transparent; color:var(--sp-text-2);
+  border-radius:var(--sp-radius-sm); padding:11px 22px; cursor:pointer; }
+.sp-loadmore:hover { border-color:var(--sp-brass); color:var(--sp-brass); }
+
+/* fork action shares .sp-save chrome but hovers brass to read as "remix", not "save" */
+.sp-save.sp-fork:hover { color:var(--sp-brass); border-color:var(--sp-brass); background:color-mix(in srgb,var(--sp-brass) 12%,transparent); }
+
+/* grouped drink card (Library) — stacked to signal "many versions inside" */
+.sp-dcard { position:relative; margin:0 11px 12px 0; cursor:pointer; }
+.sp-dcard::before, .sp-dcard::after { content:""; position:absolute; inset:0; border:1px solid var(--sp-border); border-radius:var(--sp-radius); background:var(--sp-surface); z-index:-1; }
+.sp-dcard::before { transform:translate(5px,6px); opacity:.6; }
+.sp-dcard::after { transform:translate(10px,12px); opacity:.34; }
+.sp-countbadge { font-family:var(--sp-font-mono); font-size:12px; font-weight:700; color:var(--sp-velvet-ink); background:var(--sp-velvet-fabric); border:1px solid rgba(28,0,4,.5); padding:3px 10px; border-radius:99px; }
+.sp-seeall { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:700; color:var(--sp-brass); margin-top:2px; }
 
 /* combobox / autocomplete */
 .sp-fw { position:relative; }

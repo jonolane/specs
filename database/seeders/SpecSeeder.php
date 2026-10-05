@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Spec;
 use App\Models\User;
+use App\Support\DrinkMatcher;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
@@ -126,10 +127,14 @@ class SpecSeeder extends Seeder
             ->map(fn ($i) => $i[2] ?? null)
             ->first(fn ($type) => ! empty($type));
 
+        // Link to (or create) the canonical drink for this title.
+        $drink = app(DrinkMatcher::class)->findOrCreateByName($data['title'], $data['category']);
+
         $spec = Spec::updateOrCreate(
             ['slug' => $slug],
             [
                 'user_id'     => $data['user']->id,
+                'drink_id'    => $drink->id,
                 'title'       => $data['title'],
                 'category'    => $data['category'],
                 'glass'       => $data['glass'],
@@ -153,5 +158,7 @@ class SpecSeeder extends Seeder
                 'position'    => $pos,
             ]);
         }
+
+        $drink->recountSpecs();
     }
 }

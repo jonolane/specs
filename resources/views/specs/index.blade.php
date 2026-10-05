@@ -1,31 +1,75 @@
-{{-- STUB VIEW — theme-aware. The full "Library" design is the home feed / a future artifact. --}}
 <x-app-layout>
-  <div class="sp-wrap sp-page" style="max-width:900px; padding-top:2rem; padding-bottom:3rem;">
-    <h1 class="sp-h1" style="font-size:1.9rem; margin-bottom:.5rem;">The Library{{ $category ? ' · '.$category : '' }}</h1>
+  @php
+    $stripColors = ['var(--sp-velvet)', 'var(--sp-green-solid)', 'var(--sp-brass)'];
+  @endphp
+
+  <div class="sp-wrap" style="padding-top:2rem; padding-bottom:3rem;">
+    <h1 class="sp-h1 sp-display" style="font-size:1.9rem; margin-bottom:.5rem;">The Library{{ $category ? ' · '.$category : '' }}</h1>
 
     @if (!empty($q))
       <p class="sp-muted" style="margin-bottom:1rem;">
-        {{ $specs->total() }} result{{ $specs->total() === 1 ? '' : 's' }} for &ldquo;{{ $q }}&rdquo;
+        {{ ($grouped ? $drinks->total() : $specs->total()) }} result{{ ($grouped ? $drinks->total() : $specs->total()) === 1 ? '' : 's' }} for &ldquo;{{ $q }}&rdquo;
         · <a href="{{ route('specs.index') }}" class="sp-link">Clear</a>
       </p>
+    @else
+      <p class="sp-muted" style="margin-bottom:1rem;">Every drink the community has specced. Tap one to see all its versions.</p>
     @endif
 
-    @auth
-      <p style="margin-bottom:1rem;"><a href="{{ route('specs.create') }}" class="sp-link">＋ New Spec</a></p>
-    @endauth
-
-    @forelse ($specs as $spec)
-      <div class="sp-row" style="margin-bottom:.6rem;">
-        <div>
-          <a href="{{ route('specs.show', $spec) }}" style="color:var(--sp-text); font-size:1.05rem;">{{ $spec->title }}</a>
-          <div class="sp-muted" style="font-size:.85rem;">{{ '@'.($spec->user->username ?? 'unknown') }} · {{ $spec->category ?? 'Uncategorized' }}</div>
-        </div>
-        <span class="sp-muted" style="font-size:.85rem;">&hearts; {{ $spec->saves_count }}</span>
+    @if ($grouped && empty($q) && isset($categories) && $categories->count())
+      <div class="sp-chips" style="margin:0 0 20px;">
+        <a href="{{ route('specs.index') }}" class="sp-chip {{ $category ? '' : 'active velvet' }}">All</a>
+        @foreach ($categories as $cat)
+          <a href="{{ route('specs.index', ['category' => $cat]) }}" class="sp-chip {{ $category === $cat ? 'active velvet' : '' }}">{{ $cat }}</a>
+        @endforeach
       </div>
-    @empty
-      <p class="sp-muted">{{ !empty($q) ? 'No specs match your search.' : 'No public specs yet.' }}</p>
-    @endforelse
+    @endif
 
-    <div style="margin-top:1rem;">{{ $specs->links() }}</div>
+    @if ($grouped)
+      {{-- Grouped: one stacked card per canonical drink --}}
+      <section class="sp-feed">
+        @forelse ($drinks as $drink)
+          @php $top = $drink->topSpec; @endphp
+          <a href="{{ route('drinks.show', $drink) }}" class="sp-card sp-dcard" style="text-decoration:none; color:inherit;">
+            <div class="sp-cardstrip" style="background-image:repeating-conic-gradient({{ $stripColors[$loop->index % 3] }} 0% 25%, transparent 0% 50%);background-size:20px 20px;"></div>
+            <div class="sp-cardtop">
+              <span class="sp-cat">{{ $drink->category ?? 'Drink' }}</span>
+              <span class="sp-countbadge velvet">{{ $drink->specs_count }} spec{{ $drink->specs_count === 1 ? '' : 's' }}</span>
+            </div>
+            <div class="sp-cname">{{ $drink->name }}</div>
+            @if ($top)
+              <div class="sp-byline">
+                <span>Top version <span class="who">{{ '@'.($top->user->username ?? 'unknown') }}</span></span>
+                <span class="sep">·</span>
+                <span style="color:var(--sp-text-3);">&hearts; {{ $top->saves_count }}</span>
+              </div>
+            @endif
+            <span class="sp-seeall">See all {{ $drink->specs_count }} version{{ $drink->specs_count === 1 ? '' : 's' }} &rarr;</span>
+          </a>
+        @empty
+          <p style="color:var(--sp-text-3);grid-column:1/-1;">{{ !empty($q) ? 'No drinks match your search.' : 'No public specs yet.' }}</p>
+        @endforelse
+      </section>
+
+      <div style="margin-top:1.25rem;">{{ $drinks->links() }}</div>
+    @else
+      {{-- Flag off: flat list of individual specs --}}
+      @auth
+        <p style="margin-bottom:1rem;"><a href="{{ route('specs.create') }}" class="sp-link">＋ New Spec</a></p>
+      @endauth
+
+      @forelse ($specs as $spec)
+        <div class="sp-row" style="margin-bottom:.6rem;">
+          <div>
+            <a href="{{ route('specs.show', $spec) }}" style="color:var(--sp-text); font-size:1.05rem;">{{ $spec->title }}</a>
+            <div class="sp-muted" style="font-size:.85rem;">{{ '@'.($spec->user->username ?? 'unknown') }} · {{ $spec->category ?? 'Uncategorized' }}</div>
+          </div>
+          <span class="sp-muted" style="font-size:.85rem;">&hearts; {{ $spec->saves_count }}</span>
+        </div>
+      @empty
+        <p class="sp-muted">{{ !empty($q) ? 'No specs match your search.' : 'No public specs yet.' }}</p>
+      @endforelse
+
+      <div style="margin-top:1rem;">{{ $specs->links() }}</div>
+    @endif
   </div>
 </x-app-layout>
