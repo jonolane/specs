@@ -17,13 +17,16 @@
         <h1 class="sp-title">What the bar is <em>pouring</em> tonight</h1>
         <p class="sp-sub">A living library of cocktail specs from real people — save the ones you love, share your own, and let the fire tell you what's good this week.</p>
 
-        <form action="{{ route('specs.index') }}" method="GET" class="sp-searchbar">
-          <input name="q" placeholder="Search specs — &ldquo;mezcal&rdquo;, &ldquo;low-ABV&rdquo;, &ldquo;Negroni&rdquo;&hellip;" />
-          <button class="velvet" type="submit">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-            Search
-          </button>
-        </form>
+        <div class="sp-search" id="sp-search" data-search-url="{{ route('specs.search') }}">
+          <form action="{{ route('specs.index') }}" method="GET" class="sp-searchbar">
+            <input name="q" id="sp-search-input" autocomplete="off" placeholder="Search specs — &ldquo;mezcal&rdquo;, &ldquo;Whiskey Sour&rdquo;, &ldquo;Negroni&rdquo;&hellip;" />
+            <button class="velvet" type="submit">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+              Search
+            </button>
+          </form>
+          <div class="sp-search-menu" id="sp-search-menu" role="listbox"></div>
+        </div>
 
         {{-- Stats (placeholders — wired to future functionality) --}}
         <div class="sp-meta">
@@ -175,6 +178,71 @@
     chips.forEach(function(chip){
       chip.addEventListener('click', function(){ setActive(chip); apply(chip.getAttribute('data-cat')); });
     });
+  })();
+  </script>
+
+  <script>
+  // Home search — live dropdown of matching specs. Picking one opens that spec;
+  // submitting without a pick falls through to the library (filtered by ?q=).
+  (function(){
+    var box = document.getElementById('sp-search');
+    if(!box) return;
+    var input = document.getElementById('sp-search-input');
+    var menu = document.getElementById('sp-search-menu');
+    var url = box.getAttribute('data-search-url');
+    var items = [], active = -1, timer = null;
+
+    function close(){ menu.classList.remove('open'); }
+    function open(){ if(menu.children.length) menu.classList.add('open'); }
+    function go(href){ window.location.href = href; }
+
+    function setActive(i){
+      active = i;
+      Array.prototype.forEach.call(menu.querySelectorAll('.sp-sopt'), function(el, idx){
+        el.classList.toggle('active', idx === active);
+      });
+    }
+    function render(results, q){
+      menu.innerHTML = ''; items = results; active = -1;
+      if(!results.length){
+        var e = document.createElement('div'); e.className = 'sp-search-empty';
+        e.textContent = 'No specs match “'+q+'”. Press Enter to search the library.';
+        menu.appendChild(e); open(); return;
+      }
+      results.forEach(function(r, i){
+        var d = document.createElement('div'); d.className = 'sp-sopt'; d.setAttribute('role','option');
+        var t = document.createElement('span'); t.className = 't'; t.textContent = r.title;
+        var m = document.createElement('span'); m.className = 'm';
+        if(r.category){ var c = document.createElement('span'); c.className = 'cat'; c.textContent = r.category; m.appendChild(c); }
+        var u = document.createElement('span'); u.className = 'u'; u.textContent = r.user; m.appendChild(u);
+        d.appendChild(t); d.appendChild(m);
+        d.addEventListener('mousedown', function(e){ e.preventDefault(); go(r.url); });
+        d.addEventListener('mouseenter', function(){ setActive(i); });
+        menu.appendChild(d);
+      });
+      open();
+    }
+    function fetchResults(q){
+      fetch(url + '?q=' + encodeURIComponent(q), { headers: { 'Accept': 'application/json' } })
+        .then(function(r){ return r.json(); })
+        .then(function(data){ if(input.value.trim() === q) render(data, q); })
+        .catch(function(){});
+    }
+    input.addEventListener('input', function(){
+      var q = input.value.trim();
+      clearTimeout(timer);
+      if(q === ''){ menu.innerHTML = ''; close(); return; }
+      timer = setTimeout(function(){ fetchResults(q); }, 160);
+    });
+    input.addEventListener('keydown', function(e){
+      if(!menu.classList.contains('open')) return;
+      if(e.key === 'ArrowDown'){ e.preventDefault(); setActive(Math.min(active + 1, items.length - 1)); }
+      else if(e.key === 'ArrowUp'){ e.preventDefault(); setActive(Math.max(active - 1, 0)); }
+      else if(e.key === 'Enter'){ if(active >= 0 && items[active]){ e.preventDefault(); go(items[active].url); } }
+      else if(e.key === 'Escape'){ close(); }
+    });
+    input.addEventListener('focus', function(){ if(input.value.trim() !== '') open(); });
+    document.addEventListener('mousedown', function(e){ if(!box.contains(e.target)) close(); });
   })();
   </script>
   </div>

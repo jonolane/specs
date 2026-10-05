@@ -13,16 +13,80 @@ class SpecController extends Controller
     public function index(Request $request)
     {
         $category = $request->query('category');
+        $q = trim((string) $request->query('q', ''));
 
-        $specs = Spec::query()
+        $query = Spec::query()
             ->where('is_public', true)
-            ->when($category, fn ($q) => $q->where('category', $category))
-            ->with(['user', 'ingredients'])
+            ->when($category, fn ($qq) => $qq->where('category', $category))
+            ->with(['user', 'ingredients']);
+
+        if ($q !== '') {
+            $this->applySearch($query, $q);
+            $this->applyRelevance($query, $q);
+        }
+
+        $specs = $query
             ->orderByDesc('saves_count')
             ->latest()
-            ->paginate(24);
+            ->paginate(24)
+            ->withQueryString();
 
-        return view('specs.index', compact('specs', 'category'));
+        return view('specs.index', compact('specs', 'category', 'q'));
+    }
+
+    // Live autocomplete for the search bar — a small JSON list of matching specs.
+    public function search(Request $request)
+    {
+        $q = trim((string) $request->query('q', ''));
+
+        if ($q === '') {
+            return response()->json([]);
+        }
+
+        $query = Spec::query()->where('is_public', true)->with('user');
+        $this->applySearch($query, $q);
+        $this->applyRelevance($query, $q);
+
+        $results = $query
+            ->orderByDesc('saves_count')
+            ->limit(8)
+            ->get()
+            ->map(fn (Spec $spec) => [
+                'title'    => $spec->title,
+                'user'     => '@'.($spec->user->username ?? 'unknown'),
+                'category' => $spec->category,
+                'url'      => route('specs.show', $spec),
+            ]);
+
+        return response()->json($results);
+    }
+
+    // Match a query against title, category, base spirit, and ingredient names.
+    // lower()+LIKE keeps it case-insensitive on both SQLite (local) and PostgreSQL (prod).
+    protected function applySearch($query, string $q): void
+    {
+        $like = '%'.strtolower($q).'%';
+
+        $query->where(function ($w) use ($like) {
+            $w->whereRaw('lower(title) like ?', [$like])
+                ->orWhereRaw("lower(coalesce(category, '')) like ?", [$like])
+                ->orWhereRaw("lower(coalesce(base_spirit, '')) like ?", [$like])
+                ->orWhereHas('ingredients', function ($iq) use ($like) {
+                    $iq->whereRaw("lower(coalesce(spirit_type, '')) like ?", [$like])
+                        ->orWhereRaw("lower(coalesce(bottle, '')) like ?", [$like]);
+                });
+        });
+    }
+
+    // Rank exact title first, then title-starts-with, then title-contains, then the rest.
+    protected function applyRelevance($query, string $q): void
+    {
+        $lower = strtolower($q);
+
+        $query->orderByRaw(
+            'case when lower(title) = ? then 0 when lower(title) like ? then 1 when lower(title) like ? then 2 else 3 end',
+            [$lower, $lower.'%', '%'.$lower.'%'],
+        );
     }
 
     public function create()

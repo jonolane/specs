@@ -27,6 +27,9 @@ Route::get('/shelf', [ShelfController::class, 'index'])
 // NOTE: /specs/create must be declared before /specs/{spec} so it isn't captured as a slug.
 Route::get('/specs', [SpecController::class, 'index'])->name('specs.index');
 
+// Live autocomplete (JSON). Declared before /specs/{spec} so it isn't read as a slug.
+Route::get('/specs/search', [SpecController::class, 'search'])->name('specs.search');
+
 Route::get('/specs/create', [SpecController::class, 'create'])
     ->middleware(['auth', 'verified'])->name('specs.create');
 
