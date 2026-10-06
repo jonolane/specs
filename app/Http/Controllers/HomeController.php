@@ -25,13 +25,14 @@ class HomeController extends Controller
             ->latest()
             ->paginate(24);
 
-        // Distinct categories actually in use — drives the (alphabetical) filter chips.
-        $categories = Spec::query()
-            ->where('is_public', true)
-            ->whereNotNull('category')
-            ->distinct()
-            ->orderBy('category')
-            ->pluck('category');
+        // Filter chips: manual categories when that field is on, else derived style tags.
+        $showCat = (bool) config('specs.show_category');
+        $categories = $showCat
+            ? Spec::query()->where('is_public', true)->whereNotNull('category')->distinct()->orderBy('category')->pluck('category')
+            : collect();
+        $tags = $showCat
+            ? collect()
+            : Spec::where('is_public', true)->get(['id', 'tags'])->flatMap(fn ($s) => $s->tags ?? [])->unique()->sort()->values();
 
         $stats = [
             'public' => Spec::where('is_public', true)->count(),
@@ -44,6 +45,6 @@ class HomeController extends Controller
             ? auth()->user()->savedSpecs()->pluck('specs.id')->all()
             : [];
 
-        return view('home', compact('trending', 'library', 'categories', 'stats', 'savedIds'));
+        return view('home', compact('trending', 'library', 'categories', 'tags', 'showCat', 'stats', 'savedIds'));
     }
 }

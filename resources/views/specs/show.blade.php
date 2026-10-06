@@ -7,7 +7,7 @@
     <div class="sp-muted" style="font-size:.9rem; margin-bottom:1rem;">
       {{ '@'.($spec->user->username ?? 'unknown') }}
       @if ($spec->glass) · {{ $spec->glass }} @endif
-      @if ($spec->category) · {{ $spec->category }} @endif
+      @if (config('specs.show_category') && $spec->category) · {{ $spec->category }} @endif
       @unless ($spec->is_public) · <span style="color:var(--sp-brass);">Private</span> @endunless
     </div>
 
@@ -17,6 +17,12 @@
           One of {{ $spec->drink->specs_count }} {{ $spec->drink->name }} specs &rarr;
         </a>
       </p>
+    @endif
+
+    @if (config('specs.auto_tags') && !empty($spec->tags))
+      <div class="sp-tags">
+        @foreach ($spec->tags as $t)<span class="sp-tag">{{ $t }}</span>@endforeach
+      </div>
     @endif
 
     <div class="sp-panelbox">

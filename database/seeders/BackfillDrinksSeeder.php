@@ -5,22 +5,26 @@ namespace Database\Seeders;
 use App\Models\Drink;
 use App\Models\Spec;
 use App\Support\DrinkMatcher;
+use App\Support\SpecTagger;
 use Illuminate\Database\Seeder;
 
 /**
- * One-time (idempotent) backfill: link every spec that doesn't yet have a drink
- * to a canonical drink, grouping by exact normalized title. Safe to re-run — it
- * only touches specs where drink_id is null, then recounts all drinks.
+ * One-time (idempotent) backfill for the drink + tag layers:
+ *   - link every spec that doesn't yet have a drink (exact normalized title),
+ *   - derive style tags for every spec that doesn't have them,
+ *   - then recount + recompute tags on all drinks.
  *
- * Run locally: php artisan db:seed --class=BackfillDrinksSeeder
- * Run on prod: same, via the Laravel Cloud Commands tab.
+ * Safe to re-run. Run locally: php artisan db:seed --class=BackfillDrinksSeeder
+ * On prod: same, via the Laravel Cloud Commands tab.
  */
 class BackfillDrinksSeeder extends Seeder
 {
     public function run(): void
     {
         $matcher = app(DrinkMatcher::class);
+        $tagger = app(SpecTagger::class);
 
+        // Link specs to drinks.
         Spec::whereNull('drink_id')->orderBy('id')->chunkById(200, function ($specs) use ($matcher) {
             foreach ($specs as $spec) {
                 $drink = $matcher->findOrCreateByName($spec->title, $spec->category);
@@ -28,7 +32,17 @@ class BackfillDrinksSeeder extends Seeder
             }
         });
 
-        // Refresh every drink's denormalized public-spec count.
-        Drink::query()->each(fn (Drink $drink) => $drink->recountSpecs());
+        // Derive tags for any spec that doesn't have them yet.
+        Spec::whereNull('tags')->with('ingredients')->orderBy('id')->chunkById(200, function ($specs) use ($tagger) {
+            foreach ($specs as $spec) {
+                $spec->update(['tags' => $tagger->forSpec($spec)]);
+            }
+        });
+
+        // Refresh each drink's count + aggregated tags.
+        Drink::query()->each(function (Drink $drink) {
+            $drink->recountSpecs();
+            $drink->recomputeTags();
+        });
     }
 }

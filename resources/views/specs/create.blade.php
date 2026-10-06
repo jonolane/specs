@@ -61,7 +61,7 @@
           @endif
         </div>
 
-        <div class="sp-two sp-fld">
+        <div class="{{ config('specs.show_category') ? 'sp-two ' : '' }}sp-fld">
           <div>
             <label class="sp-label">Glass</label>
             <div class="sp-fw has-chev" data-combo="glass" style="margin-top:7px;">
@@ -71,6 +71,7 @@
               <div class="sp-cmenu"></div>
             </div>
           </div>
+          @if (config('specs.show_category'))
           <div>
             <label class="sp-label">Category <span class="sp-lab-hint">· type or pick</span></label>
             <div class="sp-fw has-chev" data-combo="category" style="margin-top:7px;">
@@ -80,6 +81,7 @@
               <div class="sp-cmenu"></div>
             </div>
           </div>
+          @endif
         </div>
 
         <div class="sp-fld">
@@ -208,7 +210,8 @@
       document.querySelectorAll('.sp-fw').forEach(fw => { if(!fw.contains(e.target) && fw._close) fw._close(); });
     });
 
-    attachCombo($('[data-combo="category"]'), {getOptions:()=>CATEGORIES, allowCustom:true,  showAllOnFocus:true});
+    var catFw = $('[data-combo="category"]');
+    if(catFw) attachCombo(catFw, {getOptions:()=>CATEGORIES, allowCustom:true, showAllOnFocus:true});
     attachCombo($('[data-combo="glass"]'),    {getOptions:()=>GLASSES,    allowCustom:false, showAllOnFocus:true});
 
     /* ---------- ingredients ---------- */

@@ -23,4 +23,20 @@ return [
 
     'suggest_drink_link' => (bool) env('SPECS_SUGGEST_DRINK_LINK', true),
 
+    /*
+    | auto_tags — show the system-derived style tags (Sour, Boozy, Spritz…) on
+    | specs and drink pages. Tags are always computed on save (cheap, additive);
+    | this flag only governs whether they're displayed. Flip off to hide them.
+    */
+    'auto_tags' => (bool) env('SPECS_AUTO_TAGS', true),
+
+    /*
+    | show_category — whether the manual "Category" field exists and is shown.
+    | OFF (default): the field is removed from the form and the auto Style tags
+    | take its place on cards, the spec byline, and the Library filter. Flip ON
+    | (SPECS_SHOW_CATEGORY=true) to restore the manual category everywhere.
+    | The category DB column is kept either way, so this is fully reversible.
+    */
+    'show_category' => (bool) env('SPECS_SHOW_CATEGORY', false),
+
 ];

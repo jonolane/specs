@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Spec;
 use App\Models\User;
 use App\Support\DrinkMatcher;
+use App\Support\SpecTagger;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
@@ -159,6 +160,10 @@ class SpecSeeder extends Seeder
             ]);
         }
 
+        $spec->tags = app(SpecTagger::class)->forSpec($spec->fresh('ingredients'));
+        $spec->save();
+
         $drink->recountSpecs();
+        $drink->recomputeTags();
     }
 }

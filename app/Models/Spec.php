@@ -14,6 +14,7 @@ class Spec extends Model
         'category',
         'glass',
         'base_spirit',
+        'tags',
         'method',
         'garnish',
         'notes',
@@ -22,6 +23,7 @@ class Spec extends Model
 
     protected $casts = [
         'is_public' => 'boolean',
+        'tags'      => 'array',
     ];
 
     public function user() {

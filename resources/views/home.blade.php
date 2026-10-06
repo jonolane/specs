@@ -71,20 +71,21 @@
       </div>
     </div>
 
-    <div class="sp-chips" id="sp-filter-chips">
-      <button type="button" class="sp-chip active velvet" data-cat="All">All</button>
-      @foreach ($categories as $cat)
-        <button type="button" class="sp-chip" data-cat="{{ $cat }}">{{ $cat }}</button>
+    @php $filterMode = ($showCat ?? false) ? 'cat' : 'tag'; $filterVals = ($showCat ?? false) ? $categories : ($tags ?? collect()); @endphp
+    <div class="sp-chips" id="sp-filter-chips" data-mode="{{ $filterMode }}">
+      <button type="button" class="sp-chip active velvet" data-val="All">All</button>
+      @foreach ($filterVals as $v)
+        <button type="button" class="sp-chip" data-val="{{ $v }}">{{ $v }}</button>
       @endforeach
     </div>
 
     <section class="sp-feed">
       @forelse ($library as $spec)
-        <article class="sp-card" data-cat="{{ $spec->category }}">
+        <article class="sp-card" data-cat="{{ $spec->category }}" data-tags="{{ implode('|', $spec->tags ?? []) }}">
           @if ($loop->first)<span class="sp-ribbon velvet">Top Shelf</span>@endif
           <div class="sp-cardstrip" style="background-image:repeating-conic-gradient({{ $stripColors[$loop->index % 3] }} 0% 25%, transparent 0% 50%);background-size:20px 20px;"></div>
           <div class="sp-cardtop">
-            <span class="sp-cat">{{ $spec->category ?? 'Spec' }}</span>
+            <span class="sp-cat">{{ ($showCat ?? false) ? ($spec->category ?? 'Spec') : (!empty($spec->tags) ? $spec->tags[0] : 'Spec') }}</span>
             @if ($loop->iteration <= 3 && ! $loop->first)
               <span style="font-family:var(--sp-font-mono);font-size:12px;font-weight:700;color:var(--sp-brass);display:flex;align-items:center;gap:5px;">{!! $flameSvg !!} #{{ $loop->iteration }} trending</span>
             @endif
@@ -135,14 +136,22 @@
   <script>
   // Home category filter — fade/scale the feed in place instead of navigating away.
   (function(){
+    var chipsBox = document.getElementById('sp-filter-chips');
     var chips = Array.prototype.slice.call(document.querySelectorAll('#sp-filter-chips .sp-chip'));
     var cards = Array.prototype.slice.call(document.querySelectorAll('.sp-feed .sp-card'));
     var empty = document.getElementById('sp-filter-empty');
     if(!chips.length || !cards.length) return;
 
+    var mode = chipsBox ? chipsBox.getAttribute('data-mode') : 'cat';
     var OUT_MS = 240;   // must match the .sp-filtered-out fade duration in app.css
     var runId = 0;
 
+    function cardMatches(card, val){
+      if(val === 'All') return true;
+      if(mode === 'cat') return card.getAttribute('data-cat') === val;
+      var tags = (card.getAttribute('data-tags') || '').split('|');
+      return tags.indexOf(val) > -1;
+    }
     function setActive(chip){
       chips.forEach(function(c){ c.classList.remove('active','velvet'); });
       chip.classList.add('active','velvet');
@@ -153,7 +162,7 @@
 
       // Phase 1 — fade out everything that doesn't match.
       cards.forEach(function(card){
-        if(cat === 'All' || card.getAttribute('data-cat') === cat) matching.push(card);
+        if(cardMatches(card, cat)) matching.push(card);
         else card.classList.add('sp-filtered-out');
       });
 
@@ -176,7 +185,7 @@
       }, OUT_MS);
     }
     chips.forEach(function(chip){
-      chip.addEventListener('click', function(){ setActive(chip); apply(chip.getAttribute('data-cat')); });
+      chip.addEventListener('click', function(){ setActive(chip); apply(chip.getAttribute('data-val')); });
     });
   })();
   </script>

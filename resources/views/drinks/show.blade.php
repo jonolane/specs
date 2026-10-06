@@ -17,8 +17,13 @@
         <h1 class="sp-dtitle sp-display">{{ $drink->name }}</h1>
         <div class="sp-dmeta">
           <span class="sp-dcount">{{ $drink->specs_count }} spec{{ $drink->specs_count === 1 ? '' : 's' }}</span>
-          @if ($drink->category) <span>·</span> <span class="sp-pill brass">{{ $drink->category }}</span> @endif
+          @if (config('specs.show_category') && $drink->category) <span>·</span> <span class="sp-pill brass">{{ $drink->category }}</span> @endif
         </div>
+        @if (config('specs.auto_tags') && !empty($drink->tags))
+          <div class="sp-tags" style="margin-top:12px;">
+            @foreach ($drink->tags as $t)<span class="sp-tag">{{ $t }}</span>@endforeach
+          </div>
+        @endif
       </div>
       @auth
         <a href="{{ route('specs.create', ['drink' => $drink->id]) }}" class="sp-btn velvet">

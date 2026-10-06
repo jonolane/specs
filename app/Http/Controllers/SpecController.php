@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Drink;
 use App\Models\Spec;
 use App\Support\DrinkMatcher;
+use App\Support\SpecTagger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -20,9 +21,13 @@ class SpecController extends Controller
         $grouped = (bool) config('specs.grouped_library');
 
         if ($grouped) {
+            $showCat = (bool) config('specs.show_category');
+            $tag = $request->query('tag');
+
             $drinksQuery = Drink::query()
                 ->where('specs_count', '>', 0)
-                ->when($category, fn ($qq) => $qq->where('category', $category))
+                ->when($showCat && $category, fn ($qq) => $qq->where('category', $category))
+                ->when(! $showCat && $tag, fn ($qq) => $qq->whereRaw('lower(tags) like ?', ['%"'.strtolower($tag).'"%']))
                 ->with(['topSpec.user']);
 
             if ($q !== '') {
@@ -36,10 +41,15 @@ class SpecController extends Controller
 
             $drinks = $drinksQuery->orderByDesc('specs_count')->paginate(24)->withQueryString();
 
-            $categories = Drink::where('specs_count', '>', 0)->whereNotNull('category')
-                ->distinct()->orderBy('category')->pluck('category');
+            // Filter chips: categories when the manual field is on, else derived tags.
+            $categories = $showCat
+                ? Drink::where('specs_count', '>', 0)->whereNotNull('category')->distinct()->orderBy('category')->pluck('category')
+                : collect();
+            $tags = $showCat
+                ? collect()
+                : Drink::where('specs_count', '>', 0)->get(['id', 'tags'])->flatMap(fn ($d) => $d->tags ?? [])->unique()->sort()->values();
 
-            return view('specs.index', compact('drinks', 'category', 'q', 'grouped', 'categories'));
+            return view('specs.index', compact('drinks', 'category', 'q', 'grouped', 'categories', 'tags', 'showCat', 'tag'));
         }
 
         $query = Spec::query()
@@ -210,7 +220,9 @@ class SpecController extends Controller
             return $spec;
         });
 
+        $this->retagSpec($spec);
         $drink->recountSpecs();
+        $drink->recomputeTags();
 
         return redirect()->route('specs.show', $spec);
     }
@@ -269,9 +281,14 @@ class SpecController extends Controller
             $this->syncIngredients($spec, $ingredients);
         });
 
+        $this->retagSpec($spec);
         $drink->recountSpecs();
+        $drink->recomputeTags();
         if ($oldDrinkId && $oldDrinkId !== $drink->id) {
-            Drink::find($oldDrinkId)?->recountSpecs();
+            if ($old = Drink::find($oldDrinkId)) {
+                $old->recountSpecs();
+                $old->recomputeTags();
+            }
         }
 
         return redirect()->route('specs.show', $spec);
@@ -284,6 +301,7 @@ class SpecController extends Controller
         $drink = $spec->drink;
         $spec->delete();
         $drink?->recountSpecs();
+        $drink?->recomputeTags();
 
         return redirect()->route('specs.index');
     }
@@ -358,6 +376,13 @@ class SpecController extends Controller
                 'position'    => $i,
             ]);
         }
+    }
+
+    // Recompute and persist a spec's derived style tags.
+    protected function retagSpec(Spec $spec): void
+    {
+        $spec->tags = app(SpecTagger::class)->forSpec($spec->fresh('ingredients'));
+        $spec->save();
     }
 
     // Resolve the canonical drink: a confirmed/linked id if the form sent one,

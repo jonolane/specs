@@ -12,11 +12,13 @@ class Drink extends Model
         'match_key',
         'aliases',
         'category',
+        'tags',
         'specs_count',
     ];
 
     protected $casts = [
         'aliases' => 'array',
+        'tags'    => 'array',
     ];
 
     // Pretty URLs: /drinks/old-fashioned
@@ -48,6 +50,21 @@ class Drink extends Model
     public function recountSpecs(): void
     {
         $this->specs_count = $this->publicSpecs()->count();
+        $this->save();
+    }
+
+    // Drink-level tags = the union of its public specs' tags, most-common first.
+    public function recomputeTags(): void
+    {
+        $counts = [];
+        foreach ($this->publicSpecs()->get(['id', 'tags']) as $spec) {
+            foreach ((array) $spec->tags as $t) {
+                $counts[$t] = ($counts[$t] ?? 0) + 1;
+            }
+        }
+        arsort($counts);
+
+        $this->tags = array_slice(array_keys($counts), 0, 6);
         $this->save();
     }
 }

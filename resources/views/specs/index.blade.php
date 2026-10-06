@@ -3,8 +3,9 @@
     $stripColors = ['var(--sp-velvet)', 'var(--sp-green-solid)', 'var(--sp-brass)'];
   @endphp
 
+  @php $activeFilter = ($showCat ?? false) ? ($category ?? null) : ($tag ?? null); @endphp
   <div class="sp-wrap" style="padding-top:2rem; padding-bottom:3rem;">
-    <h1 class="sp-h1 sp-display" style="font-size:1.9rem; margin-bottom:.5rem;">The Library{{ $category ? ' · '.$category : '' }}</h1>
+    <h1 class="sp-h1 sp-display" style="font-size:1.9rem; margin-bottom:.5rem;">The Library{{ $activeFilter ? ' · '.$activeFilter : '' }}</h1>
 
     @if (!empty($q))
       <p class="sp-muted" style="margin-bottom:1rem;">
@@ -15,11 +16,18 @@
       <p class="sp-muted" style="margin-bottom:1rem;">Every drink the community has specced. Tap one to see all its versions.</p>
     @endif
 
-    @if ($grouped && empty($q) && isset($categories) && $categories->count())
+    @if ($grouped && empty($q) && ($showCat ?? false) && isset($categories) && $categories->count())
       <div class="sp-chips" style="margin:0 0 20px;">
         <a href="{{ route('specs.index') }}" class="sp-chip {{ $category ? '' : 'active velvet' }}">All</a>
         @foreach ($categories as $cat)
           <a href="{{ route('specs.index', ['category' => $cat]) }}" class="sp-chip {{ $category === $cat ? 'active velvet' : '' }}">{{ $cat }}</a>
+        @endforeach
+      </div>
+    @elseif ($grouped && empty($q) && !($showCat ?? false) && isset($tags) && $tags->count())
+      <div class="sp-chips" style="margin:0 0 20px;">
+        <a href="{{ route('specs.index') }}" class="sp-chip {{ $tag ? '' : 'active velvet' }}">All</a>
+        @foreach ($tags as $t)
+          <a href="{{ route('specs.index', ['tag' => $t]) }}" class="sp-chip {{ $tag === $t ? 'active velvet' : '' }}">{{ $t }}</a>
         @endforeach
       </div>
     @endif
@@ -32,10 +40,21 @@
           <a href="{{ route('drinks.show', $drink) }}" class="sp-card sp-dcard" style="text-decoration:none; color:inherit;">
             <div class="sp-cardstrip" style="background-image:repeating-conic-gradient({{ $stripColors[$loop->index % 3] }} 0% 25%, transparent 0% 50%);background-size:20px 20px;"></div>
             <div class="sp-cardtop">
-              <span class="sp-cat">{{ $drink->category ?? 'Drink' }}</span>
+              @if (($showCat ?? false))
+                <span class="sp-cat">{{ $drink->category ?? 'Drink' }}</span>
+              @elseif (!empty($drink->tags))
+                <span class="sp-cat">{{ $drink->tags[0] }}</span>
+              @else
+                <span class="sp-cat">Drink</span>
+              @endif
               <span class="sp-countbadge velvet">{{ $drink->specs_count }} spec{{ $drink->specs_count === 1 ? '' : 's' }}</span>
             </div>
             <div class="sp-cname">{{ $drink->name }}</div>
+            @if (!($showCat ?? false) && config('specs.auto_tags') && !empty($drink->tags) && count($drink->tags) > 1)
+              <div class="sp-tags" style="margin:0;">
+                @foreach (array_slice($drink->tags, 0, 3) as $t)<span class="sp-tag">{{ $t }}</span>@endforeach
+              </div>
+            @endif
             @if ($top)
               <div class="sp-byline">
                 <span>Top version <span class="who">{{ '@'.($top->user->username ?? 'unknown') }}</span></span>
