@@ -21,11 +21,12 @@
 
     <div class="sp-panelbox">
       <span class="sp-label">Ingredients</span>
-      <ul style="margin:.5rem 0 0; padding-left:1.1rem;">
+      <div class="sp-ilist">
         @foreach ($spec->ingredients as $ing)
-          <li><span class="sp-mono" style="color:var(--sp-brass);">{{ $ing->formatted_amount }}</span> {{ $ing->display_name }}</li>
+          <div class="amt"><span class="n">{{ $ing->amount_number }}</span>@if ($ing->unit_label)<span class="u">{{ $ing->unit_label }}</span>@endif</div>
+          <div class="nm">{{ $ing->display_name }}</div>
         @endforeach
-      </ul>
+      </div>
 
       @if ($spec->method)<p style="margin-top:1rem;"><span class="sp-label">Method</span><br>{{ $spec->method }}</p>@endif
       @if ($spec->garnish)<p style="margin-top:.75rem;"><span class="sp-label">Garnish</span><br>{{ $spec->garnish }}</p>@endif
@@ -34,7 +35,7 @@
       <p class="sp-muted" style="margin-top:1rem;">&hearts; {{ $spec->saves_count }} saves</p>
     </div>
 
-    <div style="margin-top:1.25rem; display:flex; gap:.75rem; align-items:center;">
+    <div style="margin-top:1.25rem; display:flex; gap:.75rem; align-items:center; flex-wrap:wrap;">
       @auth
         <form method="POST" action="{{ route('specs.save', $spec) }}">
           @csrf

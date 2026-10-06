@@ -37,21 +37,36 @@ class SpecIngredient extends Model
     }
 
     // "2 oz", "2 dashes", "1 barspoon" — ready to print in views.
-    public function getFormattedAmountAttribute(): string
+    // Just the number, e.g. "0.75", "4", or "" when there's no amount.
+    public function getAmountNumberAttribute(): string
     {
-        if ($this->amount === null || $this->unit === null) {
+        if ($this->amount === null) {
             return '';
         }
 
-        $num = rtrim(rtrim(number_format((float) $this->amount, 3, '.', ''), '0'), '.');
+        return rtrim(rtrim(number_format((float) $this->amount, 3, '.', ''), '0'), '.');
+    }
+
+    // Just the unit label, pluralized to the amount, e.g. "oz", "dashes", "barspoons".
+    public function getUnitLabelAttribute(): string
+    {
+        if ($this->unit === null) {
+            return '';
+        }
+
         $label = self::UNIT_LABELS[$this->unit] ?? $this->unit;
 
-        // Pluralize spelled-out units when the amount isn't exactly 1.
         if ((float) $this->amount != 1.0 && in_array($this->unit, ['dash', 'bsp', 'part'], true)) {
             $label = $label === 'dash' ? 'dashes' : $label.'s';
         }
 
-        return trim($num.' '.$label);
+        return $label;
+    }
+
+    // "2 oz", "4 dashes" — the number and unit as one string.
+    public function getFormattedAmountAttribute(): string
+    {
+        return trim($this->amount_number.' '.$this->unit_label);
     }
 
     // What to show as the ingredient's name: the specific bottle if named, else the spirit type.

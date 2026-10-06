@@ -63,15 +63,6 @@
 
         <div class="sp-two sp-fld">
           <div>
-            <label class="sp-label">Category <span class="sp-lab-hint">· type or pick</span></label>
-            <div class="sp-fw has-chev" data-combo="category" style="margin-top:7px;">
-              <input class="sp-input" id="category" name="category" placeholder="Choose a category…" autocomplete="off"
-                     value="{{ old('category', $src->category ?? '') }}">
-              <span class="sp-chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></span>
-              <div class="sp-cmenu"></div>
-            </div>
-          </div>
-          <div>
             <label class="sp-label">Glass</label>
             <div class="sp-fw has-chev" data-combo="glass" style="margin-top:7px;">
               <input class="sp-input" id="glass" name="glass" placeholder="Select a glass…" autocomplete="off" readonly style="cursor:pointer;"
@@ -80,11 +71,20 @@
               <div class="sp-cmenu"></div>
             </div>
           </div>
+          <div>
+            <label class="sp-label">Category <span class="sp-lab-hint">· type or pick</span></label>
+            <div class="sp-fw has-chev" data-combo="category" style="margin-top:7px;">
+              <input class="sp-input" id="category" name="category" placeholder="Choose a category…" autocomplete="off"
+                     value="{{ old('category', $src->category ?? '') }}">
+              <span class="sp-chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></span>
+              <div class="sp-cmenu"></div>
+            </div>
+          </div>
         </div>
 
         <div class="sp-fld">
           <label class="sp-label">Ingredients</label>
-          <p class="sp-ing-note">Set an amount, pick a <b>spirit type</b>, and optionally name the exact bottle.</p>
+          <p class="sp-ing-note">Set an amount, name the <b>ingredient</b> (spirit, bitters, syrup, juice…), and optionally a specific brand or bottle.</p>
           <div id="ings"></div>
           <button class="sp-addbtn" type="button" id="addIng">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg> Add ingredient
@@ -229,8 +229,8 @@
       const hCustom = el('input'); hCustom.type='hidden'; hCustom.name='ingredients['+idx+'][custom]'; hCustom.value = data.spiritCustom ? '1' : '0';
 
       const main = el('div','sp-ing-main');
-      const sfw = el('div','sp-fw'); sfw.innerHTML = '<input class="sp-input" name="ingredients['+idx+'][spirit_type]" placeholder="Spirit type (e.g. Bourbon)" autocomplete="off"><div class="sp-cmenu"></div>';
-      const bfw = el('div','sp-fw'); bfw.innerHTML = '<input class="sp-input" name="ingredients['+idx+'][bottle]" placeholder="Specific bottle (optional)" autocomplete="off"><div class="sp-cmenu"></div>';
+      const sfw = el('div','sp-fw'); sfw.innerHTML = '<input class="sp-input" name="ingredients['+idx+'][spirit_type]" placeholder="Ingredient — e.g. Bourbon, Angostura" autocomplete="off"><div class="sp-cmenu"></div>';
+      const bfw = el('div','sp-fw'); bfw.innerHTML = '<input class="sp-input" name="ingredients['+idx+'][bottle]" placeholder="Brand / bottle (optional)" autocomplete="off"><div class="sp-cmenu"></div>';
       main.appendChild(sfw); main.appendChild(bfw);
 
       const rm = el('button','sp-rm'); rm.type='button'; rm.setAttribute('aria-label','Remove ingredient');
@@ -264,7 +264,7 @@
       row._hAmt.value = row._data.amt;
       row._hUnit.value = row._data.unit;
     }
-    $('#addIng').addEventListener('click', () => makeIngredient({amt:0.75, unit:'oz'}));
+    $('#addIng').addEventListener('click', () => makeIngredient({amt:1, unit:'oz'}));
 
     /* ---------- amount scrubber ---------- */
     const scrub = $('#scrub'), strip = $('#strip'), ruler = $('#ruler'), scrubVal = $('#scrubVal'), scrubUnits = $('#scrubUnits');

@@ -558,6 +558,20 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
 .sp-countbadge { font-family:var(--sp-font-mono); font-size:12px; font-weight:700; color:var(--sp-velvet-ink); background:var(--sp-velvet-fabric); border:1px solid rgba(28,0,4,.5); padding:3px 10px; border-radius:99px; }
 .sp-seeall { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:700; color:var(--sp-brass); margin-top:2px; }
 
+/* View-spec ingredient list: amount right-aligned (number + unit kept tight),
+   then a clear gap before the ingredient name. */
+.sp-ilist { display:grid; grid-template-columns:auto 1fr; gap:9px 16px; align-items:baseline; margin-top:10px; }
+.sp-ilist .amt { font-family:var(--sp-font-mono); color:var(--sp-brass); white-space:nowrap; text-align:right; font-variant-numeric:tabular-nums; font-size:14px; }
+.sp-ilist .amt .u { margin-left:4px; }
+.sp-ilist .nm { color:var(--sp-text); font-size:14.5px; }
+
+/* Stop mobile browsers (notably iOS Safari) from auto-zooming when a text field
+   is focused — they do that whenever its font-size is under 16px. Touch devices
+   only, so mouse/desktop keeps the designed 14px inputs. */
+@media (pointer: coarse) {
+  .sp-input, .sp-searchbar input, input, textarea, select { font-size:16px; }
+}
+
 /* combobox / autocomplete */
 .sp-fw { position:relative; }
 .sp-fw .sp-chev { position:absolute; right:12px; top:50%; transform:translateY(-50%); pointer-events:none; color:var(--sp-text-3); display:flex; }
