@@ -334,7 +334,7 @@ class SpecController extends Controller
             'drink_id'                  => ['nullable', 'integer', 'exists:drinks,id'],
             'category'                  => ['nullable', 'string', 'max:100'],
             'glass'                     => ['nullable', 'string', 'max:100'],
-            'method'                    => ['nullable', 'string', 'max:100'],
+            'method'                    => ['nullable', 'string', 'max:255'],
             'garnish'                   => ['nullable', 'string', 'max:255'],
             'notes'                     => ['nullable', 'string', 'max:2000'],
             'is_public'                 => ['nullable', 'boolean'],

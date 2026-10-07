@@ -96,19 +96,19 @@
         <div class="sp-two sp-two-mg sp-fld">
           <div>
             <label class="sp-label">Method</label>
-            <div class="sp-qchips" data-chips="method"></div>
-            <div class="sp-fw" data-combo="method">
-              <input class="sp-input" id="method" name="method" placeholder="Stirred, shaken…" autocomplete="off"
-                     value="{{ old('method', $src->method ?? '') }}">
+            <input type="hidden" name="method" id="method-val" value="{{ old('method', $src->method ?? '') }}">
+            <div class="sp-qchips" data-picker="method"></div>
+            <div class="sp-fw" data-combo="method-add">
+              <input class="sp-input" id="method-add" placeholder="Add a method…" autocomplete="off">
               <div class="sp-cmenu"></div>
             </div>
           </div>
           <div>
             <label class="sp-label">Garnish</label>
-            <div class="sp-qchips" data-chips="garnish"></div>
-            <div class="sp-fw" data-combo="garnish">
-              <input class="sp-input" id="garnish" name="garnish" placeholder="Orange twist…" autocomplete="off"
-                     value="{{ old('garnish', $src->garnish ?? '') }}">
+            <input type="hidden" name="garnish" id="garnish-val" value="{{ old('garnish', $src->garnish ?? '') }}">
+            <div class="sp-qchips" data-picker="garnish"></div>
+            <div class="sp-fw" data-combo="garnish-add">
+              <input class="sp-input" id="garnish-add" placeholder="Add a garnish…" autocomplete="off">
               <div class="sp-cmenu"></div>
             </div>
           </div>
@@ -165,14 +165,51 @@
     const METHODS = ['Stirred','Shaken','Dry shake','Built in glass','Muddled','Rolled','Blended','Swizzled','Thrown'];
     const GARNISHES = ['Orange twist','Lemon twist','Expressed orange peel','Flamed orange peel','Luxardo cherry','Brandied cherry','Olive','Lime wheel','Lemon wheel','Mint sprig','Grapefruit peel','None'];
 
+    // dash-measured ingredients — mostly bitters, plus the non-bitters tail
+    const DASH_INGREDIENTS = ['Angostura Bitters','Peychaud’s Bitters','Orange Bitters','Chocolate Bitters','Mole Bitters','Celery Bitters','Aromatic Bitters','Grapefruit Bitters','Cardamom Bitters','Black Walnut Bitters','Absinthe','Saline Solution','Orange Flower Water','Rosewater','Vanilla Extract','Worcestershire Sauce','Hot Sauce'];
+    // barspoon/tsp-measured ingredients — syrups & small pours of liqueurs (these keep an optional brand)
+    const BARSPOON_INGREDIENTS = ['Demerara Syrup','Simple Syrup','Rich Simple Syrup','Honey Syrup','Agave Syrup','Maple Syrup','Grenadine','Orgeat','Falernum','Sugar','Maraschino Liqueur','Green Chartreuse','Yellow Chartreuse','Bénédictine','Absinthe','Crème de Cacao','Crème de Violette','Grand Marnier','Allspice Dram'];
+    // "top with" ingredients — the fizzy/wine pour that fills the glass (brand can matter: Fever-Tree, a specific prosecco)
+    const TOP_INGREDIENTS = ['Soda Water','Club Soda','Tonic Water','Prosecco','Champagne','Sparkling Wine','Ginger Beer','Ginger Ale','Lemon-Lime Soda','Cola','Grapefruit Soda'];
+    // counted ingredients — whole items, not poured
+    const COUNT_INGREDIENTS = ['Egg White','Whole Egg','Egg Yolk','Sugar Cube','Mint Leaves','Mint Sprig','Lime Wedge','Lemon Wedge','Orange Slice','Cucumber Slice','Strawberry','Raspberry','Luxardo Cherry'];
+
+    // Bar-friendly snap points (includes thirds): ¼ ⅓ ½ ⅔ ¾ + wholes.
+    const FR_STEPS = [0, 0.25, 0.333, 0.5, 0.667, 0.75];
+    function genSnaps(min, max){
+      const out = [];
+      for(let w=Math.floor(min); w<=max+1e-9; w++){
+        FR_STEPS.forEach(f => { const v = Math.round((w+f)*1000)/1000; if(v>=min-1e-9 && v<=max+1e-9) out.push(v); });
+      }
+      return out.filter((v,i)=>out.indexOf(v)===i).sort((a,b)=>a-b);
+    }
+
     const UNITS = {
-      oz:  {label:'oz',       short:'oz',   min:0,   max:4, step:0.25, px:150},
-      dash:{label:'dash',     short:'dash', min:1,   max:8, step:1,    px:46},
-      bsp: {label:'barspoon', short:'bsp',  min:0.5, max:4, step:0.5,  px:92},
-      tsp: {label:'tsp',      short:'tsp',  min:0.25,max:4, step:0.25, px:150},
-      part:{label:'part',     short:'part', min:0.5, max:6, step:0.5,  px:82},
+      oz:   {label:'oz',        short:'oz',   min:0,   max:4,   snaps:genSnaps(0,4), px:150},
+      ml:   {label:'ml',        short:'ml',   min:0,   max:120, step:5,   big:30, px:3.2},
+      dash: {label:'dash',      short:'dash', min:1,   max:8,   step:1,   big:1,  px:46},
+      drop: {label:'drop',      short:'drop', min:1,   max:20,  step:1,   big:5,  px:22},
+      bsp:  {label:'barspoon',  short:'bsp',  min:0.5, max:4,   step:0.5, big:1,  px:92},
+      tsp:  {label:'tsp',       short:'tsp',  min:0,   max:4,   snaps:genSnaps(0,4), px:120},
+      part: {label:'part',      short:'part', min:0.5, max:6,   step:0.5, big:1,  px:82},
+      whole:{label:'count',     short:'',     min:1,   max:12,  step:1,   big:1,  px:34},
+      top:  {label:'top (fill)', short:'top', noAmount:true},
     };
+    const FRACTION_UNITS = ['oz','tsp','bsp','part'];
     const fmtNum = v => { v = Math.round(v*100)/100; return (v % 1 === 0) ? String(v) : String(v).replace(/0+$/,''); };
+
+    // Decimal → fraction glyph for display (⅓, ⅔, ¾…); falls back to decimal for odd values.
+    const FRAC_GLYPH = {'0':'','0.125':'⅛','0.25':'¼','0.333':'⅓','0.375':'⅜','0.5':'½','0.625':'⅝','0.667':'⅔','0.75':'¾','0.875':'⅞'};
+    function fmtFrac(v){
+      v = Math.round(v*1000)/1000;
+      const whole = Math.floor(v + 1e-9);
+      const frac = Math.round((v - whole)*1000)/1000;
+      let glyph;
+      for(const k in FRAC_GLYPH){ if(Math.abs(frac - parseFloat(k)) < 0.004){ glyph = FRAC_GLYPH[k]; break; } }
+      if(glyph === undefined) return fmtNum(v);
+      if(glyph === '') return String(whole);
+      return (whole>0 ? whole : '') + glyph;
+    }
 
     const $ = s => document.querySelector(s);
     const el = (t,c) => { const e = document.createElement(t); if(c) e.className = c; return e; };
@@ -242,11 +279,21 @@
 
       row.appendChild(amt); row.appendChild(hAmt); row.appendChild(hUnit); row.appendChild(hCustom);
       row.appendChild(main); row.appendChild(rm);
-      row._amt = amt; row._hAmt = hAmt; row._hUnit = hUnit; row._hCustom = hCustom;
+      row._amt = amt; row._hAmt = hAmt; row._hUnit = hUnit; row._hCustom = hCustom; row._sfw = sfw; row._bfw = bfw;
 
-      attachCombo(sfw, {getOptions:()=>SPIRITS, allowCustom:true, showAllOnFocus:true, onChange:(v,custom)=>{
+      // The ingredient field offers bitters when the unit is dash, spirits otherwise.
+      const ingOptions = () => {
+        const u = data.unit;
+        if(u==='dash' || u==='drop') return DASH_INGREDIENTS;
+        if(u==='bsp' || u==='tsp') return BARSPOON_INGREDIENTS;
+        if(u==='top') return TOP_INGREDIENTS;
+        if(u==='whole') return COUNT_INGREDIENTS;
+        return SPIRITS;
+      };
+      attachCombo(sfw, {getOptions:ingOptions, allowCustom:true, showAllOnFocus:true, onChange:(v,custom)=>{
         data.spirit = v;
-        data.spiritCustom = custom && !SPIRITS.some(s=>s.toLowerCase()===v.toLowerCase());
+        const known = ingOptions().some(s=>s.toLowerCase()===v.toLowerCase());
+        data.spiritCustom = custom && !known;
         hCustom.value = data.spiritCustom ? '1' : '0';
         sfw.querySelector('.sp-input').value = v;
       }});
@@ -257,15 +304,40 @@
       sfw.querySelector('.sp-input').value = data.spirit;
       bfw.querySelector('.sp-input').value = data.bottle;
       paintAmt(row);
+      updateRowMode(row);
       ings.appendChild(row);
       return row;
     }
     function paintAmt(row){
-      const u = UNITS[row._data.unit];
-      row._amt.querySelector('.num').textContent = fmtNum(row._data.amt);
-      row._amt.querySelector('.u').textContent = ' ' + u.short + (row._data.unit==='dash' && row._data.amt!=1 ? 'es' : '');
-      row._hAmt.value = row._data.amt;
-      row._hUnit.value = row._data.unit;
+      const unit = row._data.unit; const u = UNITS[unit];
+      const numEl = row._amt.querySelector('.num'); const uEl = row._amt.querySelector('.u');
+      if(u.noAmount){ numEl.textContent='Top'; uEl.textContent=''; row._hAmt.value=''; row._hUnit.value=unit; return; }
+      const amt = row._data.amt;
+      numEl.textContent = FRACTION_UNITS.includes(unit) ? fmtFrac(amt) : fmtNum(amt);
+      let suffix = '';
+      if(amt != 1){ if(unit==='dash') suffix='es'; else if(unit==='drop') suffix='s'; }
+      uEl.textContent = u.short ? (' ' + u.short + suffix) : '';
+      row._hAmt.value = amt;
+      row._hUnit.value = unit;
+    }
+    // Small-dose rows (dash/drop) collapse to a single field (no brand column to misuse).
+    function updateRowMode(row){
+      if(!row || !row._sfw) return;
+      const u = row._data.unit;
+      const small = (u === 'dash' || u === 'drop');
+      row.classList.toggle('is-dash', small);
+      const sIn = row._sfw.querySelector('.sp-input');
+      if(small){
+        sIn.placeholder = u === 'drop' ? 'Drops of — saline, tincture, bitters…' : 'Bitters — Angostura, Peychaud’s…';
+        row._bfw.style.display = 'none';
+        if(row._data.bottle){ row._data.bottle=''; row._bfw.querySelector('.sp-input').value=''; }
+      } else {
+        if(u === 'top') sIn.placeholder = 'Top with — soda, prosecco, tonic…';
+        else if(u === 'whole') sIn.placeholder = 'Ingredient — e.g. Egg White, Mint leaves';
+        else if(u === 'bsp' || u === 'tsp') sIn.placeholder = 'Ingredient — e.g. Demerara Syrup, Maraschino';
+        else sIn.placeholder = 'Ingredient — e.g. Bourbon, Lime Juice';
+        row._bfw.style.display = '';
+      }
     }
     $('#addIng').addEventListener('click', () => makeIngredient({amt:1, unit:'oz'}));
 
@@ -276,24 +348,41 @@
       scrubUnits.innerHTML='';
       Object.keys(UNITS).forEach(k=>{
         const b=el('button','sp-unit'+(k===curUnit?' sel':'')); b.type='button'; b.textContent=UNITS[k].label;
-        b.addEventListener('click',()=>{ curUnit=k; const c=UNITS[k]; curVal=Math.min(Math.max(curVal,c.min),c.max); curVal=snap(curVal,c); buildUnits(); buildRuler(); });
+        b.addEventListener('click',()=>{ curUnit=k; const c=UNITS[k]; if(!c.noAmount){ if(curVal==null||isNaN(curVal)) curVal=1; curVal=Math.min(Math.max(curVal,c.min),c.max); curVal=snap(curVal,c); } buildUnits(); buildRuler(); });
         scrubUnits.appendChild(b);
       });
     }
-    function snap(v,c){ return Math.round((v-c.min)/c.step)*c.step + c.min; }
+    function snap(v,c){
+      if(c.snaps){ let best=c.snaps[0], bd=Infinity; c.snaps.forEach(s=>{ const d=Math.abs(s-v); if(d<bd){ bd=d; best=s; } }); return best; }
+      return Math.round((v-c.min)/c.step)*c.step + c.min;
+    }
     function buildRuler(){
       const c = UNITS[curUnit];
+      if(c.noAmount){
+        ruler.style.display='none';
+        scrubVal.innerHTML = 'Top <small>fills the glass</small>';
+        curVal = null;
+        if(curRow){ curRow._data.amt=null; curRow._data.unit=curUnit; paintAmt(curRow); updateRowMode(curRow); }
+        return;
+      }
+      ruler.style.display='';
       strip.innerHTML='';
       const range = c.max - c.min;
       strip.style.width = (CENTER*2 + range*c.px) + 'px';
-      for(let v=c.min; v<=c.max+1e-9; v=Math.round((v+c.step)*1000)/1000){
+      let points;
+      if(c.snaps){ points = c.snaps; }
+      else { points=[]; for(let v=c.min; v<=c.max+1e-9; v=Math.round((v+c.step)*1000)/1000) points.push(v); }
+      const big = c.big || 1;
+      points.forEach(v=>{
         const t=el('div','sp-tick'); const x = CENTER + (v-c.min)*c.px; t.style.left=x+'px';
-        const major = Math.abs(v-Math.round(v))<1e-9;
-        const half = !major && Math.abs((v*2)-Math.round(v*2))<1e-9;
-        if(major){ t.classList.add('major'); const l=el('span','sp-tlab'); l.textContent=fmtNum(v); t.appendChild(l); }
+        const whole = Math.abs(v-Math.round(v))<1e-9;
+        const frac = Math.round((v-Math.floor(v))*1000)/1000;
+        const half = !whole && Math.abs(frac-0.5)<1e-9;
+        const labelIt = c.snaps ? whole : (Math.abs(v % big) < 1e-9);
+        if(labelIt){ t.classList.add('major'); const l=el('span','sp-tlab'); l.textContent=(c.snaps?fmtFrac(v):fmtNum(v)); t.appendChild(l); }
         else if(half){ t.classList.add('mid'); }
         strip.appendChild(t);
-      }
+      });
       setVal(curVal,true);
     }
     function setVal(v,snapIt){
@@ -302,8 +391,8 @@
       if(snapIt) v = snap(v,c);
       curVal = v;
       strip.style.transform = 'translateX(' + (-((v-c.min)*c.px)) + 'px)';
-      scrubVal.innerHTML = fmtNum(v) + '<small>' + c.label + '</small>';
-      if(curRow){ curRow._data.amt=v; curRow._data.unit=curUnit; paintAmt(curRow); }
+      scrubVal.innerHTML = fmtFrac(v) + '<small>' + c.label + '</small>';
+      if(curRow){ curRow._data.amt=v; curRow._data.unit=curUnit; paintAmt(curRow); updateRowMode(curRow); }
     }
     let dragging=false, startX=0, startTx=0;
     function txNow(){ const m=/translateX\((-?[\d.]+)px\)/.exec(strip.style.transform); return m?parseFloat(m[1]):0; }
@@ -315,7 +404,7 @@
       strip.style.transform='translateX('+tx+'px)';
       const v = c.min - tx/c.px; setValDisplayOnly(v);
     });
-    function setValDisplayOnly(v){ const c=UNITS[curUnit]; v=Math.min(Math.max(v,c.min),c.max); const sv=snap(v,c); scrubVal.innerHTML=fmtNum(sv)+'<small>'+c.label+'</small>'; curVal=v; if(curRow){curRow._data.amt=sv;curRow._data.unit=curUnit;paintAmt(curRow);} }
+    function setValDisplayOnly(v){ const c=UNITS[curUnit]; v=Math.min(Math.max(v,c.min),c.max); const sv=snap(v,c); scrubVal.innerHTML=fmtFrac(sv)+'<small>'+c.label+'</small>'; curVal=v; if(curRow){curRow._data.amt=sv;curRow._data.unit=curUnit;paintAmt(curRow);updateRowMode(curRow);} }
     ruler.addEventListener('pointerup', ()=>{ dragging=false; setVal(curVal,true); });
     ruler.addEventListener('pointercancel', ()=>{ dragging=false; setVal(curVal,true); });
 
@@ -334,20 +423,65 @@
     $('#scrubDone').addEventListener('click', closeScrub);
     document.addEventListener('mousedown', e=>{ if(scrub.classList.contains('open') && !scrub.contains(e.target) && !e.target.closest('.sp-amt')) closeScrub(); });
 
-    /* ---------- method / garnish quick chips ---------- */
-    function buildChips(key, list, inputId){
-      const box = document.querySelector('[data-chips="'+key+'"]'); const input = document.getElementById(inputId);
-      list.slice(0,6).forEach(v=>{
-        const c=el('button','sp-qchip'); c.type='button'; c.textContent=v;
-        c.addEventListener('click',()=>{ input.value = (input.value===v?'':v); syncChips(key,inputId); });
-        box.appendChild(c);
-      });
+    /* ---------- method / garnish — multi-select token pickers ---------- */
+    function attachMultiPicker(key, quickList, fullList){
+      const hidden = document.getElementById(key+'-val');
+      const chipsBox = document.querySelector('[data-picker="'+key+'"]');
+      const fw = document.querySelector('[data-combo="'+key+'-add"]');
+      const input = fw.querySelector('.sp-input');
+      const menu = fw.querySelector('.sp-cmenu');
+      let selected = (hidden.value || '').split(',').map(s=>s.trim()).filter(Boolean);
+
+      const has = v => selected.some(s => s.toLowerCase() === v.toLowerCase());
+      function sync(){ hidden.value = selected.join(', '); render(); }
+      function add(v){ v = v.trim(); if(v && !has(v)) selected.push(v); sync(); }
+      function remove(v){ selected = selected.filter(s => s.toLowerCase() !== v.toLowerCase()); sync(); }
+      function toggle(v){ has(v) ? remove(v) : add(v); }
+
+      function render(){
+        chipsBox.innerHTML = '';
+        const quick = quickList.slice(0,6);
+        quick.forEach(v => {
+          const c = el('button','sp-qchip'+(has(v)?' sel':'')); c.type='button'; c.textContent = v;
+          c.addEventListener('click', () => toggle(v));
+          chipsBox.appendChild(c);
+        });
+        // custom selections that aren't in the quick list get a removable chip
+        selected.forEach(v => {
+          if(quick.some(q => q.toLowerCase() === v.toLowerCase())) return;
+          const c = el('button','sp-qchip sel'); c.type='button'; c.innerHTML = esc(v)+' <span style="opacity:.75">✕</span>';
+          c.addEventListener('click', () => remove(v));
+          chipsBox.appendChild(c);
+        });
+      }
+      function renderMenu(){
+        const val = input.value.trim();
+        const opts = fullList.filter(o => !has(o));
+        const list = val==='' ? opts : opts.filter(o => o.toLowerCase().includes(val.toLowerCase()));
+        menu.innerHTML = '';
+        list.slice(0,40).forEach(o => {
+          const d = el('div','sp-copt'); d.textContent = o;
+          d.addEventListener('mousedown', e => { e.preventDefault(); add(o); input.value=''; renderMenu(); });
+          menu.appendChild(d);
+        });
+        const exact = fullList.some(o => o.toLowerCase() === val.toLowerCase());
+        if(val!=='' && !exact && !has(val)){
+          const d = el('div','sp-copt custom'); d.innerHTML = 'Add “'+esc(val)+'”';
+          d.addEventListener('mousedown', e => { e.preventDefault(); add(val); input.value=''; renderMenu(); });
+          menu.appendChild(d);
+        }
+        menu.classList.toggle('open', menu.children.length>0);
+      }
+      input.addEventListener('focus', renderMenu);
+      input.addEventListener('input', renderMenu);
+      input.addEventListener('click', renderMenu);
+      input.addEventListener('keydown', e => { if(e.key==='Enter'){ e.preventDefault(); const v=input.value.trim(); if(v){ add(v); input.value=''; renderMenu(); } } });
+      fw._close = () => menu.classList.remove('open');
+
+      render();
     }
-    function syncChips(key,inputId){ const input=document.getElementById(inputId);
-      document.querySelectorAll('[data-chips="'+key+'"] .sp-qchip').forEach(c=>c.classList.toggle('sel', c.textContent===input.value)); }
-    buildChips('method', METHODS, 'method'); buildChips('garnish', GARNISHES, 'garnish');
-    attachCombo($('[data-combo="method"]'),  {getOptions:()=>METHODS,   allowCustom:true, showAllOnFocus:true, onChange:()=>syncChips('method','method')});
-    attachCombo($('[data-combo="garnish"]'), {getOptions:()=>GARNISHES, allowCustom:true, showAllOnFocus:true, onChange:()=>syncChips('garnish','garnish')});
+    attachMultiPicker('method', METHODS, METHODS);
+    attachMultiPicker('garnish', GARNISHES, GARNISHES);
 
     /* ---------- seed rows ---------- */
     const seed = Array.isArray(window.__specSeed) ? window.__specSeed : [];
@@ -362,7 +496,6 @@
     } else {
       makeIngredient({amt:2, unit:'oz'});
     }
-    syncChips('method','method'); syncChips('garnish','garnish');
   })();
   </script>
 

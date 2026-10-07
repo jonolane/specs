@@ -25,26 +25,58 @@ class SpecIngredient extends Model
 
     // Short unit code => display label (singular).
     protected const UNIT_LABELS = [
-        'oz'   => 'oz',
-        'dash' => 'dash',
-        'bsp'  => 'barspoon',
-        'tsp'  => 'tsp',
-        'part' => 'part',
+        'oz'    => 'oz',
+        'ml'    => 'ml',
+        'dash'  => 'dash',
+        'drop'  => 'drop',
+        'bsp'   => 'barspoon',
+        'tsp'   => 'tsp',
+        'part'  => 'part',
+        'whole' => '',       // count — renders the number alone ("1 Egg White")
+        'top'   => 'Top',    // "top with" — no numeric amount
     ];
+
+    // Units that read nicely as fractions (¼, ⅓, ½). Others stay decimal/integer.
+    protected const FRACTION_UNITS = ['oz', 'tsp', 'bsp', 'part'];
+
+    // Units that pluralize when the amount isn't 1.
+    protected const PLURAL_UNITS = ['dash', 'drop', 'bsp', 'part'];
 
     public function spec() {
         return $this->belongsTo(Spec::class);
     }
 
     // "2 oz", "2 dashes", "1 barspoon" — ready to print in views.
-    // Just the number, e.g. "0.75", "4", or "" when there's no amount.
+    // Common decimal → fraction glyph (matches the create form's scrubber).
+    protected const FRACTIONS = [
+        '0.125' => '⅛', '0.25' => '¼', '0.333' => '⅓', '0.375' => '⅜', '0.5' => '½',
+        '0.625' => '⅝', '0.667' => '⅔', '0.75' => '¾', '0.875' => '⅞',
+    ];
+
+    // The amount as a fraction for volume units ("⅓", "1½"); plain number for
+    // ml/dash/drop/count; empty for "top" (which has no amount).
     public function getAmountNumberAttribute(): string
     {
-        if ($this->amount === null) {
+        if ($this->amount === null || $this->unit === 'top') {
             return '';
         }
 
-        return rtrim(rtrim(number_format((float) $this->amount, 3, '.', ''), '0'), '.');
+        $v = (float) $this->amount;
+
+        if (in_array($this->unit, self::FRACTION_UNITS, true)) {
+            $whole = (int) floor($v + 1e-9);
+            $frac = round($v - $whole, 3);
+            foreach (self::FRACTIONS as $dec => $glyph) {
+                if (abs($frac - (float) $dec) < 0.005) {
+                    return ($whole > 0 ? $whole : '').$glyph;
+                }
+            }
+            if (abs($frac) < 0.005) {
+                return (string) $whole;
+            }
+        }
+
+        return rtrim(rtrim(number_format($v, 3, '.', ''), '0'), '.');
     }
 
     // Just the unit label, pluralized to the amount, e.g. "oz", "dashes", "barspoons".
@@ -56,7 +88,7 @@ class SpecIngredient extends Model
 
         $label = self::UNIT_LABELS[$this->unit] ?? $this->unit;
 
-        if ((float) $this->amount != 1.0 && in_array($this->unit, ['dash', 'bsp', 'part'], true)) {
+        if ((float) $this->amount != 1.0 && in_array($this->unit, self::PLURAL_UNITS, true)) {
             $label = $label === 'dash' ? 'dashes' : $label.'s';
         }
 

@@ -16,18 +16,16 @@
       <p class="sp-muted" style="margin-bottom:1rem;">Every drink the community has specced. Tap one to see all its versions.</p>
     @endif
 
-    @if ($grouped && empty($q) && ($showCat ?? false) && isset($categories) && $categories->count())
-      <div class="sp-chips" style="margin:0 0 20px;">
-        <a href="{{ route('specs.index') }}" class="sp-chip {{ $category ? '' : 'active velvet' }}">All</a>
-        @foreach ($categories as $cat)
-          <a href="{{ route('specs.index', ['category' => $cat]) }}" class="sp-chip {{ $category === $cat ? 'active velvet' : '' }}">{{ $cat }}</a>
-        @endforeach
-      </div>
-    @elseif ($grouped && empty($q) && !($showCat ?? false) && isset($tags) && $tags->count())
-      <div class="sp-chips" style="margin:0 0 20px;">
-        <a href="{{ route('specs.index') }}" class="sp-chip {{ $tag ? '' : 'active velvet' }}">All</a>
-        @foreach ($tags as $t)
-          <a href="{{ route('specs.index', ['tag' => $t]) }}" class="sp-chip {{ $tag === $t ? 'active velvet' : '' }}">{{ $t }}</a>
+    @php
+      $filterMode = ($showCat ?? false) ? 'cat' : 'tag';
+      $filterVals = ($showCat ?? false) ? ($categories ?? collect()) : ($tags ?? collect());
+    @endphp
+    @if ($grouped && empty($q) && $filterVals->count())
+      {{-- Client-side filter (same fade-out / slide-in as the home feed) --}}
+      <div class="sp-chips" id="sp-filter-chips" data-mode="{{ $filterMode }}" style="margin:0 0 20px;">
+        <button type="button" class="sp-chip active velvet" data-val="All">All</button>
+        @foreach ($filterVals as $v)
+          <button type="button" class="sp-chip" data-val="{{ $v }}">{{ $v }}</button>
         @endforeach
       </div>
     @endif
@@ -37,7 +35,7 @@
       <section class="sp-feed">
         @forelse ($drinks as $drink)
           @php $top = $drink->topSpec; @endphp
-          <a href="{{ route('drinks.show', $drink) }}" class="sp-card sp-dcard" style="text-decoration:none; color:inherit;">
+          <a href="{{ route('drinks.show', $drink) }}" class="sp-card sp-dcard" data-cat="{{ $drink->category }}" data-tags="{{ implode('|', $drink->tags ?? []) }}" style="text-decoration:none; color:inherit;">
             <div class="sp-cardstrip" style="background-image:repeating-conic-gradient({{ $stripColors[$loop->index % 3] }} 0% 25%, transparent 0% 50%);background-size:20px 20px;"></div>
             <div class="sp-cardtop">
               @if (($showCat ?? false))
@@ -67,9 +65,12 @@
         @empty
           <p style="color:var(--sp-text-3);grid-column:1/-1;">{{ !empty($q) ? 'No drinks match your search.' : 'No public specs yet.' }}</p>
         @endforelse
+        <p id="sp-filter-empty" style="display:none;color:var(--sp-text-3);grid-column:1/-1;">No drinks match that filter.</p>
       </section>
 
       <div style="margin-top:1.25rem;">{{ $drinks->links() }}</div>
+
+      @include('partials._feed-filter')
     @else
       {{-- Flag off: flat list of individual specs --}}
       @auth

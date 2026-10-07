@@ -133,62 +133,7 @@
 
     <div style="padding-bottom:60px;">{{ $library->links() }}</div>
 
-  <script>
-  // Home category filter — fade/scale the feed in place instead of navigating away.
-  (function(){
-    var chipsBox = document.getElementById('sp-filter-chips');
-    var chips = Array.prototype.slice.call(document.querySelectorAll('#sp-filter-chips .sp-chip'));
-    var cards = Array.prototype.slice.call(document.querySelectorAll('.sp-feed .sp-card'));
-    var empty = document.getElementById('sp-filter-empty');
-    if(!chips.length || !cards.length) return;
-
-    var mode = chipsBox ? chipsBox.getAttribute('data-mode') : 'cat';
-    var OUT_MS = 240;   // must match the .sp-filtered-out fade duration in app.css
-    var runId = 0;
-
-    function cardMatches(card, val){
-      if(val === 'All') return true;
-      if(mode === 'cat') return card.getAttribute('data-cat') === val;
-      var tags = (card.getAttribute('data-tags') || '').split('|');
-      return tags.indexOf(val) > -1;
-    }
-    function setActive(chip){
-      chips.forEach(function(c){ c.classList.remove('active','velvet'); });
-      chip.classList.add('active','velvet');
-    }
-    function apply(cat){
-      var my = ++runId;
-      var matching = [];
-
-      // Phase 1 — fade out everything that doesn't match.
-      cards.forEach(function(card){
-        if(cardMatches(card, cat)) matching.push(card);
-        else card.classList.add('sp-filtered-out');
-      });
-
-      // Phase 2 — once the fade-out finishes, collapse the hidden cards and
-      // slide the matching set in (from the right on desktop; staggered).
-      setTimeout(function(){
-        if(my !== runId) return;   // a newer click superseded this one
-        cards.forEach(function(card){
-          if(matching.indexOf(card) === -1) card.style.display = 'none';
-        });
-        matching.forEach(function(card, i){
-          card.classList.remove('sp-filtered-out');
-          card.style.display = '';
-          card.classList.remove('sp-enter');
-          void card.offsetWidth;   // restart the entrance animation
-          card.style.animationDelay = Math.min(i, 8) * 45 + 'ms';
-          card.classList.add('sp-enter');
-        });
-        if(empty) empty.style.display = matching.length ? 'none' : '';
-      }, OUT_MS);
-    }
-    chips.forEach(function(chip){
-      chip.addEventListener('click', function(){ setActive(chip); apply(chip.getAttribute('data-val')); });
-    });
-  })();
-  </script>
+  @include('partials._feed-filter')
 
   <script>
   // Home search — live dropdown of matching specs. Picking one opens that spec;
