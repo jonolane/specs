@@ -1,4 +1,9 @@
-<x-app-layout>
+@php
+  $__af = ($showCat ?? false) ? ($category ?? null) : ($tag ?? null);
+  $metaTitle = ($__af ? $__af.' — ' : '').'The Library · Specs';
+  $metaDesc = 'Browse every cocktail the community has specced'.($__af ? ' ('.$__af.')' : '').' — tap any drink to see all its versions.';
+@endphp
+<x-app-layout :title="$metaTitle" :seo-description="$metaDesc">
   @php
     $stripColors = ['var(--sp-velvet)', 'var(--sp-green-solid)', 'var(--sp-brass)'];
   @endphp

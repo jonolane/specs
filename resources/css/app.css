@@ -106,8 +106,19 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
 .sp-appbar b { font-weight:700; }
 .sp-appbar .sp-get { margin-left:auto; font-weight:700; padding:6px 15px; border-radius:99px; font-size:12.5px; white-space:nowrap; flex:none; }
 .sp-appbar .sp-x { background:transparent; border:0; color:#f4f7f0cc; font-size:16px; padding:4px; line-height:1; cursor:pointer; flex:none; }
+/* beta variant of the top banner (reuses the green .sp-appbar; just no CTA button) */
+.sp-betabar .sp-x { margin-left:auto; }
+/* "Beta" badge next to the logo */
+.sp-beta { align-self:center; font-size:10px; letter-spacing:.1em; text-transform:uppercase; font-weight:800; padding:3px 8px; border-radius:99px; background:var(--sp-green-solid); color:#fff; flex:none; }
 .sp-appmsg { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-@media (max-width:560px){ .sp-appbar .sp-long { display:none; } }
+@media (max-width:560px){
+  .sp-appbar .sp-long { display:none; }
+  /* beta banner only: keep the full message on ONE line (no CTA button = room);
+     font scales down to fit. Scoped to .sp-betabar so the mobile banner is untouched. */
+  .sp-betabar .sp-long { display:inline; }
+  .sp-betabar .sp-appmsg { white-space:nowrap; overflow:visible; }
+  .sp-appbar.sp-betabar .sp-navwrap { font-size:clamp(9px, 2.9vw, 13px); gap:7px; }
+}
 @media (max-width:400px){
   .sp-appbar .sp-navwrap { font-size:12px; gap:8px; }
   .sp-appbar .sp-get { padding:5px 11px; font-size:11px; }

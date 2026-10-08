@@ -1,5 +1,12 @@
 {{-- STUB VIEW — theme-aware. Final "View Spec" design to be ported from an artifact. --}}
-<x-app-layout>
+@php
+  $__ings = $spec->ingredients->map(fn ($i) => trim($i->formatted_amount.' '.$i->display_name))->filter()->take(6)->implode(', ');
+  $metaTitle = $spec->title.' · Specs';
+  $metaDesc = $__ings !== ''
+    ? $spec->title.' — '.$__ings.'.'
+    : 'A cocktail spec on Specs by @'.($spec->user->username ?? 'someone').'.';
+@endphp
+<x-app-layout :title="$metaTitle" :seo-description="$metaDesc">
   <div class="sp-wrap sp-page" style="max-width:640px; padding-top:2rem; padding-bottom:3rem;">
     <p><a href="{{ route('specs.index') }}" class="sp-link">&larr; The Library</a></p>
 

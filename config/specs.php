@@ -39,4 +39,12 @@ return [
     */
     'show_category' => (bool) env('SPECS_SHOW_CATEGORY', false),
 
+    /*
+    | beta — while true, shows a "Beta" badge by the logo and a beta notice in the
+    | top banner (in place of the "Specs for Mobile" banner, whose markup is kept
+    | for later). Set SPECS_BETA=false to drop the beta chrome and bring the mobile
+    | banner back.
+    */
+    'beta' => (bool) env('SPECS_BETA', true),
+
 ];

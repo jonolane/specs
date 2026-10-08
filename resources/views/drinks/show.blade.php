@@ -1,4 +1,9 @@
-<x-app-layout>
+@php
+  $__n = $drink->specs_count;
+  $metaTitle = $drink->name.' · '.$__n.' spec'.($__n === 1 ? '' : 's').' · Specs';
+  $metaDesc = $__n.' community '.\Illuminate\Support\Str::plural('version', $__n).' of the '.$drink->name.' — compare recipes, save your favorites, or add your own on Specs.';
+@endphp
+<x-app-layout :title="$metaTitle" :seo-description="$metaDesc">
   @php
     $stripColors = ['var(--sp-velvet)', 'var(--sp-green-solid)', 'var(--sp-brass)'];
   @endphp

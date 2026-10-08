@@ -3,7 +3,32 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>{{ $title ?? 'Specs' }}</title>
+
+  {{-- SEO / link previews. URLs derive from APP_URL + the request, so a domain
+       switch only needs APP_URL updated (then re-scrape the link once). --}}
+  @php
+    $seoTitle = $title ?? 'Specs — cocktail recipes from real people';
+    $seoDesc  = $seoDescription ?? 'A living library of cocktail specs from real people — browse drinks, save your favorites, and share your own recipes.';
+    // Shared link-preview image — shows on every page once public/images/og.png exists.
+    $ogImage  = file_exists(public_path('images/og.png')) ? asset('images/og.png') : null;
+  @endphp
+  <title>{{ $seoTitle }}</title>
+  <meta name="description" content="{{ $seoDesc }}">
+  <link rel="canonical" href="{{ url()->current() }}">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%F0%9F%8D%B8%3C/text%3E%3C/svg%3E">
+
+  <meta property="og:site_name" content="Specs">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ $seoTitle }}">
+  <meta property="og:description" content="{{ $seoDesc }}">
+  <meta property="og:url" content="{{ url()->current() }}">
+  @if ($ogImage)
+    <meta property="og:image" content="{{ $ogImage }}">
+    <meta name="twitter:image" content="{{ $ogImage }}">
+  @endif
+  <meta name="twitter:card" content="{{ $ogImage ? 'summary_large_image' : 'summary' }}">
+  <meta name="twitter:title" content="{{ $seoTitle }}">
+  <meta name="twitter:description" content="{{ $seoDesc }}">
 
   {{-- Fonts kept in the project (My Soul currently unused; display uses a serif stack) --}}
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -37,20 +62,32 @@
 <body @class(['sp-body min-h-screen flex flex-col', 'sp-pin-ad' => $pinAd])>
   <x-loader-martini />
 
-  {{-- App-download banner (future mobile app) --}}
-  <div class="sp-appbar" id="sp-appbar">
-    <div class="sp-navwrap">
-      <span>🍸</span>
-      <span class="sp-appmsg"><b>Specs for Mobile</b> <span class="sp-long">— pour, save, and share faster with the app.</span></span>
-      <button class="sp-get velvet">Get it on the App Store</button>
-      <button class="sp-x" id="sp-appbar-x" aria-label="Dismiss">✕</button>
+  @if (config('specs.beta'))
+    {{-- Beta notice (shown while config('specs.beta') is true) --}}
+    <div class="sp-appbar sp-betabar" id="sp-appbar">
+      <div class="sp-navwrap">
+        <span>🍸</span>
+        <span class="sp-appmsg"><b>Specs is in beta</b> <span class="sp-long">— things may change, feedback welcome</span></span>
+        <button class="sp-x" id="sp-appbar-x" aria-label="Dismiss">✕</button>
+      </div>
     </div>
-  </div>
+  @else
+    {{-- App-download banner (future mobile app) — kept for when beta ends --}}
+    <div class="sp-appbar" id="sp-appbar">
+      <div class="sp-navwrap">
+        <span>🍸</span>
+        <span class="sp-appmsg"><b>Specs for Mobile</b> <span class="sp-long">— pour, save, and share faster with the app.</span></span>
+        <button class="sp-get velvet">Get it on the App Store</button>
+        <button class="sp-x" id="sp-appbar-x" aria-label="Dismiss">✕</button>
+      </div>
+    </div>
+  @endif
 
   {{-- Header --}}
   <header class="sp-header">
     <div class="sp-navwrap sp-nav">
       <a href="{{ route('home') }}" class="sp-brand">Specs<span class="dot">.</span><small>Cocktails</small></a>
+      @if (config('specs.beta'))<span class="sp-beta" title="Specs is in beta">Beta</span>@endif
 
       <nav class="sp-navlinks">
         <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'active' : '' }}">Home</a>
