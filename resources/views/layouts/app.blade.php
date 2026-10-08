@@ -11,6 +11,7 @@
     $seoDesc  = $seoDescription ?? 'A living library of cocktail specs from real people — browse drinks, save your favorites, and share your own recipes.';
     // Shared link-preview image — shows on every page once public/images/og.png exists.
     $ogImage  = file_exists(public_path('images/og.png')) ? asset('images/og.png') : null;
+    $ogDims   = $ogImage ? @getimagesize(public_path('images/og.png')) : null;
   @endphp
   <title>{{ $seoTitle }}</title>
   <meta name="description" content="{{ $seoDesc }}">
@@ -24,6 +25,13 @@
   <meta property="og:url" content="{{ url()->current() }}">
   @if ($ogImage)
     <meta property="og:image" content="{{ $ogImage }}">
+    <meta property="og:image:secure_url" content="{{ $ogImage }}">
+    @if ($ogDims)
+      <meta property="og:image:width" content="{{ $ogDims[0] }}">
+      <meta property="og:image:height" content="{{ $ogDims[1] }}">
+    @endif
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:alt" content="{{ $seoTitle }}">
     <meta name="twitter:image" content="{{ $ogImage }}">
   @endif
   <meta name="twitter:card" content="{{ $ogImage ? 'summary_large_image' : 'summary' }}">
