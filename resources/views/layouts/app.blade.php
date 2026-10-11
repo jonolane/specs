@@ -181,7 +181,7 @@
 
   {{-- Main — wrapped so each Turbo navigation fades/rises in (header/footer stay put).
        Footer & ad pinning are unaffected: those remain direct flex children of <body>. --}}
-  <div class="sp-page">{{ $slot }}</div>
+  <div class="sp-view">{{ $slot }}</div>
 
   {{-- Ad slot (near footer) — content pages only --}}
   @if ($showAd)

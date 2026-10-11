@@ -20,28 +20,43 @@
 
 <script>
 (function(){
-  /* Cold-open splash: only the first load of this browsing session.
-     <html> persists across Turbo visits, so we must REMOVE the `sp-cold` class after
-     hiding — otherwise every subsequent visit (which swaps in a fresh #sp-splash) would
-     re-show it. The sessionStorage flag keeps it to once per browsing session. */
-  try {
-    if(!sessionStorage.getItem('sp_opened')){
-      sessionStorage.setItem('sp_opened', '1');
-      document.documentElement.classList.add('sp-cold');     // CSS reveals #sp-splash immediately
-      var shownAt = Date.now();
-      var hideSplash = function(){
-        var s = document.getElementById('sp-splash');
-        if(s){
-          s.classList.add('sp-splash-hide');
-          setTimeout(function(){ if(s) s.style.display = 'none'; }, 480);
-        }
-        document.documentElement.classList.remove('sp-cold');   // don't let it re-show on later Turbo visits
-      };
-      window.addEventListener('load', function(){
-        setTimeout(hideSplash, Math.max(0, 850 - (Date.now() - shownAt)));   // brief minimum so it isn't a flash
-      }, { once: true });
-      setTimeout(hideSplash, 4000);   // safety net
-    }
-  } catch(e){ /* sessionStorage blocked → just skip the splash */ }
+  /* The cold-open class lives on <html>, which Turbo keeps across visits — so it must
+     never survive a navigation or be written into a cached snapshot. Strip it the moment
+     any visit starts (and before caching). Registered once; combined with the sessionStorage
+     flag below, the splash can show on the very first paint of a session and never again. */
+  if(!window.__spColdBound){
+    window.__spColdBound = true;
+    var dropCold = function(){ document.documentElement.classList.remove('sp-cold'); };
+    document.addEventListener('turbo:visit', dropCold);
+    document.addEventListener('turbo:before-cache', dropCold);
+  }
+
+  /* Show the cold-open only on the first page view of this browsing session.
+     Primary guard is a WINDOW flag: under Turbo the window persists across SPA navigations,
+     so this reliably fires exactly once — and it doesn't depend on sessionStorage, which in
+     some privacy configs is a no-op stub (setItem silently does nothing, getItem returns
+     null), which would otherwise re-trigger the splash on every navigation. sessionStorage
+     is kept only as a bonus so a manual full reload won't replay it when storage does work. */
+  var alreadyOpened = window.__spSplashShown === true;
+  if(!alreadyOpened){ try { alreadyOpened = !!sessionStorage.getItem('sp_opened'); } catch(e){} }
+
+  if(!alreadyOpened){
+    window.__spSplashShown = true;
+    try { sessionStorage.setItem('sp_opened', '1'); } catch(e){}
+    document.documentElement.classList.add('sp-cold');     // CSS reveals #sp-splash immediately
+    var shownAt = Date.now();
+    var hideSplash = function(){
+      var s = document.getElementById('sp-splash');
+      if(s){
+        s.classList.add('sp-splash-hide');
+        setTimeout(function(){ if(s) s.style.display = 'none'; }, 480);
+      }
+      document.documentElement.classList.remove('sp-cold');   // don't let it re-show on later Turbo visits
+    };
+    window.addEventListener('load', function(){
+      setTimeout(hideSplash, Math.max(0, 850 - (Date.now() - shownAt)));   // brief minimum so it isn't a flash
+    }, { once: true });
+    setTimeout(hideSplash, 4000);   // safety net
+  }
 })();
 </script>

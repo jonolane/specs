@@ -490,12 +490,14 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
   box-shadow:0 0 10px color-mix(in srgb,var(--sp-velvet) 70%,transparent); }
 
 /* ---- page entrance: content fades + rises in on each (Turbo) render ---- */
-.sp-page { animation:sp-page-in .34s cubic-bezier(.22,.61,.36,1) both; }
+/* .sp-view is the single per-navigation content wrapper (distinct from the pre-existing
+   .sp-page content container some pages use — do NOT merge the two names). */
+.sp-view { animation:sp-page-in .34s cubic-bezier(.22,.61,.36,1) both; }
 @keyframes sp-page-in { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
-@media (prefers-reduced-motion:reduce){ .sp-page { animation:none; } }
+@media (prefers-reduced-motion:reduce){ .sp-view { animation:none; } }
 /* Cold open: hold the content hidden behind the martini splash, then let it fade/rise in
-   as the splash lifts (the loader removes `sp-cold`, which re-arms the .sp-page animation). */
-html.sp-cold .sp-page { animation:none; opacity:0; }
+   as the splash lifts (the loader removes `sp-cold`, which re-arms the .sp-view animation). */
+html.sp-cold .sp-view { animation:none; opacity:0; }
 
 /* ---- infinite-scroll "Pouring…" indicator (replaces the Load more button) ---- */
 .sp-pouring { display:inline-flex; flex-direction:column; align-items:center; gap:7px;

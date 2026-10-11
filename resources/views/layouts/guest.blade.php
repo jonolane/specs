@@ -26,7 +26,7 @@
   <x-loader-martini />
 
   <div class="sp-authwrap">
-    <div class="sp-authcard sp-page">
+    <div class="sp-authcard sp-view">
       {{ $slot }}
     </div>
   </div>
