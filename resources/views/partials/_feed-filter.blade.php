@@ -7,13 +7,16 @@
 (function(){
   var chipsBox = document.getElementById('sp-filter-chips');
   var chips = chipsBox ? Array.prototype.slice.call(chipsBox.querySelectorAll('.sp-chip')) : [];
-  var cards = Array.prototype.slice.call(document.querySelectorAll('.sp-feed .sp-card'));
   var empty = document.getElementById('sp-filter-empty');
-  if(!chips.length || !cards.length) return;
+  if(!chips.length) return;
 
   var mode = chipsBox.getAttribute('data-mode') || 'cat';
   var OUT_MS = 240;   // must match the .sp-filtered-out fade duration in app.css
   var runId = 0;
+  var activeVal = 'All';
+
+  // queried fresh each time so infinite-scroll-appended cards are included
+  function allCards(){ return Array.prototype.slice.call(document.querySelectorAll('.sp-feed .sp-card')); }
 
   function cardMatches(card, val){
     if(val === 'All') return true;
@@ -25,8 +28,15 @@
     chips.forEach(function(c){ c.classList.remove('active','velvet'); });
     chip.classList.add('active','velvet');
   }
+  // apply the current filter to just-appended cards (no animation) — called by infinite scroll
+  window.spFeedFilterNew = function(nodes){
+    if(activeVal === 'All') return;
+    nodes.forEach(function(card){ if(!cardMatches(card, activeVal)) card.style.display = 'none'; });
+  };
   function apply(val){
+    activeVal = val;
     var my = ++runId;
+    var cards = allCards();
     var matching = [];
     cards.forEach(function(card){
       if(cardMatches(card, val)) matching.push(card);

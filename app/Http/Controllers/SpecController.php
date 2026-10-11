@@ -39,7 +39,7 @@ class SpecController extends Controller
                 );
             }
 
-            $drinks = $drinksQuery->orderByDesc('specs_count')->paginate(24)->withQueryString();
+            $drinks = $drinksQuery->orderByDesc('specs_count')->paginate(12)->withQueryString();
 
             // Filter chips: categories when the manual field is on, else derived tags.
             $categories = $showCat

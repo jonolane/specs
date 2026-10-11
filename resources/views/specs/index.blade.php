@@ -26,11 +26,12 @@
       $filterVals = ($showCat ?? false) ? ($categories ?? collect()) : ($tags ?? collect());
     @endphp
     @if ($grouped && empty($q) && $filterVals->count())
-      {{-- Client-side filter (same fade-out / slide-in as the home feed) --}}
+      {{-- Server-side filter (scales to any size): each chip fetches a filtered,
+           paginated page; infinite scroll then appends that filtered set. --}}
       <div class="sp-chips" id="sp-filter-chips" data-mode="{{ $filterMode }}" style="margin:0 0 20px;">
-        <button type="button" class="sp-chip active velvet" data-val="All">All</button>
+        <button type="button" class="sp-chip {{ $activeFilter ? '' : 'active velvet' }}" data-val="All">All</button>
         @foreach ($filterVals as $v)
-          <button type="button" class="sp-chip" data-val="{{ $v }}">{{ $v }}</button>
+          <button type="button" class="sp-chip {{ $activeFilter === $v ? 'active velvet' : '' }}" data-val="{{ $v }}">{{ $v }}</button>
         @endforeach
       </div>
     @endif
@@ -73,9 +74,13 @@
         <p id="sp-filter-empty" style="display:none;color:var(--sp-text-3);grid-column:1/-1;">No drinks match that filter.</p>
       </section>
 
-      <div style="margin-top:1.25rem;">{{ $drinks->links() }}</div>
+      {{-- Sentinel is always present so the observer/button can drive filtered pages too.
+           Load more is a <button> (not an <a>) so it never triggers the page-nav loader. --}}
+      <div id="sp-infinite" data-next="{{ $drinks->nextPageUrl() }}" style="text-align:center; padding:12px 0 60px;">
+        <button type="button" class="sp-btn sp-btn-outline" id="sp-loadmore" style="{{ $drinks->hasMorePages() ? '' : 'display:none;' }}">Load more</button>
+      </div>
 
-      @include('partials._feed-filter')
+      @include('partials._library-feed')
     @else
       {{-- Flag off: flat list of individual specs --}}
       @auth

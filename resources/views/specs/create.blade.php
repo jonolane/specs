@@ -213,6 +213,7 @@
 
     const $ = s => document.querySelector(s);
     const el = (t,c) => { const e = document.createElement(t); if(c) e.className = c; return e; };
+    const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 
     /* ---------- generic combobox / autocomplete ---------- */
     function attachCombo(fw, {getOptions, allowCustom=true, showAllOnFocus=false, onChange}){
@@ -475,7 +476,11 @@
       input.addEventListener('focus', renderMenu);
       input.addEventListener('input', renderMenu);
       input.addEventListener('click', renderMenu);
-      input.addEventListener('keydown', e => { if(e.key==='Enter'){ e.preventDefault(); const v=input.value.trim(); if(v){ add(v); input.value=''; renderMenu(); } } });
+      input.addEventListener('keydown', e => {
+        if(e.key==='Enter' || e.key===','){ e.preventDefault(); const v=input.value.trim(); if(v){ add(v); input.value=''; renderMenu(); } }
+      });
+      // commit whatever's typed when focus leaves, so "type then click away" still adds it
+      input.addEventListener('blur', () => { const v=input.value.trim(); if(v){ add(v); input.value=''; } menu.classList.remove('open'); });
       fw._close = () => menu.classList.remove('open');
 
       render();

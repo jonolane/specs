@@ -167,6 +167,7 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
   .sp-menu .sp-mtheme { display:flex; }
   .sp-theme-icon { display:none; }
   .sp-brand small { display:none; }   /* free up nav space on phones */
+  .sp-beta { display:none; }          /* redundant on mobile (the beta banner shows it); frees space so the avatar isn't cut off */
   .sp-nav { gap:14px; }
 }
 /* Safety nets so a crowded nav/banner can't push page content off-center on phones */
@@ -234,6 +235,9 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
 .sp-chip.active { border-color:transparent; font-weight:700; }
 
 .sp-feed { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:20px; padding:24px 0 40px; }
+/* capped home teaser: a soft fade at the bottom hints there's more in the Library */
+.sp-feed-capped { position:relative; }
+.sp-feed-capped::after { content:""; position:absolute; left:0; right:0; bottom:0; height:110px; background:linear-gradient(transparent, var(--sp-bg)); pointer-events:none; }
 .sp-card { background:var(--sp-surface); border:1px solid var(--sp-border); border-radius:var(--sp-radius); padding:0 20px 16px; display:flex; flex-direction:column; gap:13px; box-shadow:var(--sp-shadow); position:relative; transition:border-color .15s, transform .15s; overflow:hidden; }
 .sp-card:hover { border-color:var(--sp-border-hi); transform:translateY(-3px); }
 .sp-cardstrip { height:5px; margin:0 -20px; opacity:.9; }
@@ -471,7 +475,9 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
 @media (max-width:640px){ .sp-toast-live { top:16px; right:12px; left:12px; } }
 
 /* Page loader — martini (duotone + brass rim) swaying around its centre (replaces the ship wheel). */
-.sp-ldr { display:none; position:fixed; inset:0; z-index:9999; align-items:center; justify-content:center; background:var(--sp-bg); }
+/* z-index below the sticky header (60) so the top nav stays visible while the
+   navigation loader fills the content area beneath it. */
+.sp-ldr { display:none; position:fixed; inset:0; z-index:50; align-items:center; justify-content:center; background:var(--sp-bg); }
 .sp-ldr .glass { stroke:var(--sp-text); stroke-width:3; fill:none; stroke-linecap:round; stroke-linejoin:round; }
 .sp-ldr .bowlfill { fill:color-mix(in srgb, var(--sp-text) 7%, transparent); }
 .sp-ldr .liquid { fill:color-mix(in srgb, var(--sp-velvet) 70%, transparent); }

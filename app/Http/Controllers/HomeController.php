@@ -17,13 +17,15 @@ class HomeController extends Controller
             ->take(7)
             ->get();
 
-        // Load a generous page so the on-page category filter has specs to work with.
+        // Home shows a capped "Latest pours" teaser — the full browse lives on the Library.
         $library = Spec::query()
             ->where('is_public', true)
             ->with(['user', 'ingredients'])
             ->orderByDesc('saves_count')
             ->latest()
-            ->paginate(24);
+            ->take(8)
+            ->get();
+        $libraryTotal = Spec::where('is_public', true)->count();
 
         // Filter chips: manual categories when that field is on, else derived style tags.
         $showCat = (bool) config('specs.show_category');
@@ -45,6 +47,6 @@ class HomeController extends Controller
             ? auth()->user()->savedSpecs()->pluck('specs.id')->all()
             : [];
 
-        return view('home', compact('trending', 'library', 'categories', 'tags', 'showCat', 'stats', 'savedIds'));
+        return view('home', compact('trending', 'library', 'libraryTotal', 'categories', 'tags', 'showCat', 'stats', 'savedIds'));
     }
 }

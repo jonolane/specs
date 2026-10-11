@@ -79,7 +79,8 @@
       @endforeach
     </div>
 
-    <section class="sp-feed">
+    @php $moreInLibrary = ($libraryTotal ?? 0) > $library->count(); @endphp
+    <section class="sp-feed {{ $moreInLibrary ? 'sp-feed-capped' : '' }}">
       @forelse ($library as $spec)
         <article class="sp-card" data-cat="{{ $spec->category }}" data-tags="{{ implode('|', $spec->tags ?? []) }}">
           @if ($loop->first)<span class="sp-ribbon velvet">Top Shelf</span>@endif
@@ -131,7 +132,7 @@
       <p id="sp-filter-empty" style="display:none;color:var(--sp-text-3);grid-column:1/-1;">No specs in this category yet.</p>
     </section>
 
-    <div style="padding-bottom:60px;">{{ $library->links() }}</div>
+    <div style="padding-bottom:48px;"></div>
 
   @include('partials._feed-filter')
 
