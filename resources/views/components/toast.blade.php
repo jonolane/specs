@@ -1,13 +1,11 @@
-<div x-data="{ show: false, message: '' }" x-init="
-    window.addEventListener('toast', (e) => {
-        let key = 'toast-' + (e.detail.key || e.detail.message);
-        if (sessionStorage.getItem(key)) return;
-        sessionStorage.setItem(key, '1');
-        message = e.detail.message;
-        requestAnimationFrame(() => {
-            show = true;
-            setTimeout(() => show = false, 3000);
-        });
+<div x-data="{ show: false, message: '' }" @toast.window="
+    let key = 'toast-' + ($event.detail.key || $event.detail.message);
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, '1');
+    message = $event.detail.message;
+    requestAnimationFrame(() => {
+        show = true;
+        setTimeout(() => show = false, 3000);
     });
 ">
     <div

@@ -69,7 +69,7 @@
                                     <button type="button" class="sp-btn sp-btn-outline" x-on:click="$dispatch('close')">
                                         {{ __('Cancel') }}
                                     </button>
-                                    <form method="POST" action="{{ route('games.destroy', $game) }}" class="m-0">
+                                    <form method="POST" action="{{ route('games.destroy', $game) }}" class="m-0" data-turbo="false">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="sp-btn sp-btn-danger">{{ __('Delete') }}</button>

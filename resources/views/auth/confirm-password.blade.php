@@ -7,7 +7,7 @@
             {{ __('This is a secure area of the application. Please confirm your password before continuing.') }}
         </p>
 
-        <form method="POST" action="{{ route('password.confirm') }}">
+        <form method="POST" action="{{ route('password.confirm') }}" data-turbo="false">
             @csrf
 
             <label class="sp-fld" for="password">

@@ -28,7 +28,7 @@
             <h1 class="sp-ptitle">{{ isset($userGame) ? 'Edit This or That' : 'Create This or That' }}</h1>
             <p class="sp-psub">Add your contenders — knock them out two at a time until one is left standing.</p>
 
-            <form method="POST"
+            <form method="POST" data-turbo="false"
                   action="{{ isset($userGame) ? route('games.this-or-that.update', $userGame) : route('games.this-or-that.store') }}">
                 @csrf
                 @if(isset($userGame)) @method('PUT') @endif

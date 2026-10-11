@@ -13,14 +13,14 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('verification.send') }}">
+        <form method="POST" action="{{ route('verification.send') }}" data-turbo="false">
             @csrf
             <button type="submit" class="sp-btn velvet sp-btn-block">{{ __('Resend verification email') }}</button>
         </form>
     </div>
 
     <div class="sp-authfoot">
-        <form method="POST" action="{{ route('logout') }}" class="m-0">
+        <form method="POST" action="{{ route('logout') }}" class="m-0" data-turbo="false">
             @csrf
             <button type="submit" class="sp-link" style="background:none; border:0; cursor:pointer;">{{ __('Log out') }}</button>
         </form>

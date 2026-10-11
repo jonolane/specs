@@ -114,7 +114,7 @@
           <div class="sp-cardfoot">
             @auth
               @php $saved = in_array($spec->id, $savedIds ?? []); @endphp
-              <form method="POST" action="{{ route('specs.save', $spec) }}" style="width:100%;" class="js-save-form">
+              <form method="POST" action="{{ route('specs.save', $spec) }}" style="width:100%;" class="js-save-form" data-turbo="false">
                 @csrf
                 <button type="submit" class="sp-save {{ $saved ? 'is-saved' : '' }}">
                   <span class="lbl-off">＋ Add to shelf</span>
@@ -140,6 +140,10 @@
   // Home search — live dropdown of matching specs. Picking one opens that spec;
   // submitting without a pick falls through to the library (filtered by ?q=).
   (function(){
+    if (window.__spHomeSearchBound) return;   // register the turbo:load hook once
+    window.__spHomeSearchBound = true;
+
+    document.addEventListener('turbo:load', function(){
     var box = document.getElementById('sp-search');
     if(!box) return;
     var input = document.getElementById('sp-search-input');
@@ -147,9 +151,12 @@
     var url = box.getAttribute('data-search-url');
     var items = [], active = -1, timer = null;
 
+    var ac = new AbortController();
+    document.addEventListener('turbo:before-cache', function(){ ac.abort(); }, { once: true });
+
     function close(){ menu.classList.remove('open'); }
     function open(){ if(menu.children.length) menu.classList.add('open'); }
-    function go(href){ window.location.href = href; }
+    function go(href){ if(window.Turbo){ window.Turbo.visit(href); } else { window.location.href = href; } }
 
     function setActive(i){
       active = i;
@@ -197,7 +204,8 @@
       else if(e.key === 'Escape'){ close(); }
     });
     input.addEventListener('focus', function(){ if(input.value.trim() !== '') open(); });
-    document.addEventListener('mousedown', function(e){ if(!box.contains(e.target)) close(); });
+    document.addEventListener('mousedown', function(e){ if(!box.contains(e.target)) close(); }, { signal: ac.signal });
+    });
   })();
   </script>
   </div>

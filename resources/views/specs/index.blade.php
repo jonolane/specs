@@ -26,12 +26,15 @@
       $filterVals = ($showCat ?? false) ? ($categories ?? collect()) : ($tags ?? collect());
     @endphp
     @if ($grouped && empty($q) && $filterVals->count())
-      {{-- Server-side filter (scales to any size): each chip fetches a filtered,
-           paginated page; infinite scroll then appends that filtered set. --}}
+      {{-- Server-side filter (scales to any size): JS fetches the filtered page and swaps
+           the grid in place with the fade/slide animation (NOT a Turbo page navigation).
+           The href is kept for new-tab / no-JS, so each chip is still a real, server-rendered
+           URL; data-turbo="false" lets our click handler own the in-place behavior. --}}
       <div class="sp-chips" id="sp-filter-chips" data-mode="{{ $filterMode }}" style="margin:0 0 20px;">
-        <button type="button" class="sp-chip {{ $activeFilter ? '' : 'active velvet' }}" data-val="All">All</button>
+        <a href="{{ route('specs.index') }}" data-turbo="false" class="sp-chip {{ $activeFilter ? '' : 'active velvet' }}">All</a>
         @foreach ($filterVals as $v)
-          <button type="button" class="sp-chip {{ $activeFilter === $v ? 'active velvet' : '' }}" data-val="{{ $v }}">{{ $v }}</button>
+          <a href="{{ route('specs.index', $filterMode === 'cat' ? ['category' => $v] : ['tag' => $v]) }}"
+             data-turbo="false" class="sp-chip {{ $activeFilter === $v ? 'active velvet' : '' }}">{{ $v }}</a>
         @endforeach
       </div>
     @endif
@@ -69,15 +72,27 @@
             <span class="sp-seeall">See all {{ $drink->specs_count }} version{{ $drink->specs_count === 1 ? '' : 's' }} &rarr;</span>
           </a>
         @empty
-          <p style="color:var(--sp-text-3);grid-column:1/-1;">{{ !empty($q) ? 'No drinks match your search.' : 'No public specs yet.' }}</p>
+          <p style="color:var(--sp-text-3);grid-column:1/-1;">{{ !empty($q) ? 'No drinks match your search.' : ($activeFilter ? 'No drinks match that filter.' : 'No public specs yet.') }}</p>
         @endforelse
+        {{-- Shown by the in-place filter JS when a chosen filter returns nothing. --}}
         <p id="sp-filter-empty" style="display:none;color:var(--sp-text-3);grid-column:1/-1;">No drinks match that filter.</p>
       </section>
 
-      {{-- Sentinel is always present so the observer/button can drive filtered pages too.
-           Load more is a <button> (not an <a>) so it never triggers the page-nav loader. --}}
+      {{-- Sentinel: the observer auto-loads the next filtered page as it nears the viewport.
+           No button — it just keeps pouring. The indicator shows only while a fetch is in flight. --}}
       <div id="sp-infinite" data-next="{{ $drinks->nextPageUrl() }}" style="text-align:center; padding:12px 0 60px;">
-        <button type="button" class="sp-btn sp-btn-outline" id="sp-loadmore" style="{{ $drinks->hasMorePages() ? '' : 'display:none;' }}">Load more</button>
+        <div id="sp-pouring" class="sp-pouring" role="status" aria-live="polite" style="display:none;">
+          <svg class="sp-pour-martini" viewBox="0 0 140 160" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path class="liquid" d="M37 46 L103 46 L70 82 Z"/>
+            <ellipse class="rim" cx="70" cy="38" rx="42" ry="8"/>
+            <path class="glass" d="M28 38 L70 84 L112 38"/>
+            <path class="glass" d="M70 84 L70 128"/>
+            <ellipse class="glass" cx="70" cy="130" rx="22" ry="6"/>
+            <path class="pick" d="M58 52 L102 20"/>
+            <circle class="olive" cx="102" cy="20" r="8"/>
+          </svg>
+          <span>Pouring&hellip;</span>
+        </div>
       </div>
 
       @include('partials._library-feed')

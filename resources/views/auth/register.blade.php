@@ -3,7 +3,7 @@
     <div class="sp-tagline">Create your account — keep your specs forever</div>
 
     <div class="sp-panelbox">
-        <form method="POST" action="{{ route('register') }}">
+        <form method="POST" action="{{ route('register') }}" data-turbo="false">
             @csrf
 
             <label class="sp-fld" for="name">
@@ -36,10 +36,10 @@
         <div class="sp-divider-or">or</div>
 
         <div class="sp-oauth">
-            <a href="{{ route('oauth.redirect', ['provider' => 'google']) }}" class="sp-btn sp-btn-outline sp-btn-block">Sign up with Google</a>
+            <a href="{{ route('oauth.redirect', ['provider' => 'google']) }}" class="sp-btn sp-btn-outline sp-btn-block" data-turbo="false">Sign up with Google</a>
 
             {{-- Facebook signup — enable once the Facebook app is configured in services.php
-            <a href="{{ route('oauth.redirect', ['provider' => 'facebook']) }}" class="sp-btn sp-btn-outline sp-btn-block">Sign up with Facebook</a>
+            <a href="{{ route('oauth.redirect', ['provider' => 'facebook']) }}" class="sp-btn sp-btn-outline sp-btn-block" data-turbo="false">Sign up with Facebook</a>
             --}}
         </div>
     </div>

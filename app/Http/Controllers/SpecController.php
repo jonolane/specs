@@ -195,7 +195,7 @@ class SpecController extends Controller
         $ingredients = $this->cleanIngredients($validated['ingredients'] ?? []);
 
         if (empty($ingredients)) {
-            return back()->withErrors(['ingredients' => 'Add at least one ingredient.'])->withInput();
+            return back(303)->withErrors(['ingredients' => 'Add at least one ingredient.'])->withInput();
         }
 
         $drink = $this->resolveDrink($request, $validated['title'], $validated['category'] ?? null);
@@ -224,7 +224,7 @@ class SpecController extends Controller
         $drink->recountSpecs();
         $drink->recomputeTags();
 
-        return redirect()->route('specs.show', $spec);
+        return redirect()->route('specs.show', $spec, 303);
     }
 
     // Public unless private, in which case only the owner may view.
@@ -258,7 +258,7 @@ class SpecController extends Controller
         $ingredients = $this->cleanIngredients($validated['ingredients'] ?? []);
 
         if (empty($ingredients)) {
-            return back()->withErrors(['ingredients' => 'Add at least one ingredient.'])->withInput();
+            return back(303)->withErrors(['ingredients' => 'Add at least one ingredient.'])->withInput();
         }
 
         $oldDrinkId = $spec->drink_id;
@@ -291,7 +291,7 @@ class SpecController extends Controller
             }
         }
 
-        return redirect()->route('specs.show', $spec);
+        return redirect()->route('specs.show', $spec, 303);
     }
 
     public function destroy(Spec $spec)
@@ -303,7 +303,7 @@ class SpecController extends Controller
         $drink?->recountSpecs();
         $drink?->recomputeTags();
 
-        return redirect()->route('specs.index');
+        return redirect()->route('specs.index', [], 303);
     }
 
     // Toggle a spec on/off the current user's shelf and keep saves_count in sync.
@@ -324,7 +324,7 @@ class SpecController extends Controller
             return response()->json(['saved' => $saved, 'saves_count' => $spec->saves_count]);
         }
 
-        return back();
+        return back(303);
     }
 
     protected function validateSpec(Request $request): array

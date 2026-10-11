@@ -79,6 +79,7 @@
          (finals) sit at the true middle; md+ keeps the original fixed min-height. --}}
     <div class="flex-1 md:flex-none md:min-h-[calc(100vh-8rem)] px-1 py-2 sm:p-4 flex flex-col"
          x-data="bracketGame()"
+         @resize.window="isDesktop = window.innerWidth >= 1280"
          x-cloak>
 
         {{-- INTRO OVERLAY --}}
@@ -420,9 +421,8 @@
                     setTimeout(function() {
                         self.phase = 'playing';
                     }, 3000);
-                    window.addEventListener('resize', function() {
-                        self.isDesktop = window.innerWidth >= 1280;
-                    });
+                    // isDesktop is kept in sync via `@resize.window` on the root element
+                    // (Alpine removes that listener on teardown, so it survives Turbo visits).
                 },
 
                 matchKey(side, round, match) {

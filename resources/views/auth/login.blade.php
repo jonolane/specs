@@ -7,7 +7,7 @@
     <div class="sp-tagline">Welcome back to the bar</div>
 
     <div class="sp-panelbox">
-        <form method="POST" action="{{ route('login') }}">
+        <form method="POST" action="{{ route('login') }}" data-turbo="false">
             @csrf
 
             {{-- Always remember the user via Laravel's long-lived cookie --}}
@@ -37,16 +37,16 @@
         <div class="sp-divider-or">or</div>
 
         <div class="sp-oauth">
-            <a href="{{ route('oauth.redirect', ['provider' => 'google']) }}" class="sp-btn sp-btn-outline sp-btn-block">Continue with Google</a>
+            <a href="{{ route('oauth.redirect', ['provider' => 'google']) }}" class="sp-btn sp-btn-outline sp-btn-block" data-turbo="false">Continue with Google</a>
 
             {{-- Facebook login — enable once the Facebook app is configured in services.php
-            <a href="{{ route('oauth.redirect', ['provider' => 'facebook']) }}" class="sp-btn sp-btn-outline sp-btn-block">Continue with Facebook</a>
+            <a href="{{ route('oauth.redirect', ['provider' => 'facebook']) }}" class="sp-btn sp-btn-outline sp-btn-block" data-turbo="false">Continue with Facebook</a>
             --}}
         </div>
 
         <div class="sp-divider-or">or</div>
 
-        <form method="POST" action="{{ route('guest.login') }}" class="m-0">
+        <form method="POST" action="{{ route('guest.login') }}" class="m-0" data-turbo="false">
             @csrf
             <button type="submit" class="sp-btn sp-btn-outline sp-btn-block">Continue as guest</button>
         </form>

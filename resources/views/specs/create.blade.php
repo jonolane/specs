@@ -145,6 +145,12 @@
   <script>window.__specSeed = @json($seed);</script>
   <script>
   (function(){
+    if (window.__specCreateBound) return;   // register the turbo:load hook once
+    window.__specCreateBound = true;
+    document.addEventListener('turbo:load', function(){
+    if(!document.getElementById('ings')) return;   // only on the create/edit form
+    const ac = new AbortController();
+    document.addEventListener('turbo:before-cache', () => ac.abort(), { once: true });
     /* ---------- suggestion lists (mock what a spirits API would return) ---------- */
     const CATEGORIES = ['Agave','Aperitivo','Bourbon','Brandy','Classics','Coffee','Gin','Rum','Sours','Tiki','Zero-proof'];
     const GLASSES = ['Collins','Coupe','Flute','Highball','Martini','Nick & Nora','Rocks','Wine'];
@@ -246,7 +252,7 @@
     }
     document.addEventListener('mousedown', e => {
       document.querySelectorAll('.sp-fw').forEach(fw => { if(!fw.contains(e.target) && fw._close) fw._close(); });
-    });
+    }, { signal: ac.signal });
 
     var catFw = $('[data-combo="category"]');
     if(catFw) attachCombo(catFw, {getOptions:()=>CATEGORIES, allowCustom:true, showAllOnFocus:true});
@@ -422,7 +428,7 @@
     }
     function closeScrub(){ scrub.classList.remove('open'); curRow=null; }
     $('#scrubDone').addEventListener('click', closeScrub);
-    document.addEventListener('mousedown', e=>{ if(scrub.classList.contains('open') && !scrub.contains(e.target) && !e.target.closest('.sp-amt')) closeScrub(); });
+    document.addEventListener('mousedown', e=>{ if(scrub.classList.contains('open') && !scrub.contains(e.target) && !e.target.closest('.sp-amt')) closeScrub(); }, { signal: ac.signal });
 
     /* ---------- method / garnish — multi-select token pickers ---------- */
     function attachMultiPicker(key, quickList, fullList){
@@ -489,6 +495,7 @@
     attachMultiPicker('garnish', GARNISHES, GARNISHES);
 
     /* ---------- seed rows ---------- */
+    ings.innerHTML = '';   // idempotent: clear before seeding (e.g. a restored snapshot)
     const seed = Array.isArray(window.__specSeed) ? window.__specSeed : [];
     if(seed.length){
       seed.forEach(r => makeIngredient({
@@ -501,6 +508,7 @@
     } else {
       makeIngredient({amt:2, unit:'oz'});
     }
+    });
   })();
   </script>
 
@@ -510,6 +518,9 @@
   // Drink grouping — inline helper under Name. Exact names auto-group (no question);
   // fuzzy matches ask; no match starts a new drink. Keeps #drink_id in sync.
   (function(){
+    if (window.__drinkGroupBound) return;   // register the turbo:load hook once
+    window.__drinkGroupBound = true;
+    document.addEventListener('turbo:load', function(){
     var box = document.getElementById('dgroup'); if(!box) return;
     var name = document.getElementById('name');
     var hidden = document.getElementById('drink_id');
@@ -626,6 +637,7 @@
     });
 
     render(true);  // initial paint (shows linked state for edit/fork)
+    });
   })();
   </script>
   @endif

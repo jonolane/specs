@@ -3,7 +3,7 @@
     <div class="sp-tagline">Choose a new password</div>
 
     <div class="sp-panelbox">
-        <form method="POST" action="{{ route('password.store') }}">
+        <form method="POST" action="{{ route('password.store') }}" data-turbo="false">
             @csrf
 
             <input type="hidden" name="token" value="{{ $request->route('token') }}">

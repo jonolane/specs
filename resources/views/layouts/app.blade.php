@@ -4,6 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1" />
 
+  {{-- Turbo: keep the current page visible until the next one is fully fetched, then swap
+       once (the "YouTube" feel). Without this, Turbo paints a stale cached snapshot first
+       and re-paints on arrival — a double-render that flickers badly on slow connections.
+       Cache is still used for instant back/forward restoration. --}}
+  <meta name="turbo-cache-control" content="no-preview" />
+
   {{-- SEO / link previews. URLs derive from APP_URL + the request, so a domain
        switch only needs APP_URL updated (then re-scrape the link once). --}}
   @php
@@ -116,7 +122,7 @@
           </button>
 
           <div class="sp-account" x-data="{ open:false, isMobile: window.innerWidth < 1024 }"
-               x-init="window.addEventListener('resize', () => isMobile = window.innerWidth < 1024)"
+               @resize.window="isMobile = window.innerWidth < 1024"
                @mouseenter="if (!isMobile) open = true"
                @mouseleave="if (!isMobile) open = false"
                @click.away="open = false">
@@ -155,7 +161,7 @@
                 <a href="{{ route('register') }}">Create Account</a>
               @endif
               <a href="{{ route('legal') }}">Legal</a>
-              <form method="POST" action="{{ route('logout') }}">
+              <form method="POST" action="{{ route('logout') }}" data-turbo="false">
                 @csrf
                 <button type="submit">Log Out</button>
               </form>
@@ -173,8 +179,9 @@
     </div>
   </header>
 
-  {{-- Main --}}
-  {{ $slot }}
+  {{-- Main — wrapped so each Turbo navigation fades/rises in (header/footer stay put).
+       Footer & ad pinning are unaffected: those remain direct flex children of <body>. --}}
+  <div class="sp-page">{{ $slot }}</div>
 
   {{-- Ad slot (near footer) — content pages only --}}
   @if ($showAd)
@@ -185,7 +192,7 @@
   <footer class="sp-footer">
     <div class="checkstrip"></div>
     <div class="sp-wrap">
-      &copy; made with <span style="color:var(--sp-velvet)">&hearts;</span> by Jono Lane
+      &copy; {{ now()->year }} Specs &mdash; Made with <span style="color:var(--sp-velvet)">&hearts;</span> by Jono Lane
       @guest
         · <a href="{{ route('privacy.policy') }}">Legal</a>
       @endguest
@@ -193,65 +200,5 @@
   </footer>
 
   <x-toast />
-
-  <script>
-    // Theme toggle (vanilla — safe for back/forward cache). Shared by the nav icon
-    // (desktop/tablet) and the dropdown item (phones).
-    (function () {
-      var SUN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
-      var MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
-      function effective() {
-        var c = document.documentElement.getAttribute('data-theme');
-        return c ? c : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-      }
-      function updateUI() {
-        var dark = effective() === 'dark';
-        document.querySelectorAll('.js-theme-ico').forEach(function (e) { e.innerHTML = dark ? SUN : MOON; });
-        document.querySelectorAll('.js-theme-label').forEach(function (e) { e.textContent = dark ? 'Light mode' : 'Dark mode'; });
-      }
-      function toggle() {
-        var next = effective() === 'dark' ? 'light' : 'dark';
-        document.documentElement.setAttribute('data-theme', next);
-        try { localStorage.setItem('sp-theme', next); } catch (e) {}
-        updateUI();
-      }
-      document.querySelectorAll('.js-theme-toggle').forEach(function (b) { b.addEventListener('click', toggle); });
-      updateUI();
-    })();
-    // Dismiss app banner
-    document.getElementById('sp-appbar-x')?.addEventListener('click', function () {
-      document.getElementById('sp-appbar').style.display = 'none';
-    });
-  </script>
-
-  <script>
-    // Save/un-save without a page reload — updates the button + heart count in place
-    // so the feed doesn't jump back to the top. Falls back to a normal submit on error.
-    (function () {
-      document.addEventListener('submit', function (e) {
-        var form = e.target;
-        if (!form.matches || !form.matches('form.js-save-form')) return;
-        e.preventDefault();
-        var btn = form.querySelector('button[type="submit"]');
-        if (btn) btn.disabled = true;
-        fetch(form.action, {
-          method: 'POST',
-          headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
-          body: new FormData(form),
-          credentials: 'same-origin'
-        })
-          .then(function (r) { if (!r.ok) throw new Error('bad status'); return r.json(); })
-          .then(function (data) {
-            if (btn) { btn.disabled = false; btn.classList.toggle('is-saved', !!data.saved); }
-            var card = form.closest('.sp-card');
-            if (card) {
-              var heart = card.querySelector('.sp-stats span');
-              if (heart) heart.innerHTML = '&hearts; ' + data.saves_count;
-            }
-          })
-          .catch(function () { if (btn) btn.disabled = false; form.submit(); });
-      });
-    })();
-  </script>
 </body>
 </html>

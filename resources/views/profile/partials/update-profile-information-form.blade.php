@@ -2,11 +2,11 @@
     <h2 class="sp-ph2">{{ __('Profile information') }}</h2>
     <p class="sp-hint">{{ __("Update your account's name and email address.") }}</p>
 
-    <form id="send-verification" method="post" action="{{ route('verification.send') }}">
+    <form id="send-verification" method="post" action="{{ route('verification.send') }}" data-turbo="false">
         @csrf
     </form>
 
-    <form method="post" action="{{ route('profile.update') }}">
+    <form method="post" action="{{ route('profile.update') }}" data-turbo="false">
         @csrf
         @method('patch')
 

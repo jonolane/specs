@@ -1,102 +1,104 @@
-{{-- Scalable Library feed: chips fetch a SERVER-filtered, paginated page (so the
-     DB does the filtering at any size); infinite scroll appends the next page of
-     that same filtered set. Keeps the slide-in animation, no full reload. --}}
+{{-- Library feed. Filter chips swap the grid IN PLACE with the fade/slide animation
+     (a server-filtered page fetched via AJAX — NOT a Turbo page navigation), and infinite
+     scroll appends the next page of that same filtered set. Registered once; re-inits on
+     every turbo:load (covers app visits and back/forward) and tears down on turbo:before-cache. --}}
 <script>
 (function(){
-  var feed = document.querySelector('.sp-feed');
-  if(!feed) return;
-  var chipsBox = document.getElementById('sp-filter-chips');
-  var chips = chipsBox ? Array.prototype.slice.call(chipsBox.querySelectorAll('.sp-chip')) : [];
-  var sentinel = document.getElementById('sp-infinite');
-  var btn = document.getElementById('sp-loadmore');
-  var empty = document.getElementById('sp-filter-empty');
+  if (window.__spLibFeedBound) return;   // register the turbo:load hook once (body scripts re-run per visit)
+  window.__spLibFeedBound = true;
 
-  var base = @json(route('specs.index'));
-  var mode = chipsBox ? (chipsBox.getAttribute('data-mode') || 'tag') : 'tag';
-  var param = mode === 'cat' ? 'category' : 'tag';
-  var nextUrl = sentinel ? (sentinel.getAttribute('data-next') || '') : '';
-  var loading = false;
+  document.addEventListener('turbo:load', function(){
+    var feed = document.querySelector('.sp-feed');
+    var sentinel = document.getElementById('sp-infinite');
+    if(!feed || !sentinel) return;        // not the Library page
 
-  function buildUrl(val, page){
-    var u = new URL(base, window.location.origin);
-    if(val && val !== 'All') u.searchParams.set(param, val);
-    if(page && page > 1) u.searchParams.set('page', page);
-    return u.toString();
-  }
-  function fetchPage(url){
-    return fetch(url, { headers: { 'X-Requested-With':'XMLHttpRequest' }, credentials:'same-origin' })
-      .then(function(r){ return r.text(); })
-      .then(function(html){
-        var doc = new DOMParser().parseFromString(html, 'text/html');
-        var s = doc.getElementById('sp-infinite');
-        return {
-          cards: Array.prototype.slice.call(doc.querySelectorAll('.sp-feed .sp-card')),
-          next: s ? (s.getAttribute('data-next') || '') : '',
-        };
+    var ac = new AbortController();
+    document.addEventListener('turbo:before-cache', function(){ ac.abort(); }, { once: true });
+
+    var pour = document.getElementById('sp-pouring');
+    var chipsBox = document.getElementById('sp-filter-chips');
+    var chips = chipsBox ? Array.prototype.slice.call(chipsBox.querySelectorAll('.sp-chip')) : [];
+    var emptyMsg = document.getElementById('sp-filter-empty');
+    var nextUrl = sentinel.getAttribute('data-next') || '';
+    var loading = false;
+    var OUT_MS = 240;   // matches the .sp-filtered-out fade in app.css (and the home feed filter)
+
+    function showPour(on){ if(pour) pour.style.display = on ? '' : 'none'; }
+    function appendCards(cards){
+      cards.forEach(function(c, i){
+        var n = document.importNode(c, true);
+        feed.appendChild(n);
+        n.style.animationDelay = Math.min(i, 8) * 45 + 'ms';
+        n.classList.add('sp-enter');
       });
-  }
-  function appendCards(cards){
-    cards.forEach(function(c, i){
-      var n = document.importNode(c, true);
-      feed.appendChild(n);
-      n.style.animationDelay = Math.min(i, 8) * 45 + 'ms';
-      n.classList.add('sp-enter');
+    }
+    function fetchPage(url){
+      return fetch(url, { headers:{ 'X-Requested-With':'XMLHttpRequest' }, credentials:'same-origin', signal: ac.signal })
+        .then(function(r){ return r.text(); })
+        .then(function(html){
+          var doc = new DOMParser().parseFromString(html, 'text/html');
+          var s = doc.getElementById('sp-infinite');
+          return {
+            cards: Array.prototype.slice.call(doc.querySelectorAll('.sp-feed .sp-card')),
+            next: s ? (s.getAttribute('data-next') || '') : '',
+          };
+        });
+    }
+    // Chip click → fade the current cards out, fetch the filtered page 1, slide the new
+    // ones in (same feel as the home feed filter). No page navigation, no URL change.
+    function filterTo(url){
+      if(loading) return; loading = true;
+      var cur = Array.prototype.slice.call(feed.querySelectorAll('.sp-card'));
+      cur.forEach(function(c){ c.classList.add('sp-filtered-out'); });
+      var t0 = Date.now();
+      fetchPage(url).then(function(res){
+        var wait = Math.max(0, OUT_MS - (Date.now() - t0));
+        setTimeout(function(){
+          cur.forEach(function(c){ c.remove(); });
+          appendCards(res.cards);
+          nextUrl = res.next;
+          if(emptyMsg) emptyMsg.style.display = res.cards.length ? 'none' : '';
+          loading = false;
+          maybeFill();   // keep filling the filtered set if the screen isn't full
+        }, cur.length ? wait : 0);
+      }).catch(function(err){ if(err && err.name === 'AbortError') return; loading = false; });
+    }
+    function loadMore(){
+      if(loading || !nextUrl) return; loading = true; showPour(true);
+      fetchPage(nextUrl).then(function(res){
+        appendCards(res.cards);
+        nextUrl = res.next;
+        loading = false; showPour(false);
+        maybeFill();   // keep pouring if the screen still isn't full
+      }).catch(function(err){ if(err && err.name === 'AbortError') return; loading = false; showPour(false); });
+    }
+    // Auto-load while the sentinel sits near the viewport — fills the screen, then waits for scroll.
+    function maybeFill(){
+      if(loading || !nextUrl) return;
+      var r = sentinel.getBoundingClientRect();
+      if(r.top <= window.innerHeight + 500) loadMore();
+    }
+
+    // Filter chips — intercept the click, filter in place (don't let the browser/Turbo navigate).
+    chips.forEach(function(chip){
+      chip.addEventListener('click', function(e){
+        e.preventDefault();
+        chips.forEach(function(c){ c.classList.remove('active','velvet'); });
+        chip.classList.add('active','velvet');
+        filterTo(chip.getAttribute('href'));
+      }, { signal: ac.signal });
     });
-  }
-  function syncMore(){ if(btn) btn.style.display = nextUrl ? '' : 'none'; }
 
-  // Load the next page only while the sentinel sits near the viewport — fills the
-  // screen, then waits for scroll. Robust to short pages (no "stuck" state) and
-  // consistent whether you arrived fresh or just changed the filter.
-  function maybeFill(){
-    if(loading || !nextUrl || !sentinel) return;
-    var r = sentinel.getBoundingClientRect();
-    if(r.top <= window.innerHeight + 500) loadMore();
-  }
+    if('IntersectionObserver' in window){
+      var obs = new IntersectionObserver(function(entries){
+        entries.forEach(function(e){ if(e.isIntersecting) maybeFill(); });
+      }, { rootMargin: '500px' });
+      obs.observe(sentinel);
+      document.addEventListener('turbo:before-cache', function(){ obs.disconnect(); }, { once: true });
+    }
+    window.addEventListener('scroll', maybeFill, { passive: true, signal: ac.signal });   // backup for the observer
 
-  // chip click → load a fresh server-filtered page 1 (replaces the grid)
-  function filterTo(val){
-    if(loading) return; loading = true;
-    fetchPage(buildUrl(val, 1)).then(function(res){
-      feed.querySelectorAll('.sp-card').forEach(function(c){ c.remove(); });
-      appendCards(res.cards);
-      nextUrl = res.next; syncMore();
-      if(empty) empty.style.display = res.cards.length ? 'none' : '';
-      loading = false;
-      try { history.pushState({}, '', buildUrl(val, 1)); } catch(e){}
-      maybeFill();
-    }).catch(function(){ loading = false; });
-  }
-  // append the next page of the current filter
-  function loadMore(){
-    if(loading || !nextUrl) return; loading = true;
-    if(btn) btn.textContent = 'Loading…';
-    fetchPage(nextUrl).then(function(res){
-      appendCards(res.cards);
-      nextUrl = res.next; syncMore();
-      if(btn) btn.textContent = 'Load more';
-      loading = false;
-      maybeFill();   // keep filling while still in view, then stop
-    }).catch(function(){ loading = false; if(btn) btn.textContent = 'Load more'; });
-  }
-
-  chips.forEach(function(chip){
-    chip.addEventListener('click', function(){
-      chips.forEach(function(c){ c.classList.remove('active','velvet'); });
-      chip.classList.add('active','velvet');
-      filterTo(chip.getAttribute('data-val'));
-    });
+    maybeFill();   // fill the first screen
   });
-  if(sentinel && 'IntersectionObserver' in window){
-    new IntersectionObserver(function(entries){
-      entries.forEach(function(e){ if(e.isIntersecting) maybeFill(); });
-    }, { rootMargin: '500px' }).observe(sentinel);
-  }
-  window.addEventListener('scroll', maybeFill, { passive: true });  // backup for the observer
-  if(btn) btn.addEventListener('click', function(e){ e.preventDefault(); loadMore(); });
-  window.addEventListener('popstate', function(){ location.reload(); });  // keep filter honest on back/forward
-
-  syncMore();
-  maybeFill();   // fill the first screen on load
 })();
 </script>

@@ -2,7 +2,7 @@
     <h2 class="sp-ph2">{{ __('Update password') }}</h2>
     <p class="sp-hint">{{ __('Use a long, random password to keep your account secure.') }}</p>
 
-    <form method="post" action="{{ route('password.update') }}">
+    <form method="post" action="{{ route('password.update') }}" data-turbo="false">
         @csrf
         @method('put')
 

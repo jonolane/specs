@@ -9,7 +9,7 @@
     </button>
 
     <x-modal name="confirm-user-deletion" :show="$errors->userDeletion->isNotEmpty()" focusable>
-        <form method="post" action="{{ route('profile.destroy') }}" class="p-6" style="background:var(--sp-surface); color:var(--sp-text);">
+        <form method="post" action="{{ route('profile.destroy') }}" class="p-6" style="background:var(--sp-surface); color:var(--sp-text);" data-turbo="false">
             @csrf
             @method('delete')
 

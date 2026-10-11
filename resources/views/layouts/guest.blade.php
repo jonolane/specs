@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="csrf-token" content="{{ csrf_token() }}">
+  {{-- Keep the current page until the next is fetched, then swap once — no preview flicker. --}}
+  <meta name="turbo-cache-control" content="no-preview" />
   <title>{{ $title ?? 'Specs' }}</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,7 +26,7 @@
   <x-loader-martini />
 
   <div class="sp-authwrap">
-    <div class="sp-authcard">
+    <div class="sp-authcard sp-page">
       {{ $slot }}
     </div>
   </div>

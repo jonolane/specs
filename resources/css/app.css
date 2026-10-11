@@ -246,6 +246,13 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
 .sp-cat { font-size:10px; letter-spacing:.12em; text-transform:uppercase; font-weight:700; color:var(--sp-green); border:1px solid color-mix(in srgb,var(--sp-green) 45%, var(--sp-border)); border-radius:99px; padding:3px 9px; }
 .sp-cardtop { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; padding-top:16px; }
 .sp-cname { font-family:var(--sp-font-display); font-size:25px; font-weight:600; margin:0; line-height:1.1; color:var(--sp-text); }
+/* Whole-card click: the title link's overlay covers the entire spec card, so clicking
+   anywhere opens the spec. Scoped to a.sp-cname so the Library's drink cards (which use a
+   <div> title inside an already-linked card) are untouched. Interactive controls (Save /
+   Start-from-this / login) sit in the non-stats footer, lifted above the overlay. */
+.sp-card a.sp-cname { position:static; }
+.sp-card a.sp-cname::after { content:""; position:absolute; inset:0; z-index:1; }
+.sp-card .sp-cardfoot:not(.sp-foot-top) { position:relative; z-index:2; }
 .sp-byline { display:flex; align-items:center; gap:9px; color:var(--sp-text-2); font-size:12.5px; margin-top:-3px; }
 .sp-byline .who { color:var(--sp-green); font-weight:600; }
 .sp-byline .sep { color:var(--sp-border-hi); }
@@ -478,9 +485,25 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
 /* legacy full-screen loader (no longer used; kept harmless) */
 .sp-ldr { display:none; position:fixed; inset:0; z-index:50; align-items:center; justify-content:center; background:var(--sp-bg); }
 
-/* ---- navigation: thin top progress bar ---- */
-#sp-topbar { position:fixed; top:0; left:0; height:3px; width:0; z-index:1000; opacity:0; pointer-events:none; border-radius:0 2px 2px 0;
-  background:linear-gradient(90deg,var(--sp-velvet),var(--sp-velvet-hi)); box-shadow:0 0 10px color-mix(in srgb,var(--sp-velvet) 70%,transparent); }
+/* ---- navigation: Turbo's built-in progress bar (YouTube-style) ---- */
+.turbo-progress-bar { height:3px; background:linear-gradient(90deg,var(--sp-velvet),var(--sp-velvet-hi));
+  box-shadow:0 0 10px color-mix(in srgb,var(--sp-velvet) 70%,transparent); }
+
+/* ---- page entrance: content fades + rises in on each (Turbo) render ---- */
+.sp-page { animation:sp-page-in .34s cubic-bezier(.22,.61,.36,1) both; }
+@keyframes sp-page-in { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion:reduce){ .sp-page { animation:none; } }
+
+/* ---- infinite-scroll "Pouring…" indicator (replaces the Load more button) ---- */
+.sp-pouring { display:inline-flex; flex-direction:column; align-items:center; gap:7px;
+  color:var(--sp-text-3); font-size:13px; letter-spacing:.02em; }
+.sp-pour-martini { width:30px; height:34px; transform-origin:center center; animation:sp-ldr-sway 1.9s ease-in-out infinite; }
+.sp-pour-martini .liquid { fill:var(--sp-velvet); }
+.sp-pour-martini .rim { stroke:var(--sp-brass); stroke-width:3; fill:none; }
+.sp-pour-martini .glass { stroke:var(--sp-text-2); stroke-width:2.6; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+.sp-pour-martini .pick { stroke:var(--sp-brass); stroke-width:2.6; }
+.sp-pour-martini .olive { fill:var(--sp-green); }
+@media (prefers-reduced-motion:reduce){ .sp-pour-martini { animation:sp-ldr-pulse 1.6s ease-in-out infinite; } }
 
 /* ---- cold-open: martini splash (first load of a session only) ---- */
 .sp-splash { display:none; position:fixed; inset:0; z-index:9999; place-items:center; background:var(--sp-bg); }

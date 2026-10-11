@@ -87,7 +87,7 @@
           <div class="sp-cardfoot" style="gap:8px;">
             @auth
               @php $saved = in_array($spec->id, $savedIds ?? []); @endphp
-              <form method="POST" action="{{ route('specs.save', $spec) }}" style="flex:1;" class="js-save-form">
+              <form method="POST" action="{{ route('specs.save', $spec) }}" style="flex:1;" class="js-save-form" data-turbo="false">
                 @csrf
                 <button type="submit" class="sp-save {{ $saved ? 'is-saved' : '' }}" style="width:100%;">
                   <span class="lbl-off">＋ Save</span>
@@ -115,6 +115,9 @@
   <script>
   // Drink page — client-side sort / spirit filter / load-more, reusing the home feed animation.
   (function(){
+    if (window.__drinkShowBound) return;   // register the turbo:load hook once
+    window.__drinkShowBound = true;
+    document.addEventListener('turbo:load', function(){
     var grid=document.getElementById('versions');
     if(!grid) return;
     var all=Array.prototype.slice.call(grid.querySelectorAll('.sp-card'));
@@ -168,6 +171,7 @@
     };
 
     apply(false);
+    });
   })();
   </script>
 </x-app-layout>

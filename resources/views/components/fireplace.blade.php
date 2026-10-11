@@ -65,12 +65,24 @@
       for (let i=0; i<size; i++){ const v = px[i], c = palette[v], o = i*4; d[o]=c[0]; d[o+1]=c[1]; d[o+2]=c[2]; d[o+3]= v===0 ? 0 : 255; }
       ctx.putImageData(img,0,0); drawLogs();
     }
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches){ for (let i=0;i<60;i++){ seed(); spread(); } render(); return; }
-    let last=0;
-    function loop(t){ if (t-last > 66){ seed(); spread(); render(); last=t; } requestAnimationFrame(loop); }
-    requestAnimationFrame(loop);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches){ for (let i=0;i<60;i++){ seed(); spread(); } render(); return function(){}; }
+    let last=0, rafId=0, stopped=false;
+    function loop(t){ if(stopped) return; if (t-last > 66){ seed(); spread(); render(); last=t; } rafId=requestAnimationFrame(loop); }
+    rafId=requestAnimationFrame(loop);
+    return function(){ stopped=true; cancelAnimationFrame(rafId); };   // stop so the loop doesn't run on a detached canvas
   }
-  document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('.specs-fire').forEach(startFire));
+  // turbo:load fires on the initial load AND after each Turbo visit (DOMContentLoaded does
+  // not). Registered a single time (this body script re-runs per visit); each run's animation
+  // loops are cancelled on turbo:before-cache so they don't leak after navigating away.
+  if (window.__specsHearthBound) return;
+  window.__specsHearthBound = true;
+  document.addEventListener('turbo:load', function(){
+    var stops = [];
+    document.querySelectorAll('.specs-fire').forEach(function(c){ stops.push(startFire(c)); });
+    if(stops.length){
+      document.addEventListener('turbo:before-cache', function(){ stops.forEach(function(s){ s && s(); }); }, { once: true });
+    }
+  });
 })();
 </script>
 @endonce

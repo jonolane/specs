@@ -21,7 +21,7 @@
             <h1 class="sp-ptitle">{{ isset($userGame) ? 'Edit Brackets' : 'Create Brackets' }}</h1>
             <p class="sp-psub">Sixteen entries, seeded at random into a single-elimination tournament.</p>
 
-            <form method="POST"
+            <form method="POST" data-turbo="false"
                   action="{{ isset($userGame) ? route('games.brackets.update', $userGame) : route('games.brackets.store') }}">
                 @csrf
                 @if(isset($userGame)) @method('PUT') @endif
