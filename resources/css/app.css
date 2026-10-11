@@ -475,9 +475,26 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
 @media (max-width:640px){ .sp-toast-live { top:16px; right:12px; left:12px; } }
 
 /* Page loader — martini (duotone + brass rim) swaying around its centre (replaces the ship wheel). */
-/* z-index below the sticky header (60) so the top nav stays visible while the
-   navigation loader fills the content area beneath it. */
+/* legacy full-screen loader (no longer used; kept harmless) */
 .sp-ldr { display:none; position:fixed; inset:0; z-index:50; align-items:center; justify-content:center; background:var(--sp-bg); }
+
+/* ---- navigation: thin top progress bar ---- */
+#sp-topbar { position:fixed; top:0; left:0; height:3px; width:0; z-index:1000; opacity:0; pointer-events:none; border-radius:0 2px 2px 0;
+  background:linear-gradient(90deg,var(--sp-velvet),var(--sp-velvet-hi)); box-shadow:0 0 10px color-mix(in srgb,var(--sp-velvet) 70%,transparent); }
+
+/* ---- cold-open: martini splash (first load of a session only) ---- */
+.sp-splash { display:none; position:fixed; inset:0; z-index:9999; place-items:center; background:var(--sp-bg); }
+html.sp-cold .sp-splash { display:grid; }
+.sp-splash.sp-splash-hide { opacity:0; transition:opacity .48s ease; }
+.sp-splash-martini { transform-origin:center center; animation:sp-ldr-sway 1.9s ease-in-out infinite; }
+.sp-splash-martini .liquid { fill:var(--sp-velvet); }
+.sp-splash-martini .rim { stroke:var(--sp-brass); stroke-width:2.4; fill:none; }
+.sp-splash-martini .glass { stroke:var(--sp-text); stroke-width:2.2; fill:none; stroke-linecap:round; stroke-linejoin:round; opacity:.85; }
+.sp-splash-martini .pick { stroke:var(--sp-brass); stroke-width:2.2; }
+.sp-splash-martini .olive { fill:var(--sp-green); }
+.sp-splash-martini .pimento { fill:var(--sp-velvet); }
+.sp-splash-martini .shine { fill:rgba(255,255,255,.55); }
+@media (prefers-reduced-motion:reduce){ .sp-splash-martini { animation:sp-ldr-pulse 1.6s ease-in-out infinite; } }
 .sp-ldr .glass { stroke:var(--sp-text); stroke-width:3; fill:none; stroke-linecap:round; stroke-linejoin:round; }
 .sp-ldr .bowlfill { fill:color-mix(in srgb, var(--sp-text) 7%, transparent); }
 .sp-ldr .liquid { fill:color-mix(in srgb, var(--sp-velvet) 70%, transparent); }
