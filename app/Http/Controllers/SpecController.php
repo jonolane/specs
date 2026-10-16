@@ -27,7 +27,9 @@ class SpecController extends Controller
             $drinksQuery = Drink::query()
                 ->where('specs_count', '>', 0)
                 ->when($showCat && $category, fn ($qq) => $qq->where('category', $category))
-                ->when(! $showCat && $tag, fn ($qq) => $qq->whereRaw('lower(tags) like ?', ['%"'.strtolower($tag).'"%']))
+                // cast(tags as text) so it works on both SQLite (tags stored as TEXT) and
+                // PostgreSQL (tags is a real json column, where lower(json) errors out).
+                ->when(! $showCat && $tag, fn ($qq) => $qq->whereRaw('lower(cast(tags as text)) like ?', ['%"'.strtolower($tag).'"%']))
                 ->with(['topSpec.user']);
 
             if ($q !== '') {
