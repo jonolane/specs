@@ -698,3 +698,78 @@ html.sp-cold .sp-splash { display:grid; }
 .sp-tlab { position:absolute; top:28px; left:50%; transform:translateX(-50%); font-family:var(--sp-font-mono); font-size:10px; color:var(--sp-text-3); }
 .sp-needle { position:absolute; left:50%; top:6px; bottom:6px; width:2px; transform:translateX(-50%); background:var(--sp-velvet); border-radius:2px; z-index:2; box-shadow:0 0 0 3px color-mix(in srgb,var(--sp-velvet) 18%,transparent); }
 .sp-scrub .sp-scrub-done { display:flex; justify-content:flex-end; margin-top:12px; }
+
+/* =========================================================================
+   Social layer (Phase 1) — profiles, @handle links, follow button, prompt card
+========================================================================= */
+
+/* Clickable @handle. z-index keeps it above the whole-card stretched spec link. */
+.sp-userlink { position:relative; z-index:2; color:var(--sp-green); font-weight:600; }
+.sp-userlink:hover { text-decoration:underline; }
+
+/* Public profile header */
+/* Cover: a rotating banner. UserController cycles the .cov-* variant per profile visit; all
+   pull only from the brand palette/textures so each reads on-theme. */
+.sp-pcover { height:104px; border-bottom:1px solid var(--sp-border); position:relative; }
+
+/* velvet checkerboard — soft-light checks over a quiet green→surface wash, faded to the avatar */
+.sp-pcover.cov-check {
+  background-image:
+    repeating-conic-gradient(var(--sp-velvet) 0% 25%, transparent 0% 50%),
+    linear-gradient(120deg, var(--sp-green-bg), var(--sp-surface-2));
+  background-size: 22px 22px, cover; background-blend-mode: soft-light;
+  -webkit-mask-image: linear-gradient(180deg,#000 0,#000 42%,color-mix(in srgb,#000 55%,transparent) 100%);
+  mask-image: linear-gradient(180deg,#000 0,#000 42%,color-mix(in srgb,#000 55%,transparent) 100%); }
+
+/* minimal wash + brass hairline */
+.sp-pcover.cov-min { background: linear-gradient(180deg, var(--sp-surface-2), var(--sp-bg-elev));
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--sp-brass) 60%, transparent); }
+
+/* menu-paper — fine brass dot grid, faded toward the avatar */
+.sp-pcover.cov-dots { background-color: var(--sp-surface-2);
+  background-image: radial-gradient(color-mix(in srgb, var(--sp-brass) 34%, transparent) 1.1px, transparent 1.5px);
+  background-size: 15px 15px;
+  -webkit-mask-image: linear-gradient(180deg,#000 0,#000 50%,color-mix(in srgb,#000 60%,transparent) 100%);
+  mask-image: linear-gradient(180deg,#000 0,#000 50%,color-mix(in srgb,#000 60%,transparent) 100%); }
+.sp-phead { margin-top:-38px; }
+.sp-phead-row { display:flex; align-items:flex-end; gap:16px; }
+.sp-pavatar { border:4px solid var(--sp-bg); box-shadow:var(--sp-shadow-sm); }
+.sp-pacts { margin-left:auto; padding-bottom:6px; display:flex; gap:8px; }
+.sp-pname { font-size:1.7rem; margin:14px 0 0; line-height:1.1; }
+.sp-phandle { font-family:var(--sp-font-mono); color:var(--sp-green); font-size:.9rem; margin-top:3px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.sp-pbio { color:var(--sp-text-2); font-size:.95rem; margin:11px 0 0; max-width:60ch; }
+.sp-pstats { display:flex; gap:22px; flex-wrap:wrap; margin-top:14px; color:var(--sp-text-3); font-size:.9rem; }
+.sp-pstats b { color:var(--sp-text); font-weight:700; }
+
+/* Follow button states (mirrors .sp-save label swapping) */
+.sp-follow .f-on { display:none; }
+.sp-follow.is-following .f-off { display:none; }
+.sp-follow.is-following .f-on { display:inline; }
+.sp-follow.is-following .f-on .on-hover { display:none; }
+.sp-follow.is-following:hover .f-on .on-rest { display:none; }
+.sp-follow.is-following:hover .f-on .on-hover { display:inline; }
+.sp-follow.is-following:hover { color:var(--sp-velvet); border-color:var(--sp-velvet); background:transparent; }
+
+/* Owner-only "finish your profile" card */
+.sp-finish { margin-top:18px; background:var(--sp-surface); border-radius:var(--sp-radius); padding:14px 16px;
+  border:1px solid color-mix(in srgb,var(--sp-brass) 42%,var(--sp-border)); box-shadow:var(--sp-shadow-sm); }
+.sp-finish-head { display:flex; align-items:center; gap:9px; }
+.sp-finish-head h3 { font-size:15px; font-family:var(--sp-font-body); font-weight:700; margin:0; }
+.sp-finish-x { background:none; border:0; color:var(--sp-text-3); cursor:pointer; font-size:14px; line-height:1; padding:2px 4px; }
+.sp-finish-x:hover { color:var(--sp-text); }
+.sp-finish-sub { color:var(--sp-text-2); font-size:13px; margin:6px 0 10px; }
+.sp-finish-task { display:flex; gap:12px; align-items:flex-start; padding:12px 0; border-top:1px solid var(--sp-border); }
+.sp-finish-ic { width:28px; height:28px; border-radius:7px; background:var(--sp-bg-elev); display:flex; align-items:center; justify-content:center; color:var(--sp-brass); flex:none; font-size:14px; font-family:var(--sp-font-mono); }
+.sp-finish-body { flex:1; min-width:0; }
+.sp-finish-label { font-size:13px; }
+.sp-finish-cur { color:var(--sp-text-3); font-weight:400; font-size:12px; }
+/* input/textarea grow to fill; Save stays fixed on the same line (never wraps). */
+.sp-finish-row { display:flex; gap:8px; align-items:center; margin-top:8px; }
+.sp-finish-input { flex:1 1 auto; min-width:0; display:inline-flex; align-items:center; gap:2px; background:var(--sp-bg-elev); border:1px solid var(--sp-border); border-radius:var(--sp-radius-sm); padding:6px 10px; }
+.sp-finish-input .at { color:var(--sp-text-3); font-family:var(--sp-font-mono); flex:none; }
+.sp-finish-input input { flex:1 1 auto; min-width:0; width:100%; border:0; background:transparent; color:var(--sp-text); font-family:var(--sp-font-mono); font-size:13px; outline:none; }
+.sp-finish-row textarea { flex:1 1 auto; min-width:0; background:var(--sp-bg-elev); border:1px solid var(--sp-border); border-radius:var(--sp-radius-sm); padding:8px 10px; color:var(--sp-text); font-family:var(--sp-font-body); font-size:13px; resize:none; }
+.sp-finish-row .sp-btn-sm { flex:none; }
+/* validation message sits on its own line beneath the field — never fights for width. */
+.sp-finish-status { display:block; margin-top:6px; font-family:var(--sp-font-mono); font-size:12px; color:var(--sp-text-3); min-height:1em; }
+.sp-btn-sm { padding:6px 12px; font-size:12px; }

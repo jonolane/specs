@@ -36,7 +36,7 @@
   <div class="sp-wrap sp-page sp-specform" style="max-width:720px; padding-top:2rem; padding-bottom:6rem;">
     <h1 class="sp-h1 sp-display" style="font-size:2rem; margin:0 0 .35rem;">{{ $editing ? 'Edit Spec' : 'New Spec' }}</h1>
     @if ($from)
-      <p class="sp-muted" style="margin:0 0 1rem; font-size:14px;">Starting from <span style="color:var(--sp-velvet);font-weight:600;">{{ '@'.($from->user->username ?? 'someone') }}</span>’s version — tweak anything and save it as your own.</p>
+      <p class="sp-muted" style="margin:0 0 1rem; font-size:14px;">Starting from <x-user-link :user="$from->user" />’s version — tweak anything and save it as your own.</p>
     @endif
 
     @if ($errors->any())

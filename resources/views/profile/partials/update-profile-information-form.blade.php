@@ -21,6 +21,7 @@
             <input id="username" class="sp-input" type="text" name="username" value="{{ old('username', $user->username) }}" required autocomplete="off" />
         </label>
         <p class="sp-hint" style="margin:-8px 0 12px;">Your public handle, shown as <b>{{ '@'.($user->username ?? 'handle') }}</b> on your specs. Lowercase letters, numbers, and underscores.</p>
+        <p id="sp-handle-status" class="sp-hint" style="margin:-8px 0 12px; display:none; font-family:var(--sp-font-mono); font-size:12px;"></p>
         <x-input-error :messages="$errors->get('username')" class="mb-3 -mt-2" />
 
         <label class="sp-fld" for="email">
@@ -28,6 +29,13 @@
             <input id="email" class="sp-input" type="email" name="email" value="{{ old('email', $user->email) }}" required autocomplete="username" />
         </label>
         <x-input-error :messages="$errors->get('email')" class="mb-3 -mt-2" />
+
+        <label class="sp-fld" for="bio">
+            <span>{{ __('Bio') }} <span style="color:var(--sp-text-3); font-weight:400;">· {{ __('optional') }}</span></span>
+            <textarea id="bio" class="sp-input" name="bio" rows="2" maxlength="160" autocomplete="off" placeholder="Share a little about yourself…">{{ old('bio', $user->bio) }}</textarea>
+        </label>
+        <p class="sp-hint" style="margin:-8px 0 12px;">Up to 160 characters.</p>
+        <x-input-error :messages="$errors->get('bio')" class="mb-3 -mt-2" />
 
         @if ($user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! $user->hasVerifiedEmail())
             <p class="sp-hint" style="margin-bottom:12px;">
@@ -46,4 +54,36 @@
 
         <button type="submit" class="sp-btn velvet">{{ __('Save') }}</button>
     </form>
+
+    {{-- Live handle availability check (Turbo-safe: registered once, re-inits per visit). --}}
+    <script>
+    (function(){
+      if (window.__spHandleCheckBound) return;
+      window.__spHandleCheckBound = true;
+      document.addEventListener('turbo:load', function(){
+        var input = document.getElementById('username');
+        var status = document.getElementById('sp-handle-status');
+        if(!input || !status) return;
+        var url = @json(route('profile.username-check'));
+        var original = input.value.trim().toLowerCase();
+        var ac = new AbortController();
+        document.addEventListener('turbo:before-cache', function(){ ac.abort(); }, { once: true });
+        var t = null;
+        function show(msg, ok){ status.style.display=''; status.textContent=msg; status.style.color = ok ? 'var(--sp-green)' : 'var(--sp-velvet)'; }
+        function clear(){ status.style.display='none'; status.textContent=''; }
+        input.addEventListener('input', function(){
+          clearTimeout(t);
+          var v = input.value.trim().toLowerCase();
+          if(v === original || v === ''){ clear(); return; }
+          if(!/^[a-z0-9_]{3,20}$/.test(v)){ show('3–20 chars: lowercase letters, numbers, underscores.', false); return; }
+          t = setTimeout(function(){
+            fetch(url + '?username=' + encodeURIComponent(v), { headers:{'Accept':'application/json','X-Requested-With':'XMLHttpRequest'}, credentials:'same-origin', signal: ac.signal })
+              .then(function(r){ return r.json(); })
+              .then(function(d){ if(input.value.trim().toLowerCase() !== v) return; d.available ? show('✓ @'+v+' is available', true) : show('✗ @'+v+' is taken', false); })
+              .catch(function(e){ if(e && e.name === 'AbortError') return; });
+          }, 250);
+        });
+      });
+    })();
+    </script>
 </section>

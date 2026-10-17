@@ -45,6 +45,51 @@ document.addEventListener('submit', function (e) {
     .catch(function () { if (btn) btn.disabled = false; form.submit(); });
 });
 
+/* Follow / unfollow without navigating — toggles the button + updates follower counts in
+   place. Falls back to a normal submit on error. (Same pattern as the save button.) */
+document.addEventListener('submit', function (e) {
+  var form = e.target;
+  if (!form.matches || !form.matches('form.js-follow-form')) return;
+  e.preventDefault();
+  var btn = form.querySelector('button[type="submit"]');
+  if (btn) btn.disabled = true;
+  fetch(form.action, {
+    method: 'POST',
+    headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+    body: new FormData(form),
+    credentials: 'same-origin',
+  })
+    .then(function (r) { if (!r.ok) throw new Error('bad status'); return r.json(); })
+    .then(function (data) {
+      if (btn) {
+        btn.disabled = false;
+        var f = !!data.following;
+        btn.classList.toggle('is-following', f);
+        btn.classList.toggle('sp-btn-outline', f);
+        btn.classList.toggle('velvet', !f);
+      }
+      document.querySelectorAll('.js-followers-count').forEach(function (el) {
+        el.textContent = data.followers_count;
+      });
+    })
+    .catch(function () { if (btn) btn.disabled = false; form.submit(); });
+});
+
+/* Dismiss the owner-only "finish your profile" card — hides it + persists the choice. */
+document.addEventListener('submit', function (e) {
+  var form = e.target;
+  if (!form.matches || !form.matches('form.js-dismiss-form')) return;
+  e.preventDefault();
+  var card = document.getElementById('sp-finish');
+  if (card) card.style.display = 'none';
+  fetch(form.action, {
+    method: 'POST',
+    headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+    body: new FormData(form),
+    credentials: 'same-origin',
+  }).catch(function () {});
+});
+
 /* Theme toggle — shared by the nav icon (desktop/tablet) and the dropdown item
    (phones). Delegated click so it survives Turbo swaps; icons re-synced per visit. */
 (function () {

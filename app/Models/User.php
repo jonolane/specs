@@ -24,6 +24,7 @@ class User extends Authenticatable
         'email',
         'password',
         'is_guest',
+        'bio',
     ];
 
     /**
@@ -95,5 +96,31 @@ class User extends Authenticatable
     // Specs this user has saved to their shelf.
     public function savedSpecs() {
         return $this->belongsToMany(Spec::class, 'spec_saves')->withTimestamps();
+    }
+
+    // --- Social graph (Phase 1) -------------------------------------------------
+    // Follows are asymmetric. A mutual pair (I follow you AND you follow me) is "Friends".
+
+    // Users this user follows.
+    public function following() {
+        return $this->belongsToMany(User::class, 'follows', 'follower_id', 'following_id')->withTimestamps();
+    }
+
+    // Users who follow this user.
+    public function followers() {
+        return $this->belongsToMany(User::class, 'follows', 'following_id', 'follower_id')->withTimestamps();
+    }
+
+    public function isFollowing(User $user): bool {
+        return $this->following()->whereKey($user->id)->exists();
+    }
+
+    public function isFollowedBy(User $user): bool {
+        return $this->followers()->whereKey($user->id)->exists();
+    }
+
+    // Mutual follow.
+    public function isFriendsWith(User $user): bool {
+        return $this->isFollowing($user) && $this->isFollowedBy($user);
     }
 }

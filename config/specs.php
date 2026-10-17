@@ -47,4 +47,12 @@ return [
     */
     'beta' => (bool) env('SPECS_BETA', true),
 
+    /*
+    | social — the social layer (Phase 1): public profiles, clickable @handles, and
+    | following. The follow graph + data always run; this flag only gates the UI entry
+    | points (handle links become plain text, the Follow button and completion card hide).
+    | Set SPECS_SOCIAL=false as a kill-switch without a deploy.
+    */
+    'social' => (bool) env('SPECS_SOCIAL', true),
+
 ];

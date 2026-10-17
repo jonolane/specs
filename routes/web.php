@@ -13,6 +13,7 @@ use App\Http\Controllers\SpecController;
 use App\Http\Controllers\DrinkController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ShelfController;
+use App\Http\Controllers\UserController;
 
 // Universal landing feed — public specs, readable by everyone (welcome gate retired).
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -120,8 +121,24 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
+    // Social (Phase 1) — live handle check + inline handle/bio saves + dismiss, all from the
+    // "finish your profile" card (AJAX, no full page load).
+    Route::get('/settings/username-check', [ProfileController::class, 'checkUsername'])->name('profile.username-check');
+    Route::post('/profile/handle', [ProfileController::class, 'updateHandle'])->name('profile.handle');
+    Route::post('/profile/bio', [ProfileController::class, 'updateBio'])->name('profile.bio');
+    Route::post('/profile/dismiss-prompt', [ProfileController::class, 'dismissPrompt'])->name('profile.dismiss-prompt');
+
     Route::view('/legal', 'legal.legal')->name('legal');
 });
+
+// Social (Phase 1) — follow/unfollow (auth); public profile at /@handle (readable by anyone).
+Route::post('/users/{user}/follow', [UserController::class, 'toggleFollow'])
+    ->middleware(['auth', 'verified'])->name('users.follow');
+
+// Public profile. The literal "@" prefix can't collide with any reserved top-level segment.
+// Declared last so it never shadows a real route; username is resolved manually in the controller.
+Route::get('@{username}', [UserController::class, 'show'])
+    ->where('username', '[A-Za-z0-9_]+')->name('users.show');
 
 Route::get('/auth/{provider}/redirect', [OAuthController::class, 'redirect'])
     ->whereIn('provider', ['google','facebook'])->name('oauth.redirect');

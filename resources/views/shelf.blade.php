@@ -17,7 +17,7 @@
     @forelse ($saved as $spec)
       <div class="sp-row" style="margin-bottom:.5rem;">
         <a href="{{ route('specs.show', $spec) }}" style="color:var(--sp-text);">{{ $spec->title }}</a>
-        <span class="sp-muted" style="font-size:.8rem;">{{ '@'.($spec->user->username ?? 'unknown') }}</span>
+        <span class="sp-muted" style="font-size:.8rem;"><x-user-link :user="$spec->user" /></span>
       </div>
     @empty
       <p class="sp-muted">No saved specs yet. <a href="{{ route('specs.index') }}" class="sp-link">Browse the library →</a></p>
