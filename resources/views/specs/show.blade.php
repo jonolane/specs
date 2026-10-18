@@ -59,6 +59,12 @@
           @endif
         </form>
         <a href="{{ route('specs.create', ['from' => $spec->id]) }}" class="sp-btn sp-btn-outline">⎇ Start from this</a>
+        @if (config('specs.social'))
+          <button type="button" class="sp-btn sp-btn-outline js-send-spec" data-spec-id="{{ $spec->id }}" data-spec-title="{{ $spec->title }}">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.3 L10.2 6 L6.4 10.4 Z"/><path d="M6.4 10.4 L5 17"/><path d="M2.6 17.4 L7.4 16.6"/><path d="M21 4.3 L13.8 6 L17.6 10.4 Z"/><path d="M17.6 10.4 L19 17"/><path d="M16.6 16.6 L21.4 17.4"/><path d="M11.4 3.2 L12.2 5"/><path d="M13.6 3.4 L12.8 5"/></svg>
+            Send
+          </button>
+        @endif
         @if (auth()->id() === $spec->user_id)
           <a href="{{ route('specs.edit', $spec) }}" class="sp-btn sp-btn-outline">Edit</a>
           <button type="button" class="sp-btn sp-btn-danger"

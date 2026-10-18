@@ -123,4 +123,15 @@ class User extends Authenticatable
     public function isFriendsWith(User $user): bool {
         return $this->isFollowing($user) && $this->isFollowedBy($user);
     }
+
+    // --- Sent specs (Phase 2) ---------------------------------------------------
+    // Specs sent TO this user (their "Sent to you" inbox).
+    public function receivedSends() {
+        return $this->hasMany(SpecSend::class, 'recipient_id');
+    }
+
+    // Specs this user has sent to others.
+    public function sentSends() {
+        return $this->hasMany(SpecSend::class, 'sender_id');
+    }
 }

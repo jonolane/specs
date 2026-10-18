@@ -14,6 +14,7 @@ use App\Http\Controllers\DrinkController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ShelfController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\NotificationController;
 
 // Universal landing feed — public specs, readable by everyone (welcome gate retired).
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -51,6 +52,10 @@ Route::delete('/specs/{spec}', [SpecController::class, 'destroy'])
 
 Route::post('/specs/{spec}/save', [SpecController::class, 'toggleSave'])
     ->middleware(['auth', 'verified'])->name('specs.save');
+
+// Social (Phase 2) — send a spec to people you follow.
+Route::post('/specs/{spec}/send', [SpecController::class, 'send'])
+    ->middleware(['auth', 'verified'])->name('specs.send');
 
 // Drinks — canonical grouping. /drinks/match (JSON) before /drinks/{drink} slug.
 Route::get('/drinks/match', [DrinkController::class, 'match'])->name('drinks.match');
@@ -128,6 +133,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/profile/bio', [ProfileController::class, 'updateBio'])->name('profile.bio');
     Route::post('/profile/dismiss-prompt', [ProfileController::class, 'dismissPrompt'])->name('profile.dismiss-prompt');
 
+    // Social (Phase 2) — notifications bell + the send-modal recipient picker.
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/seen', [NotificationController::class, 'seen'])->name('notifications.seen');
+    Route::get('/settings/recipients', [UserController::class, 'recipients'])->name('users.recipients');
+
     Route::view('/legal', 'legal.legal')->name('legal');
 });
 
@@ -135,8 +145,12 @@ Route::middleware('auth')->group(function () {
 Route::post('/users/{user}/follow', [UserController::class, 'toggleFollow'])
     ->middleware(['auth', 'verified'])->name('users.follow');
 
-// Public profile. The literal "@" prefix can't collide with any reserved top-level segment.
-// Declared last so it never shadows a real route; username is resolved manually in the controller.
+// Public profile + its connection lists. The literal "@" prefix can't collide with any reserved
+// top-level segment; username is resolved manually in the controller.
+Route::get('@{username}/followers', [UserController::class, 'followers'])
+    ->where('username', '[A-Za-z0-9_]+')->name('users.followers');
+Route::get('@{username}/following', [UserController::class, 'following'])
+    ->where('username', '[A-Za-z0-9_]+')->name('users.following');
 Route::get('@{username}', [UserController::class, 'show'])
     ->where('username', '[A-Za-z0-9_]+')->name('users.show');
 

@@ -75,6 +75,15 @@ document.addEventListener('submit', function (e) {
     .catch(function () { if (btn) btn.disabled = false; form.submit(); });
 });
 
+/* "Send a spec" buttons → open the global send modal (Alpine) with this spec's id/title. */
+document.addEventListener('click', function (e) {
+  var btn = e.target.closest ? e.target.closest('.js-send-spec') : null;
+  if (!btn) return;
+  window.dispatchEvent(new CustomEvent('send-spec', {
+    detail: { id: btn.getAttribute('data-spec-id'), title: btn.getAttribute('data-spec-title') },
+  }));
+});
+
 /* Dismiss the owner-only "finish your profile" card — hides it + persists the choice. */
 document.addEventListener('submit', function (e) {
   var form = e.target;

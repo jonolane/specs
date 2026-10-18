@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Drink;
 use App\Models\Spec;
+use App\Models\SpecSend;
+use App\Models\User;
+use App\Notifications\SpecSentNotification;
 use App\Support\DrinkMatcher;
 use App\Support\SpecTagger;
 use Illuminate\Http\Request;
@@ -327,6 +330,48 @@ class SpecController extends Controller
         }
 
         return back(303);
+    }
+
+    // Send a spec to people you follow — records a SpecSend (the "Sent to you" inbox) and notifies
+    // each recipient. You can forward any public spec, or your own private one.
+    public function send(Request $request, Spec $spec)
+    {
+        abort_unless($spec->is_public || $spec->user_id === auth()->id(), 403);
+
+        $data = $request->validate([
+            'recipients'   => ['required', 'array', 'min:1'],
+            'recipients.*' => ['integer'],
+            'note'         => ['nullable', 'string', 'max:255'],
+        ]);
+
+        // Only allow sending to people you actually follow.
+        $allowed = auth()->user()->following()
+            ->whereIn('users.id', $data['recipients'])->pluck('users.id')->all();
+        $note = $data['note'] ?? null;
+
+        DB::transaction(function () use ($allowed, $spec, $note) {
+            foreach ($allowed as $rid) {
+                SpecSend::create([
+                    'sender_id'    => auth()->id(),
+                    'recipient_id' => $rid,
+                    'spec_id'      => $spec->id,
+                    'note'         => $note,
+                ]);
+            }
+            foreach (User::whereIn('id', $allowed)->get() as $recipient) {
+                $recipient->notify(new SpecSentNotification(auth()->user(), $spec, $note));
+            }
+        });
+
+        $sent = count($allowed);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['sent' => $sent]);
+        }
+
+        return back(303)->with('toast', $sent
+            ? 'Sent to '.$sent.' '.Str::plural('person', $sent).'.'
+            : 'No one to send to.');
     }
 
     protected function validateSpec(Request $request): array

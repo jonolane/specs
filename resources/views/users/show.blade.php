@@ -44,8 +44,8 @@
 
         <div class="sp-pstats">
           <span><b>{{ $stats['specs'] }}</b> {{ Str::plural('spec', $stats['specs']) }}</span>
-          <span><b class="js-followers-count">{{ $stats['followers'] }}</b> {{ Str::plural('follower', $stats['followers']) }}</span>
-          <span><b>{{ $stats['following'] }}</b> following</span>
+          <a href="{{ route('users.followers', $user->username) }}" class="sp-statlink"><b class="js-followers-count">{{ $stats['followers'] }}</b> {{ Str::plural('follower', $stats['followers']) }}</a>
+          <a href="{{ route('users.following', $user->username) }}" class="sp-statlink"><b>{{ $stats['following'] }}</b> following</a>
           <span><b>{{ $stats['saves'] }}</b> {{ Str::plural('save', $stats['saves']) }}</span>
         </div>
       </div>

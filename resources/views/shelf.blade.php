@@ -3,6 +3,34 @@
   <div class="sp-wrap sp-page" style="max-width:800px; padding-top:2rem; padding-bottom:3rem;">
     <h1 class="sp-h1" style="font-size:1.9rem; margin-bottom:1.5rem;">My Shelf</h1>
 
+    @if (config('specs.social'))
+      <h2 class="sp-h1" style="font-size:1.15rem; margin-bottom:.75rem;">Sent to you</h2>
+      @forelse ($received as $send)
+        <div class="sp-inboxitem">
+          <x-avatar :user="$send->sender" :size="40" />
+          <div class="sp-inboxitem-body">
+            <div class="sp-inboxitem-head">
+              <x-user-link :user="$send->sender" /> sent you
+              <a href="{{ route('specs.show', $send->spec) }}" class="sp-inboxitem-spec">{{ $send->spec->title }}</a>
+              <span class="sp-muted" style="font-size:.78rem;">· {{ $send->created_at->diffForHumans() }}</span>
+            </div>
+            @if ($send->note)<div class="sp-inboxitem-note">&ldquo;{{ $send->note }}&rdquo;</div>@endif
+          </div>
+          @php $isSaved = in_array($send->spec_id, $savedIds); @endphp
+          <form method="POST" action="{{ route('specs.save', $send->spec) }}" class="js-save-form" data-turbo="false" style="flex:none;">
+            @csrf
+            <button type="submit" class="sp-save {{ $isSaved ? 'is-saved' : '' }}" style="width:auto;">
+              <span class="lbl-off">＋ Save</span>
+              <span class="lbl-on"><span class="on-rest">✓ Saved</span><span class="on-hover">✕ Remove</span></span>
+            </button>
+          </form>
+        </div>
+      @empty
+        <p class="sp-muted" style="margin-bottom:2rem;">Nothing yet — when a friend sends you a spec, it lands here.</p>
+      @endforelse
+      <div style="margin-bottom:2rem;"></div>
+    @endif
+
     <h2 class="sp-h1" style="font-size:1.15rem; margin-bottom:.5rem;">My Specs</h2>
     @forelse ($mine as $spec)
       <div class="sp-row" style="margin-bottom:.5rem;">

@@ -31,15 +31,20 @@
   <div class="sp-cardfoot sp-foot-top">
     <div class="sp-stats"><span>&hearts; {{ $spec->saves_count }}</span></div>
   </div>
-  <div class="sp-cardfoot">
+  <div class="sp-cardfoot" style="gap:8px;">
     @auth
-      <form method="POST" action="{{ route('specs.save', $spec) }}" style="width:100%;" class="js-save-form" data-turbo="false">
+      <form method="POST" action="{{ route('specs.save', $spec) }}" style="flex:1;" class="js-save-form" data-turbo="false">
         @csrf
         <button type="submit" class="sp-save {{ $__saved ? 'is-saved' : '' }}">
           <span class="lbl-off">＋ Add to shelf</span>
           <span class="lbl-on"><span class="on-rest">✓ On your shelf</span><span class="on-hover">✕ Remove from shelf</span></span>
         </button>
       </form>
+      @if (config('specs.social'))
+        <button type="button" class="sp-save sp-send-icon js-send-spec" data-spec-id="{{ $spec->id }}" data-spec-title="{{ $spec->title }}" title="Send to a friend" aria-label="Send">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.3 L10.2 6 L6.4 10.4 Z"/><path d="M6.4 10.4 L5 17"/><path d="M2.6 17.4 L7.4 16.6"/><path d="M21 4.3 L13.8 6 L17.6 10.4 Z"/><path d="M17.6 10.4 L19 17"/><path d="M16.6 16.6 L21.4 17.4"/><path d="M11.4 3.2 L12.2 5"/><path d="M13.6 3.4 L12.8 5"/></svg>
+        </button>
+      @endif
     @else
       <a href="{{ route('login') }}" class="sp-save">＋ Add to shelf</a>
     @endauth

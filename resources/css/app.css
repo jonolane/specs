@@ -140,15 +140,18 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
 .sp-navlinks a.active { color:var(--sp-text); background:var(--sp-surface); }
 .sp-navlinks a .tag { font-size:9px; letter-spacing:.1em; text-transform:uppercase; color:var(--sp-text-3); border:1px solid var(--sp-border); border-radius:99px; padding:1px 5px; margin-left:6px; }
 .sp-navright { margin-left:auto; display:flex; align-items:center; gap:12px; }
-@media (max-width:900px){ .sp-navlinks { display:none; } }
+@media (max-width:1100px){ .sp-navlinks { display:none; } }
 
 .sp-btn { display:inline-flex; align-items:center; gap:7px; font-size:14px; font-weight:700; border-radius:var(--sp-radius-sm); padding:9px 16px; border:1px solid transparent; transition:.15s; white-space:nowrap; cursor:pointer; }
 .sp-icon-btn { width:38px; height:38px; display:grid; place-items:center; border-radius:var(--sp-radius-sm); background:transparent; border:1px solid var(--sp-border); color:var(--sp-text-2); cursor:pointer; }
 .sp-icon-btn:hover { color:var(--sp-text); border-color:var(--sp-border-hi); }
 
 .sp-account { position:relative; }
-.sp-acct-btn { display:flex; align-items:center; gap:6px; background:transparent; border:1px solid var(--sp-border); border-radius:99px; padding:3px 8px 3px 3px; cursor:pointer; }
+.sp-acct-btn { position:relative; display:flex; align-items:center; gap:6px; background:transparent; border:1px solid var(--sp-border); border-radius:99px; padding:3px 8px 3px 3px; cursor:pointer; }
 .sp-acct-btn:hover { border-color:var(--sp-border-hi); }
+/* Unread dot on the avatar — shown only where the standalone bell is hidden (phones).
+   Just a presence indicator; the actual count lives in the dropdown's Notifications row. */
+.sp-acct-dot { display:none; position:absolute; top:1px; left:27px; width:11px; height:11px; border-radius:50%; background:var(--sp-velvet); border:2px solid var(--sp-bg); }
 .sp-avatar { width:32px; height:32px; border-radius:99px; display:grid; place-items:center; background:linear-gradient(135deg,var(--sp-green),var(--sp-green-solid)); color:#fff; font-weight:700; font-size:14px; overflow:hidden; }
 .sp-avatar img { width:100%; height:100%; object-fit:cover; }
 .sp-caret { color:var(--sp-text-2); transition:transform .18s; }
@@ -158,7 +161,12 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
 .sp-menu .sep { height:1px; background:var(--sp-border); margin:4px 0; }
 /* Higher specificity than `.sp-menu a/button` so these actually hide on desktop */
 .sp-menu .sp-mnav { display:none; }
-@media (max-width:900px){ .sp-menu .sp-mnav { display:block; } }
+@media (max-width:1100px){ .sp-menu .sp-mnav { display:block; } }
+/* Notifications dropdown item — mirrors the theme toggle: a labelled item appears on phones
+   (<=640px) where the standalone bell is hidden. */
+.sp-menu .sp-mnotif { display:none; align-items:center; gap:8px; }
+.sp-mnotif-count { background:var(--sp-velvet); color:#fff; font-family:var(--sp-font-mono); font-size:11px; font-weight:800;
+  line-height:1; min-width:18px; height:18px; padding:0 5px; border-radius:99px; display:inline-flex; align-items:center; justify-content:center; }
 /* Theme toggle: icon lives in the nav on desktop/tablet; on phones (<=640px) the icon is
    hidden and a labelled toggle item appears in the dropdown instead. */
 .sp-menu .sp-mtheme { display:none; align-items:center; gap:8px; }
@@ -166,6 +174,10 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
 @media (max-width:640px){
   .sp-menu .sp-mtheme { display:flex; }
   .sp-theme-icon { display:none; }
+  .sp-menu .sp-mnotif { display:flex; }
+  .sp-acct-dot { display:block; }        /* unread shows as a dot on the avatar instead */
+  /* NOTE: the bell is hidden on phones via a rule AFTER its default in the Phase 2 block
+     (same-specificity cascade — a hide rule here would be overridden by that later default). */
   .sp-brand small { display:none; }   /* free up nav space on phones */
   .sp-beta { display:none; }          /* redundant on mobile (the beta banner shows it); frees space so the avatar isn't cut off */
   .sp-nav { gap:14px; }
@@ -763,6 +775,89 @@ html.sp-cold .sp-splash { display:grid; }
 .sp-finish-body { flex:1; min-width:0; }
 .sp-finish-label { font-size:13px; }
 .sp-finish-cur { color:var(--sp-text-3); font-weight:400; font-size:12px; }
+
+/* =========================================================================
+   Social layer (Phase 2) — bell + notifications, send modal, inbox, connections
+========================================================================= */
+
+/* --- profile stat links --- */
+.sp-statlink { color:inherit; }
+.sp-statlink:hover { color:var(--sp-text); }
+.sp-statlink b { color:var(--sp-text); }
+
+/* --- notifications bell --- */
+.sp-bell { position:relative; display:inline-flex; }
+/* On phones the bell collapses into the account dropdown (as "Notifications") — this rule lives
+   AFTER the default above so it actually wins the same-specificity cascade. */
+@media (max-width:640px){ .sp-bell { display:none; } }
+.sp-bell-btn { position:relative; }
+.sp-bell-badge { position:absolute; top:-5px; right:-5px; min-width:17px; height:17px; padding:0 4px; border-radius:99px;
+  background:var(--sp-velvet); color:#fff; font-size:10.5px; font-weight:800; font-family:var(--sp-font-mono);
+  display:inline-flex; align-items:center; justify-content:center; border:2px solid var(--sp-bg); }
+.sp-bell-menu { position:absolute; top:calc(100% + 10px); right:0; width:340px; max-width:92vw; z-index:60;
+  background:var(--sp-surface); border:1px solid var(--sp-border); border-radius:var(--sp-radius); box-shadow:var(--sp-shadow); overflow:hidden; }
+.sp-bell-head { padding:12px 15px; font-weight:700; font-size:14px; border-bottom:1px solid var(--sp-border); }
+.sp-bell-body { max-height:60vh; overflow-y:auto; }
+
+/* --- notification rows (shared by the dropdown) --- */
+.sp-notif { display:flex; gap:11px; align-items:flex-start; padding:12px 15px; border-bottom:1px solid var(--sp-border); color:var(--sp-text); }
+.sp-notif:last-child { border-bottom:0; }
+.sp-notif:hover { background:var(--sp-bg-elev); }
+.sp-notif.unread { background:color-mix(in srgb, var(--sp-green) 7%, transparent); }
+.sp-notif .sp-avatar { flex:none; }
+.sp-notif-txt { font-size:13.5px; line-height:1.4; }
+.sp-notif-txt b { font-weight:700; }
+.sp-notif-note { display:block; color:var(--sp-text-2); font-style:italic; margin-top:2px; }
+.sp-notif-time { display:block; color:var(--sp-text-3); font-size:11.5px; font-family:var(--sp-font-mono); margin-top:3px; }
+.sp-notif-dot { width:8px; height:8px; border-radius:50%; background:var(--sp-velvet); margin-left:auto; margin-top:5px; flex:none; }
+.sp-notif-empty { padding:22px 15px; text-align:center; color:var(--sp-text-3); font-size:13px; }
+.sp-notif-page { background:var(--sp-surface); border:1px solid var(--sp-border); border-radius:var(--sp-radius); overflow:hidden; }
+
+/* --- send modal --- */
+/* Overlay stays in the DOM (so the card's close transition can play); it ignores clicks until
+   open, and the backdrop/card fade + rise in via Alpine x-transition. */
+.sp-modal-overlay { position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center; padding:20px; pointer-events:none; }
+.sp-modal-overlay.is-open { pointer-events:auto; }
+.sp-modal-backdrop { position:absolute; inset:0; background:rgba(0,0,0,.72); }
+.sp-modal-card { position:relative; width:100%; max-width:440px; background:var(--sp-surface); border:1px solid var(--sp-border);
+  border-radius:var(--sp-radius); box-shadow:var(--sp-shadow); padding:18px; max-height:88vh; overflow-y:auto; }
+.sp-modal-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+.sp-modal-head h3 { font-family:var(--sp-font-display); font-size:19px; margin:0; }
+.sp-sendspec { display:flex; align-items:center; gap:11px; background:var(--sp-bg-elev); border:1px solid var(--sp-border); border-radius:var(--sp-radius-sm); padding:10px 12px; margin-bottom:16px; }
+.sp-sendspec-ic { width:36px; height:36px; border-radius:8px; background:var(--sp-surface-2); display:flex; align-items:center; justify-content:center; color:var(--sp-brass); flex:none; }
+.sp-sendspec-name { font-family:var(--sp-font-display); font-size:16px; }
+.sp-sendlabel { font-size:12px; font-family:var(--sp-font-mono); letter-spacing:.06em; text-transform:uppercase; color:var(--sp-text-3); margin-bottom:8px; }
+.sp-recip-wrap { max-height:34vh; overflow-y:auto; display:flex; flex-direction:column; gap:2px; }
+.sp-recip { display:flex; align-items:center; gap:11px; padding:8px; border-radius:var(--sp-radius-sm); cursor:pointer; background:transparent; border:0; text-align:left; width:100%; color:var(--sp-text); }
+.sp-recip:hover { background:var(--sp-bg-elev); }
+.sp-recip-meta { display:flex; flex-direction:column; }
+.sp-recip-name { font-size:14px; font-weight:600; }
+.sp-recip-handle { font-size:12px; color:var(--sp-text-3); font-family:var(--sp-font-mono); }
+.sp-recip-check { margin-left:auto; width:20px; height:20px; border-radius:50%; border:1px solid var(--sp-border-hi); flex:none; transition:.12s; }
+.sp-recip.sel .sp-recip-check { background:var(--sp-green); border-color:var(--sp-green); box-shadow:inset 0 0 0 3px var(--sp-surface); }
+.sp-sendnote { width:100%; margin-top:14px; background:var(--sp-bg-elev); border:1px solid var(--sp-border); border-radius:var(--sp-radius-sm);
+  padding:10px 12px; color:var(--sp-text); font-family:var(--sp-font-body); font-size:13.5px; resize:none; }
+.sp-modal-card .sp-btn-block { margin-top:14px; }
+/* Recipient names on the Send button — truncate with an ellipsis so many names never overflow. */
+.sp-sendbtn-label { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:center; }
+
+/* --- send icon on spec cards --- */
+.sp-send-icon { width:auto; flex:none; padding:8px 12px; }
+
+/* --- connections (followers/following) list --- */
+.sp-conn { display:flex; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid var(--sp-border); }
+.sp-conn-main { display:flex; align-items:center; gap:12px; flex:1; color:inherit; min-width:0; }
+.sp-conn-meta { display:flex; flex-direction:column; min-width:0; }
+.sp-conn-name { font-weight:600; color:var(--sp-text); }
+.sp-conn-handle { font-size:12.5px; color:var(--sp-green); font-family:var(--sp-font-mono); }
+
+/* --- "Sent to you" inbox items --- */
+.sp-inboxitem { display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--sp-border); }
+.sp-inboxitem .sp-avatar { flex:none; }
+.sp-inboxitem-body { flex:1; min-width:0; }
+.sp-inboxitem-head { font-size:13.5px; }
+.sp-inboxitem-spec { font-family:var(--sp-font-display); font-size:15px; color:var(--sp-text); }
+.sp-inboxitem-note { color:var(--sp-text-2); font-style:italic; font-size:13px; margin-top:3px; border-left:2px solid var(--sp-brass); padding-left:9px; }
 /* input/textarea grow to fill; Save stays fixed on the same line (never wraps). */
 .sp-finish-row { display:flex; gap:8px; align-items:center; margin-top:8px; }
 .sp-finish-input { flex:1 1 auto; min-width:0; display:inline-flex; align-items:center; gap:2px; background:var(--sp-bg-elev); border:1px solid var(--sp-border); border-radius:var(--sp-radius-sm); padding:6px 10px; }

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Notifications\NewFollowerNotification;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -67,6 +69,10 @@ class UserController extends Controller
         auth()->user()->following()->toggle($user->id);
         $following = auth()->user()->following()->whereKey($user->id)->exists();
 
+        if ($following) {
+            $user->notify(new NewFollowerNotification(auth()->user()));
+        }
+
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'following'       => $following,
@@ -75,5 +81,47 @@ class UserController extends Controller
         }
 
         return back(303);
+    }
+
+    /** List pages for a profile's connections (public). */
+    public function followers(string $username): View
+    {
+        $user = User::where('username', $username)->firstOrFail();
+        $people = $user->followers()->orderByDesc('follows.created_at')->paginate(30);
+
+        return $this->connections($user, $people, 'Followers');
+    }
+
+    public function following(string $username): View
+    {
+        $user = User::where('username', $username)->firstOrFail();
+        $people = $user->following()->orderByDesc('follows.created_at')->paginate(30);
+
+        return $this->connections($user, $people, 'Following');
+    }
+
+    protected function connections(User $user, $people, string $title): View
+    {
+        $viewer = auth()->user();
+        $followingIds = $viewer ? $viewer->following()->pluck('users.id')->all() : [];
+
+        return view('users.connections', compact('user', 'people', 'title', 'followingIds'));
+    }
+
+    /** JSON of who you follow — the send-modal recipient picker. */
+    public function recipients(): JsonResponse
+    {
+        $people = auth()->user()->following()
+            ->orderBy('name')
+            ->get(['users.id', 'name', 'username', 'avatar'])
+            ->map(fn ($u) => [
+                'id'       => $u->id,
+                'name'     => $u->name,
+                'username' => $u->username,
+                'avatar'   => $u->avatar,
+                'initial'  => strtoupper(substr($u->name ?? '?', 0, 1)),
+            ]);
+
+        return response()->json(['recipients' => $people]);
     }
 }

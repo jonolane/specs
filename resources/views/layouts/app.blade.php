@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="csrf-token" content="{{ csrf_token() }}">
 
   {{-- Turbo: keep the current page visible until the next one is fully fetched, then swap
        once (the "YouTube" feel). Without this, Turbo paints a stale cached snapshot first
@@ -104,7 +105,6 @@
       @if (config('specs.beta'))<span class="sp-beta" title="Specs is in beta">Beta</span>@endif
 
       <nav class="sp-navlinks">
-        <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'active' : '' }}">Home</a>
         <a href="{{ route('shelf') }}" class="{{ request()->routeIs('shelf') ? 'active' : '' }}">My Shelf</a>
         <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">Bar Games<span class="tag">{{ \App\Models\Game::count() }}</span></a>
         <a href="{{ route('discover') }}" class="{{ request()->routeIs('discover') ? 'active' : '' }}">Discover</a>
@@ -112,6 +112,7 @@
 
       <div class="sp-navright">
         @auth
+          @php $unread = config('specs.social') ? (int) auth()->user()->unreadNotifications()->count() : 0; @endphp
           <a href="{{ route('specs.create') }}" class="sp-btn velvet">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
             New Spec
@@ -121,8 +122,43 @@
             <span class="js-theme-ico" aria-hidden="true"></span>
           </button>
 
-          <div class="sp-account" x-data="{ open:false, isMobile: window.innerWidth < 1024 }"
-               @resize.window="isMobile = window.innerWidth < 1024"
+          @if (config('specs.social'))
+          <div class="sp-bell" x-data="{
+                 open:false, loaded:false, loading:false, html:'',
+                 count: {{ $unread }},
+                 listUrl: '{{ route('notifications.index') }}',
+                 seenUrl: '{{ route('notifications.seen') }}',
+                 token: document.querySelector('meta[name=csrf-token]')?.content,
+                 toggle(){ this.open = !this.open; if(this.open){ this.load(); this.markSeen(); } },
+                 load(){ this.loading = true;
+                   fetch(this.listUrl, {headers:{'X-Requested-With':'XMLHttpRequest'}, credentials:'same-origin'})
+                     .then(r=>r.text()).then(h=>{ this.html = h; this.loaded = true; this.loading = false; })
+                     .catch(()=>{ this.loading = false; }); },
+                 markSeen(){ if(this.count===0) return;
+                   fetch(this.seenUrl, {method:'POST', credentials:'same-origin',
+                     headers:{'X-Requested-With':'XMLHttpRequest','X-CSRF-TOKEN':this.token,'Accept':'application/json'}})
+                     .then(()=>{ this.count = 0; }).catch(()=>{}); }
+               }"
+               @click.away="open=false" @keydown.escape.window="open=false">
+            <button class="sp-icon-btn sp-bell-btn" @click="toggle()" aria-label="Notifications" title="Notifications">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+              <span class="sp-bell-badge" x-show="count>0" x-text="count>9?'9+':count" x-cloak></span>
+            </button>
+            <div class="sp-bell-menu" x-show="open" x-cloak @click.stop
+                 x-transition:enter="transition ease-out duration-200"
+                 x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
+                 x-transition:enter-end="opacity-100 scale-100 translate-y-0">
+              <div class="sp-bell-head">Notifications</div>
+              <div class="sp-bell-body">
+                <template x-if="loading"><div class="sp-notif-empty">Loading…</div></template>
+                <div x-show="loaded" x-html="html"></div>
+              </div>
+            </div>
+          </div>
+          @endif
+
+          <div class="sp-account" x-data="{ open:false, isMobile: window.innerWidth < 1100 }"
+               @resize.window="isMobile = window.innerWidth < 1100"
                @mouseenter="if (!isMobile) open = true"
                @mouseleave="if (!isMobile) open = false"
                @click.away="open = false">
@@ -134,6 +170,7 @@
                   {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
                 @endif
               </span>
+              @if ($unread > 0)<span class="sp-acct-dot" aria-hidden="true"></span>@endif
               <svg class="sp-caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
                    :style="open ? 'transform:rotate(180deg)' : ''"><path d="m6 9 6 6 6-6"/></svg>
             </button>
@@ -146,10 +183,15 @@
                  x-transition:leave-start="opacity-100 scale-100 translate-y-0"
                  x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
                  x-cloak>
-              <a href="{{ route('home') }}" class="sp-mnav">Home</a>
               <a href="{{ route('shelf') }}" class="sp-mnav">My Shelf</a>
               <a href="{{ route('dashboard') }}" class="sp-mnav">Bar Games</a>
               <a href="{{ route('discover') }}" class="sp-mnav">Discover</a>
+              @if (config('specs.social'))
+                <a href="{{ route('notifications.index') }}" class="sp-mnotif">
+                  <span>Notifications</span>
+                  @if ($unread > 0)<span class="sp-mnotif-count">{{ $unread > 9 ? '9+' : $unread }}</span>@endif
+                </a>
+              @endif
               <button type="button" class="sp-mtheme js-theme-toggle" @click="open = false">
                 <span class="js-theme-label">Dark mode</span>
                 <span class="js-theme-ico" aria-hidden="true"></span>
@@ -200,5 +242,11 @@
   </footer>
 
   <x-toast />
+
+  @auth
+    @if (config('specs.social'))
+      @include('partials._send-modal')
+    @endif
+  @endauth
 </body>
 </html>
