@@ -25,7 +25,7 @@
               @endif
             @else
               @if (config('specs.social'))
-                <a href="{{ route('login') }}" class="sp-btn velvet">＋ Follow</a>
+                <a href="{{ route('continue', ['action' => 'follow', 'id' => $user->id, 'return' => request()->getRequestUri()]) }}" class="sp-btn velvet">＋ Follow</a>
               @endif
             @endauth
           </div>

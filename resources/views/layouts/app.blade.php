@@ -241,6 +241,12 @@
     </div>
   </footer>
 
+  {{-- Global flashed-toast bridge: any controller that flashes session('toast') (e.g. the post-auth
+       follow/save/invite confirmations) surfaces it here after the redirect lands. --}}
+  @if (session('toast'))
+    <div x-data x-init="setTimeout(() => $dispatch('toast', { message: @js(session('toast')), key: '{{ now()->timestamp }}' }), 300)"></div>
+  @endif
+
   <x-toast />
 
   @auth

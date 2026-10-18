@@ -55,6 +55,25 @@ class NotificationController extends Controller
                 ];
             }
 
+            if (($d['type'] ?? null) === 'invite_joined') {
+                $actor = $users->get($d['actor_id'] ?? null);
+                if (! $actor) return null;
+                return [
+                    'type' => 'invite_joined', 'actor' => $actor, 'spec' => null, 'note' => null,
+                    'created_at' => $n->created_at, 'url' => route('users.show', $actor->username), 'unread' => $unread,
+                ];
+            }
+
+            if (in_array($d['type'] ?? null, ['spec_saved', 'friend_posted'], true)) {
+                $actor = $users->get($d['actor_id'] ?? null);
+                $spec = $specs->get($d['spec_id'] ?? null);
+                if (! $actor || ! $spec) return null;   // spec deleted → drop the stale item
+                return [
+                    'type' => $d['type'], 'actor' => $actor, 'spec' => $spec, 'note' => null,
+                    'created_at' => $n->created_at, 'url' => route('specs.show', $spec), 'unread' => $unread,
+                ];
+            }
+
             return null;
         })->filter()->values();
 

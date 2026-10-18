@@ -5,6 +5,12 @@
     <span class="sp-notif-txt">
       @if ($item['type'] === 'follow')
         <b>{{ '@'.$item['actor']->username }}</b> started following you
+      @elseif ($item['type'] === 'invite_joined')
+        <b>{{ '@'.$item['actor']->username }}</b> joined from your invite — you're now friends
+      @elseif ($item['type'] === 'spec_saved')
+        <b>{{ '@'.$item['actor']->username }}</b> saved your <b>{{ $item['spec']->title }}</b>
+      @elseif ($item['type'] === 'friend_posted')
+        <b>{{ '@'.$item['actor']->username }}</b> posted a new spec — <b>{{ $item['spec']->title }}</b>
       @else
         <b>{{ '@'.$item['actor']->username }}</b> sent you a spec — <b>{{ $item['spec']->title }}</b>
         @if ($item['note'])<span class="sp-notif-note">&ldquo;{{ $item['note'] }}&rdquo;</span>@endif

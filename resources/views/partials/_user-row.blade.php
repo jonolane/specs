@@ -21,6 +21,6 @@
       </form>
     @endif
   @else
-    <a href="{{ route('login') }}" class="sp-btn sp-btn-sm velvet">＋ Follow</a>
+    <a href="{{ route('continue', ['action' => 'follow', 'id' => $person->id, 'return' => request()->getRequestUri()]) }}" class="sp-btn sp-btn-sm velvet">＋ Follow</a>
   @endauth
 </div>

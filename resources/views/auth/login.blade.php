@@ -6,6 +6,8 @@
     <div class="sp-brand">Specs<span class="dot">.</span></div>
     <div class="sp-tagline">Welcome back to the bar</div>
 
+    @include('partials._auth-context')
+
     <div class="sp-panelbox">
         <form method="POST" action="{{ route('login') }}" data-turbo="false">
             @csrf
@@ -56,5 +58,5 @@
         </div>
     </div>
 
-    <p class="sp-authfoot">New here? <a href="{{ route('register') }}" class="sp-link">Create an account</a></p>
+    <p class="sp-authfoot">New to Specs? <a href="{{ route('register') }}" class="sp-link">Create an account</a></p>
 </x-guest-layout>

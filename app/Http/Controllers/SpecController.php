@@ -6,6 +6,8 @@ use App\Models\Drink;
 use App\Models\Spec;
 use App\Models\SpecSend;
 use App\Models\User;
+use App\Notifications\SpecPostedNotification;
+use App\Notifications\SpecSavedNotification;
 use App\Notifications\SpecSentNotification;
 use App\Support\DrinkMatcher;
 use App\Support\SpecTagger;
@@ -229,6 +231,14 @@ class SpecController extends Controller
         $drink->recountSpecs();
         $drink->recomputeTags();
 
+        // Tell the author's followers about a newly-posted public spec.
+        if ($spec->is_public) {
+            $author = auth()->user();
+            foreach ($author->followers as $follower) {
+                $follower->notify(new SpecPostedNotification($author, $spec));
+            }
+        }
+
         return redirect()->route('specs.show', $spec, 303);
     }
 
@@ -323,6 +333,11 @@ class SpecController extends Controller
         $spec->save();
 
         $saved = auth()->user()->savedSpecs()->whereKey($spec->id)->exists();
+
+        // Notify the owner on a newly-added save (skip self-saves).
+        if ($saved && $spec->user_id !== auth()->id()) {
+            $spec->user->notify(new SpecSavedNotification(auth()->user(), $spec));
+        }
 
         // AJAX (card buttons) gets JSON so the page doesn't reload/jump; forms fall back to a redirect.
         if ($request->wantsJson() || $request->ajax()) {

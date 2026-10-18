@@ -46,7 +46,7 @@
         </button>
       @endif
     @else
-      <a href="{{ route('login') }}" class="sp-save">＋ Add to shelf</a>
+      <a href="{{ route('continue', ['action' => 'save', 'id' => $spec->id, 'return' => request()->getRequestUri()]) }}" class="sp-save">＋ Add to shelf</a>
     @endauth
   </div>
 </article>

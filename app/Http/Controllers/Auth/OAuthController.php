@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Http\Controllers\Concerns\CompletesAuthFlow;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
@@ -10,6 +11,8 @@ use Laravel\Socialite\Facades\Socialite;
 
 class OAuthController extends Controller
 {
+    use CompletesAuthFlow;
+
     public function redirect(string $provider)
     {
         $driver = Socialite::driver($provider);
@@ -51,7 +54,7 @@ class OAuthController extends Controller
                 $user->avatar = $avatar;
             }
             $user->save();
-            return redirect()->intended('/');
+            return redirect($this->postAuthTarget() ?? '/');
         }
 
         if ($email) {

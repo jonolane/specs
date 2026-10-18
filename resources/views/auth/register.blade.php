@@ -2,6 +2,8 @@
     <div class="sp-brand">Specs<span class="dot">.</span></div>
     <div class="sp-tagline">Create your account — keep your specs forever</div>
 
+    @include('partials._auth-context')
+
     <div class="sp-panelbox">
         <form method="POST" action="{{ route('register') }}" data-turbo="false">
             @csrf

@@ -16,6 +16,8 @@ use App\Http\Controllers\ShelfController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\DiscoverController;
+use App\Http\Controllers\IntentController;
+use App\Http\Controllers\InviteController;
 
 // Universal landing feed — public specs, readable by everyone (welcome gate retired).
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -64,6 +66,12 @@ Route::get('/drinks/match', [DrinkController::class, 'match'])->name('drinks.mat
 Route::get('/drinks/{drink}', [DrinkController::class, 'show'])->name('drinks.show');
 
 Route::post('/guest', [GuestController::class, 'store'])->name('guest.login');
+
+// Social (Phase 3) — gated-action intent (guest taps Follow/Save → login → returns + performs it),
+// and handle-based invite links (/join/@handle). Both public.
+Route::get('/continue', [IntentController::class, 'start'])->name('continue');
+Route::get('/join/{username}', [InviteController::class, 'show'])
+    ->where('username', '[A-Za-z0-9_]+')->name('invite.show');
 
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware(['auth', 'verified'])

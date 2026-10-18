@@ -16,13 +16,13 @@
       {{-- default view: invite + suggestions --}}
       <div id="sp-people-default">
         @auth
-          <div class="sp-invite" style="margin-top:1.25rem;" data-invite-url="{{ route('users.show', auth()->user()->username) }}">
+          <div class="sp-invite" style="margin-top:1.25rem;" data-invite-url="{{ route('invite.show', auth()->user()->username) }}">
             <h3>Bring a friend to the bar</h3>
-            <p>Share your profile — anyone who opens it can follow you and start swapping specs.</p>
+            <p>Share your invite link — whoever joins from it becomes your friend automatically, and you'll start swapping specs right away.</p>
             <div class="sp-invite-row">
               <span class="sp-invite-link">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>
-                {{ preg_replace('#^https?://#', '', route('users.show', auth()->user()->username)) }}
+                {{ preg_replace('#^https?://#', '', route('invite.show', auth()->user()->username)) }}
               </span>
               <button type="button" class="sp-btn velvet sp-btn-sm js-copy-invite">Copy link</button>
               <button type="button" class="sp-btn sp-btn-outline sp-btn-sm js-share-invite">

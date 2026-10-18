@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Http\Controllers\Concerns\CompletesAuthFlow;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
@@ -14,6 +15,8 @@ use Illuminate\View\View;
 
 class RegisteredUserController extends Controller
 {
+    use CompletesAuthFlow;
+
     /**
      * Display the registration view.
      */
@@ -58,6 +61,6 @@ class RegisteredUserController extends Controller
             Auth::login($user, true);
         }
 
-        return redirect(route('home', absolute: false));
+        return redirect($this->postAuthTarget() ?? route('home', absolute: false));
     }
 }

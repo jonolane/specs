@@ -11,7 +11,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Clear a stale post-auth context (gated intent / invite) once a guest leaves the auth funnel.
+        $middleware->web(append: [
+            \App\Http\Middleware\ForgetStaleAuthContext::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

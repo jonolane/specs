@@ -329,7 +329,15 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
 .sp-page { color:var(--sp-text); }
 .sp-h1 { font-family:var(--sp-font-display); font-weight:600; color:var(--sp-text); }
 .sp-input { width:100%; background:var(--sp-surface-2); border:1px solid var(--sp-border); border-radius:var(--sp-radius-sm); color:var(--sp-text); padding:10px 12px; font-size:14px; font-family:var(--sp-font-body); }
-.sp-input:focus { outline:none; border-color:var(--sp-velvet); }
+/* One clean, on-brand focus state for text fields: the velvet border + a soft velvet glow. The
+   higher-specificity selector (incl. :focus-visible) overrides the global 2px velvet outline on
+   line ~326 so the border + outline no longer stack up as two concentric red lines. */
+.sp-body .sp-input:focus,
+.sp-body .sp-input:focus-visible {
+  outline: none;
+  border-color: var(--sp-velvet);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sp-velvet) 22%, transparent);
+}
 .sp-input::placeholder { color:var(--sp-text-3); }
 .sp-panelbox { background:var(--sp-surface); border:1px solid var(--sp-border); border-radius:var(--sp-radius); padding:22px; box-shadow:var(--sp-shadow); }
 .sp-row { border:1px solid var(--sp-border); border-radius:var(--sp-radius-sm); padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
@@ -381,6 +389,32 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
 .sp-fineprint { color:var(--sp-text-3); font-size:11.5px; line-height:1.5; margin-top:14px; text-align:center; }
 .sp-fineprint a, .sp-link { color:var(--sp-velvet); font-weight:600; }
 .sp-authfoot { text-align:center; margin-top:16px; color:var(--sp-text-3); font-size:14px; }
+
+/* Contextual banner above the auth form — "Log in to follow @x" / save / invite acceptance.
+   Adapts its copy to the page (log in vs. create account); avatar is the person/owner in question. */
+.sp-authctx { display:flex; align-items:center; gap:11px; margin-bottom:16px; padding:12px 14px;
+  background:var(--sp-green-bg); border:1px solid color-mix(in srgb, var(--sp-green) 40%, var(--sp-border));
+  border-radius:var(--sp-radius-sm); }
+.sp-authctx-av { flex:none; border:2px solid color-mix(in srgb, var(--sp-green) 45%, transparent); }
+.sp-authctx-ico { flex:none; width:38px; height:38px; display:grid; place-items:center; border-radius:50%;
+  background:color-mix(in srgb, var(--sp-green) 16%, transparent); color:var(--sp-green); }
+.sp-authctx-txt { display:flex; flex-direction:column; gap:5px; line-height:1.3; min-width:0; }
+.sp-authctx-lead { color:var(--sp-text); font-size:14px; font-weight:600; }
+.sp-authctx-lead .hl { color:var(--sp-green); }
+.sp-authctx-sub { color:var(--sp-text-3); font-size:12.5px; }
+.sp-authctx-link { color:var(--sp-green); font-weight:600; }
+
+/* Invite landing (/join/@handle) — branded welcome card with the rotating profile cover. */
+.sp-invitecard { background:var(--sp-surface); border:1px solid var(--sp-border); border-radius:var(--sp-radius);
+  box-shadow:var(--sp-shadow); overflow:hidden; }
+.sp-invitecard .sp-pcover { height:92px; border-bottom:none; }
+.sp-invitecard-body { padding:0 24px 24px; text-align:center; display:flex; flex-direction:column; align-items:center; }
+.sp-invitecard .sp-invite-av { margin-top:-36px; border:3px solid var(--sp-surface); box-shadow:var(--sp-shadow); }
+.sp-invite-h { font-family:var(--sp-font-display); font-weight:500; font-size:20px; line-height:1.25; margin:14px 0 2px; color:var(--sp-text); }
+.sp-invite-h b { font-weight:700; }
+.sp-invite-handle { color:var(--sp-velvet); font-weight:600; font-size:14px; margin-bottom:12px; }
+.sp-invite-pitch { color:var(--sp-text-2); font-size:14px; line-height:1.55; margin:0 0 20px; }
+.sp-invite-foot { margin-top:16px; color:var(--sp-text-3); font-size:14px; }
 
 /* App-chrome page scaffolding (profile / legal / bar games) */
 .sp-content { flex:1; padding:44px 0; position:relative; z-index:1; }
