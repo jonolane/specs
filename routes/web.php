@@ -15,12 +15,14 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ShelfController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\DiscoverController;
 
 // Universal landing feed — public specs, readable by everyone (welcome gate retired).
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
-// Discover (stub — full page to be built from an artifact later).
-Route::view('/discover', 'discover')->name('discover');
+// Discover — find people (search + invite + suggestions). Public; following requires auth.
+Route::get('/discover', [DiscoverController::class, 'index'])->name('discover');
+Route::get('/discover/search', [DiscoverController::class, 'search'])->name('discover.search');
 
 // My Shelf (auth) — saved + created specs.
 Route::get('/shelf', [ShelfController::class, 'index'])

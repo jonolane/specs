@@ -648,7 +648,9 @@ html.sp-cold .sp-splash { display:grid; }
    is focused — they do that whenever its font-size is under 16px. Touch devices
    only, so mouse/desktop keeps the designed 14px inputs. */
 @media (pointer: coarse) {
-  .sp-input, .sp-searchbar input, input, textarea, select { font-size:16px; }
+  /* !important so it beats class-scoped font-sizes (e.g. .sp-sendnote, .sp-usearch input) —
+     any field under 16px triggers the zoom, so force 16px on every control, present or future. */
+  input, textarea, select { font-size:16px !important; }
 }
 
 /* combobox / autocomplete */
@@ -850,6 +852,21 @@ html.sp-cold .sp-splash { display:grid; }
 .sp-conn-meta { display:flex; flex-direction:column; min-width:0; }
 .sp-conn-name { font-weight:600; color:var(--sp-text); }
 .sp-conn-handle { font-size:12.5px; color:var(--sp-green); font-family:var(--sp-font-mono); }
+.sp-conn-bio { display:block; color:var(--sp-text-3); font-size:12.5px; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:38ch; }
+
+/* --- Discover: find people (search + invite) --- */
+.sp-usearch { display:flex; align-items:center; gap:10px; background:var(--sp-surface); border:1px solid var(--sp-border); border-radius:99px; padding:12px 17px; box-shadow:var(--sp-shadow-sm); }
+.sp-usearch svg { color:var(--sp-text-3); flex:none; }
+.sp-usearch input { flex:1; min-width:0; border:0; background:transparent; color:var(--sp-text); font-size:15px; outline:none; font-family:var(--sp-font-body); }
+.sp-invite { background:var(--sp-surface); border:1px solid var(--sp-border); border-radius:var(--sp-radius); padding:18px; box-shadow:var(--sp-shadow-sm); }
+.sp-invite h3 { font-size:17px; margin:0 0 4px; }
+.sp-invite p { color:var(--sp-text-2); font-size:13px; margin:0 0 13px; }
+.sp-invite-row { display:flex; gap:9px; align-items:center; flex-wrap:wrap; }
+.sp-invite-link { flex:1; min-width:180px; display:flex; align-items:center; gap:8px; background:var(--sp-bg-elev); border:1px solid var(--sp-border); border-radius:var(--sp-radius-sm); padding:9px 12px; font-family:var(--sp-font-mono); font-size:13px; color:var(--sp-text-2); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.sp-invite-link svg { flex:none; color:var(--sp-text-3); }
+.js-copy-invite.is-copied { background:var(--sp-green); border-color:transparent; color:#fff; }
+.sp-drinklink { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:1.75rem; padding:14px 16px; background:var(--sp-surface-2); border:1px dashed var(--sp-border-hi); border-radius:var(--sp-radius); color:var(--sp-text-2); font-size:13px; }
+.sp-drinklink a { color:var(--sp-green); font-weight:700; white-space:nowrap; }
 
 /* --- "Sent to you" inbox items --- */
 .sp-inboxitem { display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--sp-border); }
