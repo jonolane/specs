@@ -1,188 +1,150 @@
-# CLAUDE.md — Voyage (Laravel Project)
+# CLAUDE.md — Specs (Laravel Project)
 
 ## Version Control — IMPORTANT
 - **NEVER commit or push.** Claude Code must never run `git commit`, `git push`, or any command that creates commits or writes to a remote. The user is the ONLY one who commits and pushes — ever.
 - After making changes, leave them in the working tree (unstaged/staged is fine) for the user to review, commit, and push themselves.
 - Branching, staging for inspection, reading git state (`git status`, `git diff`, `git log`) are all fine — just never commit or push.
 
-## Project Transition — IN PROGRESS (Voyage → Specs)
-This codebase is mid-pivot from **Voyage** (a games platform) into **Specs**, a cocktail-recipe
-app with a public community feed. Active work is on the `specs` branch.
-- The games (This or That, Brackets) are **preserved unchanged** and demoted to a "Bar Games"
-  nav item — do NOT modify the game models/controllers/routes/views.
-- The new **Spec** feature is fully separate: `Spec` / `SpecIngredient` models, `spec_saves`
-  pivot, `SpecController` / `HomeController` / `ShelfController`, the home feed, My Shelf, and a
-  new design system (deep crimson / green / brass, `.velvet` accents, `<x-fireplace />`,
-  light + dark themes via `data-theme` + `--sp-*` tokens in `resources/css/app.css`).
-- Locked decisions: home feed is the public landing page (guests browse read-only, welcome gate
-  retired); no ABV field; categories are a mixed list (suggestions + free text); no "made" counter
-  (trending = `saves_count`).
-- Much of the documentation BELOW still describes the Voyage/games era; treat **Specs** as the
-  direction of travel until this note is removed.
-
 ## Project Overview
-Voyage is a Laravel 12 game platform where users create and play interactive decision-based games (e.g., "This or That", "Brackets"). Users authenticate via Google OAuth, email/password, or enter as guests. The app is deployed on Laravel Cloud with a PostgreSQL database.
+**Specs** is a Laravel 12 cocktail-recipe app with a public community feed. Users create "specs"
+(cocktail recipes), save others' specs to their shelf, follow people, send specs, and share invite
+links. The home feed is the public landing page (guests browse read-only). Deployed on Laravel Cloud
+(PostgreSQL prod, SQLite local). Active work is on the `specs` branch.
+
+This codebase pivoted from **Voyage**, a games platform. The games (This or That, Brackets) are
+**preserved unchanged** as a demoted "Bar Games" nav item — do NOT modify the game
+models/controllers/routes/views or their styling. Some legacy Voyage files remain (e.g.
+`welcome.blade.php`, `ship.blade.php`, the `<x-text-input>`/`<x-primary-button>` Breeze components,
+`DashboardController`).
+
+**Locked product decisions:** home feed is the public landing page (welcome gate retired); no ABV
+field; no "made" counter (trending = `saves_count`); custom ingredient/bottle entry is allowed and
+remembered (see Vocabulary).
 
 ## Tech Stack
 - **Backend:** Laravel 12, PHP 8.4
-- **Frontend:** Blade templates, Alpine.js, Tailwind CSS
+- **Frontend:** Blade, Alpine.js v3, Tailwind, **Hotwire Turbo** (SPA-style nav) + alpine-turbo-drive-adapter
 - **Database:** PostgreSQL (Laravel Cloud), SQLite (local)
-- **Auth:** Laravel Breeze + Laravel Socialite (Google, Facebook)
-- **Deployment:** Laravel Cloud (GitLab repo, auto-deploy on push to main)
-- **Assets:** Vite
+- **Auth:** Laravel Breeze + Laravel Socialite (Google; Facebook scaffolded but off)
+- **Deployment:** Laravel Cloud (auto-deploy on push; migrations auto-run, seeders/commands run manually)
+- **Assets:** Vite (`npm run build`)
 
-## Project Structure
+## Specs Architecture
 
-### Layouts
-- `resources/views/layouts/app.blade.php` — Authenticated layout (header with VOYAGE brand, New Game button, avatar dropdown, footer with copyright)
-- `resources/views/layouts/guest.blade.php` — Auth pages layout (login, register, forgot password)
-- `resources/views/welcome.blade.php` — Landing page (standalone, not using a layout, has animated pirate ship, stars, Log In / Enter as Guest buttons)
+### Models & tables
+- `Spec` — a cocktail recipe (title, slug, drink_id, category, glass, base_spirit, method, garnish,
+  notes, tags JSON, is_public, saves_count). `user_id` is `cascadeOnDelete`.
+- `SpecIngredient` — a row on a spec: `amount`, `unit`, `spirit_type` (generic), `bottle` (specific
+  brand), `ingredient_id`/`bottle_id` (vocab FKs, nullable), `is_custom`, `position`. `display_name`
+  accessor = `bottle ?: spirit_type`. Cascades from spec.
+- `Ingredient` / `Bottle` — the canonical **vocabulary** (see below).
+- `Drink` — canonical grouping; many specs → one drink. `DrinkMatcher` links on save.
+- Pivots: `spec_saves` (shelf), `spec_sends` (inbox — "sent to you"), `follows`
+  (`follower_id`/`following_id`; **mutual follow = "Friends"**).
+- `User` adds: `username` (public @handle), `bio`, `avatar`, `provider_*`, `is_guest`.
 
-### Key Blade Components (`resources/views/components/`)
-- `loader.blade.php` — Ship wheel spinner, shows on navigation (pure JS, no Alpine), uses `pageshow`/`pagehide` events
-- `toast.blade.php` — Global toast notification system, uses `window.addEventListener('toast')`, sessionStorage deduplication with timestamp keys
-- `ship.blade.php` — Animated pirate ship SVG (colored sails, sun flag, blue waves)
-- `modal.blade.php` — Reusable modal with Alpine.js, centered with flex
-- `toast` is placed outside flex containers in layouts (critical for `fixed` positioning to work)
-- `loader` is placed as first child of `<body>` in both layouts
+### Ingredient/Bottle Vocabulary (the data-quality system)
+Ingredients and bottles are canonicalized through DB vocabulary tables so names don't fragment
+("aperol" / "Aperol " / "APEROL" all collapse to one record) and custom entries are remembered.
+- **Tables:** `ingredients` (name, `key`, `kind`, `is_proprietary`, `verified`, `created_by_user_id`)
+  and `bottles` (name, `key`, `ingredient_id`, `verified`, `created_by_user_id`). `key` =
+  `Ingredient::keyFor()` / `Bottle::keyFor()` = trimmed + whitespace-collapsed + lowercased.
+- **Save path** (`SpecController`): `cleanIngredients()` (trim/collapse) → `resolveVocabulary()`
+  (`firstOrCreate` by key; snaps to canonical casing; **title-cases new customs**; sets FKs; creates
+  unknowns as `verified=false`, attributed to the user) → `syncIngredients()`.
+- **Form** (`resources/views/specs/create.blade.php`): `SpecController@create`/`@edit` pass
+  `vocabularyPayload()` — **verified names only**, grouped by `kind` + `bottlesByIngredient` — as
+  `$vocab`; the JS reads `VOCAB` (no hardcoded lists). `PROPRIETARY` comes from
+  `config('specs.proprietary_ingredients')`. Client `canon()`/`titleCase()` mirror the server. A
+  `UNIT_KINDS` map drives unit-aware suggestions (dash→bitters, bsp→syrups, top→sodas, whole→counts).
+- **Proprietary products** (Campari, Cynar, Bénédictine…): the Bottle field is disabled when one is
+  the ingredient, and a proprietary typed into Bottle is promoted to Ingredient.
+- **Gating:** unverified customs are saved + remembered but **never suggested** until verified.
+- **Moderation (admin, CLI only):** `vocab:pending` (review queue by usage), `vocab:verify "Name"`
+  (`--bottle`), `vocab:merge "Typo" "Canonical"` (`--bottle`, `--dry-run` — repoints specs, rewrites
+  strings, deletes variant). No blind auto-verify (it would enshrine popular typos).
+- Tests: `tests/Feature/VocabularyTest.php`, `VocabModerationTest.php`.
 
-### Game Architecture
-Games follow a consistent pattern:
+### Social layer (gated by `config('specs.social')`)
+- Public profiles at `/@handle` (`UserController`), clickable `<x-user-link>`, follow/unfollow,
+  followers/following lists, Discover (`DiscoverController`, find people + invite card).
+- Send-a-spec modal + recipient picker; inbox via `spec_sends`.
+- **Notifications** (Laravel database notifications, store IDs only, resolved fresh in
+  `NotificationController`): `NewFollower`, `SpecSent`, `InviteJoined`, `SpecSaved`, `SpecPosted`.
+  Rendered in the bell dropdown + `notifications/_list.blade.php`.
+- **Post-auth hook — `app/Http/Controllers/Concerns/CompletesAuthFlow.php`** (trait): called from
+  **all four** auth-completion points (login, register, OAuth, **guest**) because guest-conversion
+  branches don't fire the `Login` event. Consumes `session('invited_by')` (→ mutual follow + notify
+  inviter) and `session('auth_intent')` (gated follow/save performed, then return).
+- **Intent flow:** `IntentController` + `GET /continue` — a logged-out visitor who taps Follow/Save
+  is sent to login with the action stashed; completed after auth. Contextual banner on the auth pages
+  (`partials/_auth-context.blade.php`).
+- **Invite flow:** `InviteController` + `GET /join/{username}` — branded landing for logged-out
+  visitors (guest layout has OG tags); on signup you become mutual Friends. Logged-in visitors: home
+  if already connected, else the inviter's profile.
+- **`ForgetStaleAuthContext` middleware** (web group, `bootstrap/app.php`): clears a stale
+  `auth_intent` once a guest leaves the auth funnel; `invited_by` stays **sticky until signup**.
 
-**Database Models:**
-- `Game` — master list of game types (slug, name). Seeded via `GameSeeder`
-- `UserGame` — a user's instance of a game (belongs to User and Game, has title, settings JSON, has many entries)
-- `ThisOrThatEntry` / entries — individual entries for a game (label field)
+### Config flags — `config/specs.php`
+`grouped_library`, `suggest_drink_link`, `auto_tags`, `show_category` (default off), `beta`,
+`social` (kill-switch for the whole social UI), `proprietary_ingredients` (single source of truth for
+the form, the promote logic, and `specs:normalize-bottles`).
 
-**Adding a new game requires:**
-1. Add to `GameSeeder.php` `$games` array
-2. Create controller (e.g., `BracketsController.php`)
-3. Add routes to `web.php`
-4. Create views in `resources/views/games/{slug}/create.blade.php` and `play.blade.php`
-5. Run `php artisan db:seed --class=GameSeeder --force` on production
+## Design System (Specs)
+- **Tokens:** `--sp-*` custom properties in `resources/css/app.css`. Light is the base; dark via
+  `@media (prefers-color-scheme: dark)` on `:root:not([data-theme])` **and** explicit
+  `:root[data-theme="dark"|"light"]` (the viewer's toggle stamps `data-theme`, which must win).
+- **Palette:** deep crimson = **velvet** (`--sp-velvet`), botanical **green**, **brass**, on a
+  warm-cool dark or paper ground. `<x-fireplace>` ambient accent.
+- **Type:** serif display stack (`--sp-font-display`: Hoefler Text/Baskerville/Georgia), system body.
+- **Components:** `.sp-*` classes (`.sp-card`, `.sp-panelbox`, `.sp-btn`, `.sp-input`, `.velvet` …),
+  `rounded` via `--sp-radius`/`--sp-radius-sm`. `<x-avatar>` (image or initial), `<x-glass-icon>`,
+  `<x-loader-martini>`, `<x-toast>`.
+- The **Bar Games keep their own legacy Voyage theme** — don't restyle them.
 
-**Existing games:**
-- `this-or-that` — Controller: `ThisOrThatController.php`, 6-50 entries, elimination-style play
-- `brackets` — Controller: `BracketsController.php`, 16 entries (fixed), tournament bracket play
+## Auth & Users
+- **Password policy:** `Password::defaults()` in `AppServiceProvider` = min 8 + a letter + a number.
+  Applies only when a password is set/changed; existing accounts are unaffected.
+- **Register throttle:** `throttle:10,1` on the register POST.
+- Redirects after auth go to `route('home')` (not a dashboard). Login/register routes sit OUTSIDE the
+  `guest` middleware so guest users can reach them.
+- **Email verification is OFF** (`MustVerifyEmail` not implemented → `verified` middleware passes).
+  Mail is `MAIL_MAILER=log` — **password reset won't send on prod until a mailer is configured**.
+- **Guests:** `GuestController@store` creates `is_guest=true` users (`guest_*@guest.local`). Deleted
+  after 24h by `guests:cleanup` (scheduled daily); their specs cascade away. Can convert to real
+  accounts. Tell new real users to **create an account, not "Continue as Guest"**, to keep data.
+- **AdSense** is wired but inert until `ADSENSE_CLIENT` + `ADSENSE_SLOT` env vars are set
+  (`config/services.php`, `components/ad-slot.blade.php`).
 
-### Routes Structure (`routes/web.php`)
-- `/` — Welcome page (redirects to dashboard if authenticated)
-- `/dashboard` — Main dashboard showing user's games
-- `/games/create` — Game type selection page
-- `/games/{slug}/create` — Create form for specific game
-- `/games/{slug}/{userGame}/edit` — Edit a game
-- `/games/{slug}/{userGame}/play` — Play a game
-- `/games/{userGame}` (DELETE) — Delete a game
-- `/guest` (POST) — Create guest account
-
-### Routes Structure (`routes/auth.php`)
-- Login and register routes are OUTSIDE the `guest` middleware group (to allow guest users to access them)
-- Password reset routes remain inside `guest` middleware
-- Auth routes (logout, verify email, etc.) inside `auth` middleware
-
-### Controllers
-- `app/Http/Controllers/Auth/OAuthController.php` — Google/Facebook OAuth, converts guest accounts on OAuth login
-- `app/Http/Controllers/Auth/GuestController.php` — Creates guest user accounts
-- `app/Http/Controllers/Auth/AuthenticatedSessionController.php` — Login, redirects non-guest authenticated users to dashboard
-- `app/Http/Controllers/Auth/RegisteredUserController.php` — Registration, converts guest accounts on register
-- `app/Http/Controllers/DashboardController.php`
-- `app/Http/Controllers/GameController.php` — Game type selection
-- `app/Http/Controllers/ThisOrThatController.php`
-- `app/Http/Controllers/BracketsController.php`
-
-## Design System
-
-### Color Palette (Dark Theme — primary)
-- Background: `#0a0a0a` (body), `#161615` (cards/surfaces)
-- Text primary: `#EDEDEC`
-- Text secondary: `#A1A09A`
-- Text muted: `#706f6c`
-- Borders: `#3E3E3A` (dark), `#19140035` (light)
-- Hover borders: `#62605b`
-- Input backgrounds: `#1f1f1f`, hover `#2a2a2a`, focus `#2e2e2e`
-- Card shadows: `shadow-[inset_0px_0px_0px_1px_rgba(26,26,0,0.16)]` (light), `dark:shadow-[inset_0px_0px_0px_1px_#fffaed2d]` (dark)
-
-### Typography
-- Brand font: `font-brand` (My Soul from Google Fonts)
-- Body font: Instrument Sans from Bunny Fonts
-- Both fonts loaded in layout heads
-
-### Component Patterns
-- Rounded corners: `rounded-sm` (not rounded-md or rounded-lg)
-- Buttons use border styling with hover border changes, not background fills
-- Button hover effects: seafoam green (`hover:bg-[#134e45] hover:border-[#2dd4a8]`) or blue (`hover:bg-[#133050] hover:border-[#2da8d4]`)
-- Game cards on dashboard: centered title, entry count, Play/Edit/Delete action buttons with SVG icons and colored hover states
-- Forms use `<x-text-input>`, `<x-input-label>`, `<x-input-error>` components
-- No `<form>` wrapping issues — Alpine handles interactivity, forms use standard POST/PUT/DELETE
-
-### Responsive Breakpoints
-- Mobile: default (< 640px)
-- Tablet: `sm:` (640px), `md:` (768px), `lg:` (1024px)
-- Desktop: `xl:` (1280px+)
-- Note: `lg:` (1024px) is treated as TABLET for brackets game (iPad Pro), not desktop. Desktop starts at `xl:`.
-
-### Toast System
-- Dispatch: `$dispatch('toast', { message: '...', key: '{{ now()->timestamp }}' })`
-- Use `session('toast')` flash key (not `session('status')`) to avoid conflicts with Laravel's auth system
-- Always wrap in `setTimeout(() => ..., 300)` for page-load toasts
-- Toast component uses sessionStorage with timestamp key for deduplication
-
-### Loader
-- Pure vanilla JS (no Alpine) — critical for back/forward cache compatibility
-- Shows after 300ms delay on link clicks and form submissions
-- Uses `pageshow`/`pagehide` events to handle browser back button
-- The ship wheel SVG is self-contained in the component
-
-## User System
-
-### User Model Fields
-- Standard: name, email, password, email_verified_at
-- OAuth: provider_name, provider_id, avatar
-- Guest: is_guest (boolean, default false)
-- `$fillable`: name, email, password, is_guest
-
-### Guest Users
-- Created via `GuestController@store` with random email (`guest_xxx@guest.local`)
-- `is_guest = true` flag
-- Always logged in with `remember: true`
-- Can be converted to real accounts (both email/password and OAuth)
-- Cleaned up by `CleanupGuests` artisan command (scheduled daily, uses `created_at` threshold)
-- Guest users see "Create Account" and "Log In" in avatar dropdown instead of "Profile" and "Log Out"
-- Profile page hidden from guests
-
-### Auth Flow
-- All logins use `remember: true` (hidden input in login form, `Auth::login($user, true)` in OAuth)
-- `AuthenticatedSessionController@create` redirects non-guest authenticated users to dashboard
-- Login/register routes are outside `guest` middleware to allow guest user access
-- `bootstrap/app.php` middleware config is default (empty)
-
-## Database
-
-### Migrations
-Located in `database/migrations/`. Create new migrations for structural changes (new tables, new columns). Never for data — use seeders for that.
-
-### Seeders
-- `GameSeeder.php` — Contains all game types in a `$games` array. Uses `updateOrCreate`. Add new games here.
-- Run on production: `php artisan db:seed --class=GameSeeder --force`
-- Run via Laravel Cloud Commands tab in dashboard
+## Database, Seeders & Commands
+- Migrations in `database/migrations/` — structural changes only; never data (use seeders).
+- Seeders: `GameSeeder` (game types), `VocabularySeeder` (canonical ingredients/bottles, all
+  verified), plus demo seeders.
+- **Custom artisan commands:** `guests:cleanup`, `specs:normalize-bottles` (move proprietary products
+  out of the bottle field), `specs:backfill-vocabulary` (link existing specs to vocab; `--dry-run`),
+  `vocab:pending` / `vocab:verify` / `vocab:merge`.
 
 ## Deployment (Laravel Cloud)
-
-### Commands
-- Run artisan commands via Laravel Cloud dashboard → Commands tab
-- Migrations run automatically on deploy
-- Seeders must be run manually after deploy: `php artisan db:seed --class=GameSeeder --force`
-
-### Scheduled Tasks
-- Enable "Scheduler" toggle in Laravel Cloud dashboard for `guests:cleanup` to run daily
-- `CleanupGuests` command registered in `routes/console.php`
+- Run artisan via dashboard → **Commands tab**, **one command per run** (chaining two `php artisan …`
+  on one line fails). Migrations auto-run on deploy; seeders/data commands are manual.
+- **Vocabulary rollout order** (one at a time): `php artisan db:seed --class=VocabularySeeder --force`
+  → `php artisan specs:normalize-bottles` → `php artisan specs:backfill-vocabulary`. (`--force` is
+  needed for `db:seed` in production.)
+- **Scheduler:** enable the Scheduler toggle for the environment so `guests:cleanup`
+  (`Schedule::command('guests:cleanup')->daily()` in `routes/console.php`) runs.
 
 ## Common Gotchas
-- `fixed` positioning breaks inside flex containers — place fixed-position elements (toast, loader) as direct children of `<body>`, outside flex wrappers
-- `x-cloak` requires `[x-cloak] { display: none !important; }` in `app.css` (placed BEFORE `@tailwind` directives)
-- Alpine `x-for` template content loads after static HTML — use `x-cloak` on parent to prevent flash of unstyled content
-- Browser back button serves cached pages — loader uses `pageshow`/`pagehide` vanilla JS (not Alpine) to handle this
-- `@json` in `x-data` attributes breaks if data contains quotes — use `<script>` block with global variables instead
-- Session flash data (`session('status')`) can be re-flashed by Laravel's auth system — use custom keys like `session('toast')`
-- Chrome autofill styling override in `app.css` for dark theme inputs
-- View cache: always run `php artisan view:clear` after template changes if behavior seems stale
+- **Hotwire Turbo:** nav is SPA-style — init JS on `turbo:load`, tear down on `turbo:before-cache`;
+  use `data-turbo="false"` to opt a link/form out; redirects use 303.
+- **iOS input zoom:** `@media (pointer:coarse){ input,textarea,select{ font-size:16px !important } }`
+  (the `!important` beats class-scoped sizes).
+- **CSS cascade:** a same-specificity hide rule must come AFTER the default to win (bit us on
+  `.sp-bell` mobile-hide).
+- `@json` is fine inside a `<script>` block; it breaks only inside `x-data`/HTML attributes with
+  quotes.
+- Cross-DB (SQLite/PG): filter JSON columns via `lower(cast(tags as text))`, not `lower(tags)`.
+- `fixed` positioning breaks inside flex — `<x-toast>`/loader go as direct children of `<body>`.
+- `x-cloak` needs `[x-cloak]{display:none!important}` BEFORE `@tailwind` in `app.css`.
+- Run `php artisan view:clear` after Blade changes if behavior seems stale.
+- **Known test baseline:** `php artisan test` has **3 pre-existing failures** unrelated to current
+  work (ExampleTest's `specs` smoke test + 2 ProfileTest username cases). Everything else should pass.
