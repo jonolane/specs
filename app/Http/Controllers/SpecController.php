@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Bottle;
 use App\Models\Drink;
+use App\Models\Ingredient;
 use App\Models\Spec;
 use App\Models\SpecSend;
 use App\Models\User;
@@ -193,13 +195,15 @@ class SpecController extends Controller
             }
         }
 
-        return view('specs.create', compact('from', 'prefillTitle', 'prefillDrink'));
+        $vocab = $this->vocabularyPayload();
+
+        return view('specs.create', compact('from', 'prefillTitle', 'prefillDrink', 'vocab'));
     }
 
     public function store(Request $request)
     {
         $validated = $this->validateSpec($request);
-        $ingredients = $this->cleanIngredients($validated['ingredients'] ?? []);
+        $ingredients = $this->resolveVocabulary($this->cleanIngredients($validated['ingredients'] ?? []));
 
         if (empty($ingredients)) {
             return back(303)->withErrors(['ingredients' => 'Add at least one ingredient.'])->withInput();
@@ -262,7 +266,9 @@ class SpecController extends Controller
 
         $spec->load(['ingredients', 'drink']);
 
-        return view('specs.create', compact('spec'));
+        $vocab = $this->vocabularyPayload();
+
+        return view('specs.create', compact('spec', 'vocab'));
     }
 
     public function update(Request $request, Spec $spec)
@@ -270,7 +276,7 @@ class SpecController extends Controller
         abort_unless($spec->user_id === auth()->id(), 403);
 
         $validated = $this->validateSpec($request);
-        $ingredients = $this->cleanIngredients($validated['ingredients'] ?? []);
+        $ingredients = $this->resolveVocabulary($this->cleanIngredients($validated['ingredients'] ?? []));
 
         if (empty($ingredients)) {
             return back(303)->withErrors(['ingredients' => 'Add at least one ingredient.'])->withInput();
@@ -434,14 +440,100 @@ class SpecController extends Controller
     {
         foreach ($ingredients as $i => $ingredient) {
             $spec->ingredients()->create([
-                'amount'      => $ingredient['amount'],
-                'unit'        => $ingredient['unit'],
-                'spirit_type' => $ingredient['spirit_type'] !== '' ? $ingredient['spirit_type'] : null,
-                'bottle'      => $ingredient['bottle'],
-                'is_custom'   => $ingredient['is_custom'],
-                'position'    => $i,
+                'amount'        => $ingredient['amount'],
+                'unit'          => $ingredient['unit'],
+                'spirit_type'   => $ingredient['spirit_type'] !== '' ? $ingredient['spirit_type'] : null,
+                'bottle'        => $ingredient['bottle'],
+                'ingredient_id' => $ingredient['ingredient_id'] ?? null,
+                'bottle_id'     => $ingredient['bottle_id'] ?? null,
+                'is_custom'     => $ingredient['is_custom'],
+                'position'      => $i,
             ]);
         }
+    }
+
+    // Link each cleaned row to a canonical vocabulary entry (creating unverified ones for unknowns),
+    // and rewrite the stored strings to the canonical spelling/casing. This is what makes customs
+    // "remembered" and keeps "aperol" / "Aperol" / "APEROL" collapsing to one record.
+    protected function resolveVocabulary(array $ingredients): array
+    {
+        $uid = auth()->id();
+
+        return array_map(function ($row) use ($uid) {
+            $row['ingredient_id'] = null;
+            $row['bottle_id'] = null;
+
+            if (($row['spirit_type'] ?? '') !== '') {
+                $ing = $this->resolveIngredient($row['spirit_type'], $uid);
+                $row['spirit_type'] = $ing->name;      // canonical casing
+                $row['ingredient_id'] = $ing->id;
+            }
+
+            if (($row['bottle'] ?? null) !== null) {
+                $bot = $this->resolveBottle($row['bottle'], $row['ingredient_id'], $uid);
+                $row['bottle'] = $bot->name;
+                $row['bottle_id'] = $bot->id;
+            }
+
+            return $row;
+        }, $ingredients);
+    }
+
+    protected function resolveIngredient(string $name, ?int $uid): Ingredient
+    {
+        return Ingredient::firstOrCreate(
+            ['key' => Ingredient::keyFor($name)],
+            ['name' => $this->titleCase($name), 'verified' => false, 'created_by_user_id' => $uid]
+        );
+    }
+
+    protected function resolveBottle(string $name, ?int $ingredientId, ?int $uid): Bottle
+    {
+        $bot = Bottle::firstOrCreate(
+            ['key' => Bottle::keyFor($name)],
+            ['name' => $this->titleCase($name), 'ingredient_id' => $ingredientId, 'verified' => false, 'created_by_user_id' => $uid]
+        );
+
+        // Backfill the brand→ingredient link if we now know it and the bottle didn't have one.
+        if ($ingredientId && ! $bot->ingredient_id) {
+            $bot->ingredient_id = $ingredientId;
+            $bot->save();
+        }
+
+        return $bot;
+    }
+
+    // Title-case a custom name for a new vocabulary row. "fancy foam" -> "Fancy Foam".
+    protected function titleCase(string $name): string
+    {
+        return mb_convert_case(preg_replace('/\s+/', ' ', trim($name)), MB_CASE_TITLE, 'UTF-8');
+    }
+
+    // Verified vocabulary shaped for the create/edit form's autocomplete.
+    protected function vocabularyPayload(): array
+    {
+        $ingredients = Ingredient::where('verified', true)->orderBy('name')->get(['name', 'kind']);
+
+        $byKind = [];
+        foreach ($ingredients as $ing) {
+            $byKind[$ing->kind ?: 'other'][] = $ing->name;
+        }
+
+        $bottles = Bottle::where('verified', true)
+            ->with('ingredient:id,name')->orderBy('name')->get();
+
+        $bottlesByIngredient = [];
+        $allBottles = [];
+        foreach ($bottles as $b) {
+            $allBottles[$b->name] = true;
+            if ($b->ingredient) {
+                $bottlesByIngredient[$b->ingredient->name][] = $b->name;
+            }
+        }
+        $allBottles = array_keys($allBottles);
+        sort($allBottles);
+
+        return ['byKind' => $byKind, 'bottlesByIngredient' => $bottlesByIngredient, 'allBottles' => $allBottles];
     }
 
     // Recompute and persist a spec's derived style tags.

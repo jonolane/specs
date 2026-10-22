@@ -154,58 +154,33 @@
     /* ---------- suggestion lists (mock what a spirits API would return) ---------- */
     const CATEGORIES = ['Agave','Aperitivo','Bourbon','Brandy','Classics','Coffee','Gin','Rum','Sours','Tiki','Zero-proof'];
     const GLASSES = ['Collins','Coupe','Flute','Highball','Martini','Nick & Nora','Rocks','Wine'];
-    const SPIRITS = ['Agave Syrup','Aged Rum','Amaretto','Amaro Averna','Amaro Montenegro','Amaro Nonino','Angostura Bitters','Aperol','Bénédictine','Blanc Vermouth','Blanco Tequila','Bourbon','Cachaça','Campari','Cocchi Americano','Coffee Liqueur','Cognac','Cranberry Juice','Cynar','Demerara Syrup','Drambuie','Dry Vermouth','Egg White','Fernet-Branca','Galliano','Gin','Grapefruit Juice','Green Chartreuse','Grenadine','Honey Syrup','Irish Whiskey','Lemon Juice','Lillet Blanc','Lime Juice','Maraschino Liqueur','Mezcal','Orange Bitters','Orange Curaçao','Orange Juice','Orgeat','Peychaud’s Bitters','Pineapple Juice','Pisco','Reposado Tequila','Rye Whiskey','Scotch','Simple Syrup','Soda Water','St-Germain','Suze','Sweet Vermouth','Triple Sec','Vodka','White Rum','Yellow Chartreuse'];
+    // Verified vocabulary served from the DB (ingredients grouped by kind + bottles).
+    const VOCAB = @json($vocab);
+    const BOTTLES = VOCAB.bottlesByIngredient;              // { "Gin": ["Beefeater", …], … }
+    const ALL_BOTTLES = VOCAB.allBottles;                   // de-duped + alphabetized server-side
+    const ALL_ING = Object.values(VOCAB.byKind).flat();     // every known ingredient name
+    // Which ingredient kinds to suggest for each measure.
+    const UNIT_KINDS = { dash:['bitters','other'], drop:['bitters','other'], bsp:['syrup','spirit'], tsp:['syrup','spirit'], top:['top'], whole:['count'] };
+    function ingKinds(unit){ return UNIT_KINDS[unit] || ['spirit','juice','syrup']; }
     // Ingredients where the name IS the product (single-maker liqueurs/amari). When one of these is
     // the ingredient, there's no separate "brand" to choose — the bottle field gets disabled below.
     // Sourced from config('specs.proprietary_ingredients') so the form, the promote logic, and the
     // `specs:normalize-bottles` command all agree.
     const PROPRIETARY = new Set(@json(config('specs.proprietary_ingredients')).map(s => s.toLowerCase()));
-    const BOTTLES = {
-      'Bourbon':['Buffalo Trace','Eagle Rare','Four Roses','Maker’s Mark','Wild Turkey 101','Woodford Reserve'],
-      'Rye Whiskey':['Michter’s Rye','Old Overholt','Rittenhouse','Sazerac Rye','WhistlePig 10'],
-      'Gin':['Beefeater','Fords','Hendrick’s','Plymouth','Sipsmith','Tanqueray'],
-      'Sweet Vermouth':['Carpano Antica','Cocchi di Torino','Dolin Rouge','Punt e Mes'],
-      'Dry Vermouth':['Dolin Dry','Martini Extra Dry','Noilly Prat'],
-      'Blanco Tequila':['Espolòn Blanco','Fortaleza Blanco','Ocho Blanco'],
-      'Mezcal':['Banhez','Del Maguey Vida','Montelobos'],
-      'Aged Rum':['Appleton 12','El Dorado 12','Plantation OFTD'],
-      'White Rum':['Bacardí','Flor de Caña 4','Plantation 3 Stars','Probitas'],
-      'Cognac':['H by Hine','Pierre Ferrand 1840','Rémy Martin VSOP'],
-      'Reposado Tequila':['Espolòn Reposado','Fortaleza Reposado','Siete Leguas Reposado'],
-      'Scotch':['Famous Grouse','Johnnie Walker Black','Laphroaig 10','Monkey Shoulder'],
-      'Irish Whiskey':['Bushmills','Jameson','Powers','Redbreast 12'],
-      'Vodka':['Absolut','Grey Goose','Ketel One','Smirnoff','Tito’s'],
-      'Triple Sec':['Cointreau','Combier','Grand Marnier','Pierre Ferrand Dry Curaçao'],
-      'Blanc Vermouth':['Cocchi Bianco','Dolin Blanc','Martini Bianco'],
-      'Coffee Liqueur':['Kahlúa','Mr Black','Tia Maria'],
-      'Amaretto':['Disaronno','Lazzaroni','Luxardo Amaretto'],
-      'Cachaça':['Avuá','Leblon','Novo Fogo'],
-      'Pisco':['Barsol','Capel','Macchu Pisco'],
-    };
-    // Flat, de-duped, alphabetized fallback shown in the bottle field before an ingredient is chosen.
-    const ALL_BOTTLES = [...new Set(Object.values(BOTTLES).flat())].sort((a, b) => a.localeCompare(b));
     const METHODS = ['Stirred','Shaken','Dry shake','Built in glass','Muddled','Rolled','Blended','Swizzled','Thrown'];
     const GARNISHES = ['Orange twist','Lemon twist','Expressed orange peel','Flamed orange peel','Luxardo cherry','Brandied cherry','Olive','Lime wheel','Lemon wheel','Mint sprig','Grapefruit peel','None'];
 
-    // dash-measured ingredients — mostly bitters, plus the non-bitters tail
-    const DASH_INGREDIENTS = ['Angostura Bitters','Peychaud’s Bitters','Orange Bitters','Chocolate Bitters','Mole Bitters','Celery Bitters','Aromatic Bitters','Grapefruit Bitters','Cardamom Bitters','Black Walnut Bitters','Absinthe','Saline Solution','Orange Flower Water','Rosewater','Vanilla Extract','Worcestershire Sauce','Hot Sauce'];
-    // barspoon/tsp-measured ingredients — syrups & small pours of liqueurs (these keep an optional brand)
-    const BARSPOON_INGREDIENTS = ['Demerara Syrup','Simple Syrup','Rich Simple Syrup','Honey Syrup','Agave Syrup','Maple Syrup','Grenadine','Orgeat','Falernum','Sugar','Maraschino Liqueur','Green Chartreuse','Yellow Chartreuse','Bénédictine','Absinthe','Crème de Cacao','Crème de Violette','Grand Marnier','Allspice Dram'];
-    // "top with" ingredients — the fizzy/wine pour that fills the glass (brand can matter: Fever-Tree, a specific prosecco)
-    const TOP_INGREDIENTS = ['Soda Water','Club Soda','Tonic Water','Prosecco','Champagne','Sparkling Wine','Ginger Beer','Ginger Ale','Lemon-Lime Soda','Cola','Grapefruit Soda'];
-    // counted ingredients — whole items, not poured
-    const COUNT_INGREDIENTS = ['Egg White','Whole Egg','Egg Yolk','Sugar Cube','Mint Leaves','Mint Sprig','Lime Wedge','Lemon Wedge','Orange Slice','Cucumber Slice','Strawberry','Raspberry','Luxardo Cherry'];
-
-    // Every known ingredient name, for tidying free text on commit.
-    const ALL_ING = [...new Set([...SPIRITS, ...DASH_INGREDIENTS, ...BARSPOON_INGREDIENTS, ...TOP_INGREDIENTS, ...COUNT_INGREDIENTS])];
     // Trim + collapse runs of whitespace. "aperol   " -> "aperol".
     function cleanStr(v){ return (v || '').trim().replace(/\s+/g, ' '); }
+    // Title-case a custom value so it matches the Title-Case vocabulary. "fancy foam" -> "Fancy Foam".
+    // Capitalizes after spaces, hyphens, slashes and apostrophes (mirrors the server's mb title-case).
+    function titleCase(s){ return cleanStr(s).toLowerCase().replace(/(^|[\s\-\/'])(\p{L})/gu, (m, b, c) => b + c.toUpperCase()); }
     // Clean, then snap to the known entry's canonical spelling/casing if one matches (case-insensitive).
-    // "aperol   " -> "Aperol". A genuine custom value keeps the user's (cleaned) text.
+    // "aperol   " -> "Aperol". A genuine custom value is title-cased for consistency.
     function canon(v, list){
       const c = cleanStr(v);
       const hit = list.find(o => o.toLowerCase() === c.toLowerCase());
-      return hit || c;
+      return hit || titleCase(c);
     }
 
     // Bar-friendly snap points (includes thirds): ¼ ⅓ ½ ⅔ ¾ + wholes.
@@ -305,8 +280,8 @@
       const hCustom = el('input'); hCustom.type='hidden'; hCustom.name='ingredients['+idx+'][custom]'; hCustom.value = data.spiritCustom ? '1' : '0';
 
       const main = el('div','sp-ing-main');
-      const sfw = el('div','sp-fw'); sfw.innerHTML = '<input class="sp-input" name="ingredients['+idx+'][spirit_type]" placeholder="Ingredient — e.g. Bourbon, Angostura" autocomplete="off"><div class="sp-cmenu"></div>';
-      const bfw = el('div','sp-fw'); bfw.innerHTML = '<input class="sp-input" name="ingredients['+idx+'][bottle]" placeholder="Brand / bottle (optional)" autocomplete="off"><div class="sp-cmenu"></div>';
+      const sfw = el('div','sp-fw'); sfw.innerHTML = '<input class="sp-input" name="ingredients['+idx+'][spirit_type]" placeholder="Ingredient — e.g. Bourbon, Angostura" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false"><div class="sp-cmenu"></div>';
+      const bfw = el('div','sp-fw'); bfw.innerHTML = '<input class="sp-input" name="ingredients['+idx+'][bottle]" placeholder="Brand / bottle (optional)" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false"><div class="sp-cmenu"></div>';
       main.appendChild(sfw); main.appendChild(bfw);
 
       const rm = el('button','sp-rm'); rm.type='button'; rm.setAttribute('aria-label','Remove ingredient');
@@ -318,14 +293,7 @@
       row._amt = amt; row._hAmt = hAmt; row._hUnit = hUnit; row._hCustom = hCustom; row._sfw = sfw; row._bfw = bfw;
 
       // The ingredient field offers bitters when the unit is dash, spirits otherwise.
-      const ingOptions = () => {
-        const u = data.unit;
-        if(u==='dash' || u==='drop') return DASH_INGREDIENTS;
-        if(u==='bsp' || u==='tsp') return BARSPOON_INGREDIENTS;
-        if(u==='top') return TOP_INGREDIENTS;
-        if(u==='whole') return COUNT_INGREDIENTS;
-        return SPIRITS;
-      };
+      const ingOptions = () => ingKinds(data.unit).flatMap(k => VOCAB.byKind[k] || []);
       attachCombo(sfw, {getOptions:ingOptions, allowCustom:true, showAllOnFocus:true, onChange:(v,custom)=>{
         // Live typing tracks the raw value; tidy-up happens on commit.
         data.spirit = v;
