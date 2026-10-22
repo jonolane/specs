@@ -196,6 +196,18 @@
     // counted ingredients — whole items, not poured
     const COUNT_INGREDIENTS = ['Egg White','Whole Egg','Egg Yolk','Sugar Cube','Mint Leaves','Mint Sprig','Lime Wedge','Lemon Wedge','Orange Slice','Cucumber Slice','Strawberry','Raspberry','Luxardo Cherry'];
 
+    // Every known ingredient name, for tidying free text on commit.
+    const ALL_ING = [...new Set([...SPIRITS, ...DASH_INGREDIENTS, ...BARSPOON_INGREDIENTS, ...TOP_INGREDIENTS, ...COUNT_INGREDIENTS])];
+    // Trim + collapse runs of whitespace. "aperol   " -> "aperol".
+    function cleanStr(v){ return (v || '').trim().replace(/\s+/g, ' '); }
+    // Clean, then snap to the known entry's canonical spelling/casing if one matches (case-insensitive).
+    // "aperol   " -> "Aperol". A genuine custom value keeps the user's (cleaned) text.
+    function canon(v, list){
+      const c = cleanStr(v);
+      const hit = list.find(o => o.toLowerCase() === c.toLowerCase());
+      return hit || c;
+    }
+
     // Bar-friendly snap points (includes thirds): ¼ ⅓ ½ ⅔ ¾ + wholes.
     const FR_STEPS = [0, 0.25, 0.333, 0.5, 0.667, 0.75];
     function genSnaps(min, max){
@@ -315,27 +327,38 @@
         return SPIRITS;
       };
       attachCombo(sfw, {getOptions:ingOptions, allowCustom:true, showAllOnFocus:true, onChange:(v,custom)=>{
+        // Live typing tracks the raw value; tidy-up happens on commit.
         data.spirit = v;
-        const known = ingOptions().some(s=>s.toLowerCase()===v.toLowerCase());
-        data.spiritCustom = custom && !known;
-        hCustom.value = data.spiritCustom ? '1' : '0';
         sfw.querySelector('.sp-input').value = v;
+        refreshBottleState(row);
+      }, onCommit:(v)=>{
+        // On commit, trim/collapse and snap to the canonical name/casing if it's a known ingredient.
+        const cv = canon(v, ALL_ING);
+        data.spirit = cv;
+        sfw.querySelector('.sp-input').value = cv;
+        data.spiritCustom = ! ALL_ING.some(s => s.toLowerCase() === cv.toLowerCase());
+        hCustom.value = data.spiritCustom ? '1' : '0';
         refreshBottleState(row);
       }});
       attachCombo(bfw, {getOptions:()=> (BOTTLES[data.spirit] || ALL_BOTTLES), allowCustom:true, showAllOnFocus:true, onChange:(v)=>{
         // Live typing just tracks the value — no promotion mid-keystroke.
         data.bottle = v; bfw.querySelector('.sp-input').value = v;
       }, onCommit:(v)=>{
-        // Only once the value is committed (pick a suggestion, click "Add", or click away): if a
-        // single-maker product was entered as the bottle and no ingredient is set yet, it really
-        // belongs in the ingredient field — move it there and disable the bottle.
-        if(PROPRIETARY.has((v||'').trim().toLowerCase()) && !(data.spirit||'').trim()){
-          data.spirit = v;
-          sfw.querySelector('.sp-input').value = v;
+        // On commit: if a single-maker product was entered as the bottle and no ingredient is set
+        // yet, it really belongs in the ingredient field — move it there (canonicalized) and disable
+        // the bottle. Otherwise just tidy the bottle text to its canonical spelling/casing.
+        if(PROPRIETARY.has(cleanStr(v).toLowerCase()) && !(data.spirit||'').trim()){
+          const cs = canon(v, ALL_ING);
+          data.spirit = cs;
+          sfw.querySelector('.sp-input').value = cs;
           data.bottle = '';
           bfw.querySelector('.sp-input').value = '';
           refreshBottleState(row);
+          return;
         }
+        const cv = canon(v, ALL_BOTTLES);
+        data.bottle = cv;
+        bfw.querySelector('.sp-input').value = cv;
       }});
 
       sfw.querySelector('.sp-input').value = data.spirit;

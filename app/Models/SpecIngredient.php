@@ -14,6 +14,8 @@ class SpecIngredient extends Model
         'unit',
         'spirit_type',
         'bottle',
+        'ingredient_id',
+        'bottle_id',
         'is_custom',
         'position',
     ];
@@ -22,6 +24,14 @@ class SpecIngredient extends Model
         'amount'    => 'float',
         'is_custom' => 'boolean',
     ];
+
+    public function ingredient() {
+        return $this->belongsTo(Ingredient::class);
+    }
+
+    public function bottleRef() {
+        return $this->belongsTo(Bottle::class, 'bottle_id');
+    }
 
     // Short unit code => display label (singular).
     protected const UNIT_LABELS = [

@@ -412,12 +412,16 @@ class SpecController extends Controller
     // Normalize rows and drop any that name neither a spirit type nor a bottle.
     protected function cleanIngredients(array $ingredients): array
     {
+        // Trim + collapse internal whitespace, so "aperol   " never lands as-is (safety net for the
+        // client-side tidy-up). Returns '' for an empty value.
+        $tidy = fn ($v) => preg_replace('/\s+/', ' ', trim((string) ($v ?? '')));
+
         return collect($ingredients)
             ->map(fn ($row) => [
                 'amount'      => isset($row['amount']) && $row['amount'] !== '' ? (float) $row['amount'] : null,
                 'unit'        => isset($row['unit']) && $row['unit'] !== '' ? trim((string) $row['unit']) : null,
-                'spirit_type' => isset($row['spirit_type']) ? trim((string) $row['spirit_type']) : '',
-                'bottle'      => isset($row['bottle']) && trim((string) $row['bottle']) !== '' ? trim((string) $row['bottle']) : null,
+                'spirit_type' => $tidy($row['spirit_type'] ?? null),
+                'bottle'      => $tidy($row['bottle'] ?? null) !== '' ? $tidy($row['bottle'] ?? null) : null,
                 'is_custom'   => filter_var($row['custom'] ?? false, FILTER_VALIDATE_BOOLEAN),
             ])
             ->filter(fn ($row) => $row['spirit_type'] !== '' || $row['bottle'] !== null)
