@@ -55,4 +55,20 @@ return [
     */
     'social' => (bool) env('SPECS_SOCIAL', true),
 
+    /*
+    | proprietary_ingredients — single-maker products where the name IS the product
+    | (there's no separate "brand" to pick). The spec form disables the Bottle field
+    | when one of these is the ingredient, and promotes it out of the Bottle field if
+    | someone enters it there. The `specs:normalize-bottles` command uses this same
+    | list to tidy any existing rows. Spelling variants are included so DB matching is
+    | forgiving. This is the single source of truth — the form reads it via config.
+    */
+    'proprietary_ingredients' => [
+        'Campari', 'Aperol', 'Cynar', 'Fernet-Branca', 'Fernet Branca',
+        'Averna', 'Amaro Averna', 'Amaro Nonino', 'Nonino', 'Amaro Montenegro',
+        'Montenegro', 'Suze', 'Galliano', 'Green Chartreuse', 'Yellow Chartreuse',
+        'Chartreuse', 'Bénédictine', 'Benedictine', 'Drambuie', 'St-Germain',
+        'St Germain', 'Lillet Blanc', 'Cocchi Americano',
+    ],
+
 ];

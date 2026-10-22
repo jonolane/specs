@@ -16,7 +16,7 @@
       <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
     @else
       <div style="min-height:90px; display:grid; place-items:center; text-align:center; border:1px dashed var(--sp-border-hi); border-radius:var(--sp-radius-sm); background:var(--sp-surface-2); padding:14px; font-size:12.5px; color:var(--sp-text-3);">
-        <span><strong style="color:var(--sp-text-2);">Ad slot</strong> — set <code>ADSENSE_CLIENT</code> &amp; <code>ADSENSE_SLOT</code> in production to serve live ads.</span>
+        <span>Ads will appear here once Specs is live &mdash; they help keep Specs free.</span>
       </div>
     @endif
   </div>

@@ -154,20 +154,36 @@
     /* ---------- suggestion lists (mock what a spirits API would return) ---------- */
     const CATEGORIES = ['Agave','Aperitivo','Bourbon','Brandy','Classics','Coffee','Gin','Rum','Sours','Tiki','Zero-proof'];
     const GLASSES = ['Collins','Coupe','Flute','Highball','Martini','Nick & Nora','Rocks','Wine'];
-    const SPIRITS = ['Bourbon','Rye Whiskey','Scotch','Irish Whiskey','Gin','London Dry Gin','Vodka','Blanco Tequila','Reposado Tequila','Mezcal','White Rum','Aged Rum','Cognac','Sweet Vermouth','Dry Vermouth','Campari','Aperol','Maraschino Liqueur','Triple Sec','Orange Curaçao','Green Chartreuse','Angostura Bitters','Orange Bitters','Peychaud’s Bitters','Simple Syrup','Demerara Syrup','Lime Juice','Lemon Juice','Egg White','Soda Water'];
+    const SPIRITS = ['Agave Syrup','Aged Rum','Amaretto','Amaro Averna','Amaro Montenegro','Amaro Nonino','Angostura Bitters','Aperol','Bénédictine','Blanc Vermouth','Blanco Tequila','Bourbon','Cachaça','Campari','Cocchi Americano','Coffee Liqueur','Cognac','Cranberry Juice','Cynar','Demerara Syrup','Drambuie','Dry Vermouth','Egg White','Fernet-Branca','Galliano','Gin','Grapefruit Juice','Green Chartreuse','Grenadine','Honey Syrup','Irish Whiskey','Lemon Juice','Lillet Blanc','Lime Juice','Maraschino Liqueur','Mezcal','Orange Bitters','Orange Curaçao','Orange Juice','Orgeat','Peychaud’s Bitters','Pineapple Juice','Pisco','Reposado Tequila','Rye Whiskey','Scotch','Simple Syrup','Soda Water','St-Germain','Suze','Sweet Vermouth','Triple Sec','Vodka','White Rum','Yellow Chartreuse'];
+    // Ingredients where the name IS the product (single-maker liqueurs/amari). When one of these is
+    // the ingredient, there's no separate "brand" to choose — the bottle field gets disabled below.
+    // Sourced from config('specs.proprietary_ingredients') so the form, the promote logic, and the
+    // `specs:normalize-bottles` command all agree.
+    const PROPRIETARY = new Set(@json(config('specs.proprietary_ingredients')).map(s => s.toLowerCase()));
     const BOTTLES = {
-      'Bourbon':['Buffalo Trace','Eagle Rare','Woodford Reserve','Maker’s Mark','Four Roses','Wild Turkey 101'],
-      'Rye Whiskey':['Rittenhouse','Sazerac Rye','Michter’s Rye','Old Overholt','WhistlePig 10'],
-      'Gin':['Tanqueray','Beefeater','Hendrick’s','Plymouth','Sipsmith'],
-      'London Dry Gin':['Tanqueray','Beefeater','Fords'],
+      'Bourbon':['Buffalo Trace','Eagle Rare','Four Roses','Maker’s Mark','Wild Turkey 101','Woodford Reserve'],
+      'Rye Whiskey':['Michter’s Rye','Old Overholt','Rittenhouse','Sazerac Rye','WhistlePig 10'],
+      'Gin':['Beefeater','Fords','Hendrick’s','Plymouth','Sipsmith','Tanqueray'],
       'Sweet Vermouth':['Carpano Antica','Cocchi di Torino','Dolin Rouge','Punt e Mes'],
-      'Dry Vermouth':['Dolin Dry','Noilly Prat','Martini Extra Dry'],
-      'Campari':['Campari'],'Aperol':['Aperol'],
-      'Blanco Tequila':['Ocho Blanco','Fortaleza Blanco','Espolòn Blanco'],
-      'Mezcal':['Del Maguey Vida','Banhez','Montelobos'],
+      'Dry Vermouth':['Dolin Dry','Martini Extra Dry','Noilly Prat'],
+      'Blanco Tequila':['Espolòn Blanco','Fortaleza Blanco','Ocho Blanco'],
+      'Mezcal':['Banhez','Del Maguey Vida','Montelobos'],
       'Aged Rum':['Appleton 12','El Dorado 12','Plantation OFTD'],
-      'Cognac':['Pierre Ferrand 1840','H by Hine','Rémy Martin VSOP'],
+      'White Rum':['Bacardí','Flor de Caña 4','Plantation 3 Stars','Probitas'],
+      'Cognac':['H by Hine','Pierre Ferrand 1840','Rémy Martin VSOP'],
+      'Reposado Tequila':['Espolòn Reposado','Fortaleza Reposado','Siete Leguas Reposado'],
+      'Scotch':['Famous Grouse','Johnnie Walker Black','Laphroaig 10','Monkey Shoulder'],
+      'Irish Whiskey':['Bushmills','Jameson','Powers','Redbreast 12'],
+      'Vodka':['Absolut','Grey Goose','Ketel One','Smirnoff','Tito’s'],
+      'Triple Sec':['Cointreau','Combier','Grand Marnier','Pierre Ferrand Dry Curaçao'],
+      'Blanc Vermouth':['Cocchi Bianco','Dolin Blanc','Martini Bianco'],
+      'Coffee Liqueur':['Kahlúa','Mr Black','Tia Maria'],
+      'Amaretto':['Disaronno','Lazzaroni','Luxardo Amaretto'],
+      'Cachaça':['Avuá','Leblon','Novo Fogo'],
+      'Pisco':['Barsol','Capel','Macchu Pisco'],
     };
+    // Flat, de-duped, alphabetized fallback shown in the bottle field before an ingredient is chosen.
+    const ALL_BOTTLES = [...new Set(Object.values(BOTTLES).flat())].sort((a, b) => a.localeCompare(b));
     const METHODS = ['Stirred','Shaken','Dry shake','Built in glass','Muddled','Rolled','Blended','Swizzled','Thrown'];
     const GARNISHES = ['Orange twist','Lemon twist','Expressed orange peel','Flamed orange peel','Luxardo cherry','Brandied cherry','Olive','Lime wheel','Lemon wheel','Mint sprig','Grapefruit peel','None'];
 
@@ -222,7 +238,7 @@
     const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 
     /* ---------- generic combobox / autocomplete ---------- */
-    function attachCombo(fw, {getOptions, allowCustom=true, showAllOnFocus=false, onChange}){
+    function attachCombo(fw, {getOptions, allowCustom=true, showAllOnFocus=false, onChange, onCommit}){
       const input = fw.querySelector('.sp-input');
       const menu = fw.querySelector('.sp-cmenu');
       function render(){
@@ -232,13 +248,13 @@
         menu.innerHTML = '';
         list.slice(0,40).forEach(o => {
           const d = el('div','sp-copt'); d.textContent = o;
-          d.addEventListener('mousedown', e => { e.preventDefault(); input.value = o; close(); onChange && onChange(o,false); });
+          d.addEventListener('mousedown', e => { e.preventDefault(); input.value = o; close(); onChange && onChange(o,false); onCommit && onCommit(o); });
           menu.appendChild(d);
         });
         const exact = opts.some(o => o.toLowerCase() === val.toLowerCase());
         if(allowCustom && val !== '' && !exact){
           const d = el('div','sp-copt custom'); d.innerHTML = 'Add “'+val+'” <span class="tagq">custom</span>';
-          d.addEventListener('mousedown', e => { e.preventDefault(); close(); onChange && onChange(val,true); });
+          d.addEventListener('mousedown', e => { e.preventDefault(); close(); onChange && onChange(val,true); onCommit && onCommit(val); });
           menu.appendChild(d);
         }
         menu.classList.toggle('open', menu.children.length>0);
@@ -247,6 +263,7 @@
       input.addEventListener('focus', render);
       input.addEventListener('input', () => { render(); onChange && onChange(input.value, true); });
       input.addEventListener('click', render);
+      input.addEventListener('blur', () => { onCommit && onCommit(input.value); });
       fw._close = close;
       return { input };
     }
@@ -303,9 +320,22 @@
         data.spiritCustom = custom && !known;
         hCustom.value = data.spiritCustom ? '1' : '0';
         sfw.querySelector('.sp-input').value = v;
+        refreshBottleState(row);
       }});
-      attachCombo(bfw, {getOptions:()=> (BOTTLES[data.spirit] || Object.values(BOTTLES).flat()), allowCustom:true, showAllOnFocus:true, onChange:(v)=>{
+      attachCombo(bfw, {getOptions:()=> (BOTTLES[data.spirit] || ALL_BOTTLES), allowCustom:true, showAllOnFocus:true, onChange:(v)=>{
+        // Live typing just tracks the value — no promotion mid-keystroke.
         data.bottle = v; bfw.querySelector('.sp-input').value = v;
+      }, onCommit:(v)=>{
+        // Only once the value is committed (pick a suggestion, click "Add", or click away): if a
+        // single-maker product was entered as the bottle and no ingredient is set yet, it really
+        // belongs in the ingredient field — move it there and disable the bottle.
+        if(PROPRIETARY.has((v||'').trim().toLowerCase()) && !(data.spirit||'').trim()){
+          data.spirit = v;
+          sfw.querySelector('.sp-input').value = v;
+          data.bottle = '';
+          bfw.querySelector('.sp-input').value = '';
+          refreshBottleState(row);
+        }
       }});
 
       sfw.querySelector('.sp-input').value = data.spirit;
@@ -344,6 +374,26 @@
         else if(u === 'bsp' || u === 'tsp') sIn.placeholder = 'Ingredient — e.g. Demerara Syrup, Maraschino';
         else sIn.placeholder = 'Ingredient — e.g. Bourbon, Lime Juice';
         row._bfw.style.display = '';
+      }
+      refreshBottleState(row);
+    }
+    // When the ingredient is a single-maker product (Campari, Cynar, Bénédictine…), the brand IS the
+    // ingredient — so clear and disable the bottle field rather than invite an inconsistent entry.
+    function refreshBottleState(row){
+      if(!row || !row._bfw) return;
+      const u = row._data.unit;
+      const small = (u === 'dash' || u === 'drop');   // already hidden by updateRowMode
+      const prop = PROPRIETARY.has((row._data.spirit || '').trim().toLowerCase());
+      const bIn = row._bfw.querySelector('.sp-input');
+      if(prop && !small){
+        if(row._data.bottle){ row._data.bottle = ''; bIn.value = ''; }
+        bIn.disabled = true;
+        bIn.placeholder = 'No separate brand needed';
+        row._bfw.classList.add('is-disabled');
+      } else {
+        bIn.disabled = false;
+        bIn.placeholder = 'Brand / bottle (optional)';
+        row._bfw.classList.remove('is-disabled');
       }
     }
     $('#addIng').addEventListener('click', () => makeIngredient({amt:1, unit:'oz'}));
