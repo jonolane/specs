@@ -54,7 +54,7 @@
 
   {{-- Apply saved theme before paint to avoid a flash --}}
   <script>
-    (function(){ try { var t = localStorage.getItem('sp-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch(e){} })();
+    (function(){ var t = 'dark'; try { t = localStorage.getItem('sp-theme') || 'dark'; } catch(e){} document.documentElement.setAttribute('data-theme', t); })();
   </script>
 
   @vite(['resources/css/app.css', 'resources/js/app.js'])
