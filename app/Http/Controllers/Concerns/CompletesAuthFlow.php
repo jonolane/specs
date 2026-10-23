@@ -25,7 +25,8 @@ trait CompletesAuthFlow
         $user = auth()->user();
         $target = null;
 
-        // 1) Invite acceptance → mutual follow (Friends) + notify the inviter.
+        // 1) Invite acceptance → mutual follow (Friends) + notify both sides. The new user lands on
+        //    the home feed (not the inviter's profile); the "now friends" bell note carries the context.
         if ($inviterId = session()->pull('invited_by')) {
             $inviter = User::find($inviterId);
             if ($inviter && $inviter->id !== $user->id) {
@@ -33,7 +34,6 @@ trait CompletesAuthFlow
                 $inviter->following()->syncWithoutDetaching([$user->id]);
                 $inviter->notify(new InviteJoinedNotification($user));
                 $user->notify(new AuthFlowNotification('now_friends', actorId: $inviter->id));
-                $target = route('users.show', $inviter->username, absolute: false);
             }
         }
 

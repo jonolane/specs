@@ -18,12 +18,15 @@ class InviteFlowTest extends TestCase
         $this->get('/join/'.$inviter->username)->assertOk();
 
         // Create an account in the same session.
-        $this->post('/register', [
+        $response = $this->post('/register', [
             'name' => 'New Friend',
             'email' => 'newfriend@example.com',
             'password' => 'Password123',
             'password_confirmation' => 'Password123',
         ]);
+
+        // The new user lands on the home feed, not the inviter's profile.
+        $response->assertRedirect(route('home', absolute: false));
 
         $newUser = User::where('email', 'newfriend@example.com')->first();
         $this->assertNotNull($newUser, 'account was created');
