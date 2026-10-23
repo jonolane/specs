@@ -141,6 +141,8 @@
     <div class="sp-ruler" id="ruler"><div class="sp-needle"></div><div class="sp-strip" id="strip"></div></div>
     <div class="sp-scrub-done"><button class="sp-btn velvet" type="button" id="scrubDone" style="padding:8px 16px;">Done</button></div>
   </div>
+  {{-- Dim backdrop behind the amount picker when it's a bottom sheet (phones). --}}
+  <div class="sp-scrub-scrim" id="scrubScrim"></div>
 
   <script>window.__specSeed = @json($seed);</script>
   <script>
@@ -231,7 +233,8 @@
       function render(){
         const val = input.value.trim();
         const opts = getOptions();
-        let list = showAllOnFocus && val==='' ? opts : opts.filter(o => o.toLowerCase().includes(val.toLowerCase()));
+        // Readonly pickers (e.g. Glass) can't be typed into, so always show the full list to switch.
+        let list = (showAllOnFocus && (input.readOnly || val==='')) ? opts : opts.filter(o => o.toLowerCase().includes(val.toLowerCase()));
         menu.innerHTML = '';
         list.slice(0,40).forEach(o => {
           const d = el('div','sp-copt'); d.textContent = o;
@@ -390,7 +393,8 @@
     $('#addIng').addEventListener('click', () => makeIngredient({amt:1, unit:'oz'}));
 
     /* ---------- amount scrubber ---------- */
-    const scrub = $('#scrub'), strip = $('#strip'), ruler = $('#ruler'), scrubVal = $('#scrubVal'), scrubUnits = $('#scrubUnits');
+    const scrub = $('#scrub'), scrubScrim = $('#scrubScrim'), strip = $('#strip'), ruler = $('#ruler'), scrubVal = $('#scrubVal'), scrubUnits = $('#scrubUnits');
+    const scrubHome = scrub.parentNode;   // where to return the picker so Turbo caches the page cleanly
     let curRow=null, curUnit='oz', curVal=2, CENTER=130;
     function buildUnits(){
       scrubUnits.innerHTML='';
@@ -459,28 +463,46 @@
     function openScrub(row, anchor){
       curRow=row; curUnit=row._data.unit; curVal=row._data.amt;
       buildUnits(); buildRuler();
+      // Lift the picker + backdrop to <body> so `position:fixed` is relative to the VIEWPORT, not the
+      // animated `.sp-view` wrapper (a transformed ancestor was pinning it to the bottom of the page).
+      document.body.appendChild(scrubScrim);
+      document.body.appendChild(scrub);
       scrub.classList.add('open');
+      // Phones get a bottom sheet (thumb-reachable, never clips under the status bar); tablet/desktop
+      // keep the anchored popover, where there's room for it to sit by the tapped field.
+      const phone = window.matchMedia('(pointer: coarse)').matches &&
+                    (window.matchMedia('(max-width: 600px)').matches || window.matchMedia('(max-height: 560px)').matches);
+      if(phone){
+        // Pin to the viewport bottom inline too, so it holds even before the sheet CSS has loaded.
+        scrub.classList.add('as-sheet');
+        scrub.style.left='0'; scrub.style.right='0'; scrub.style.bottom='0'; scrub.style.top='auto';
+        scrubScrim.classList.add('open');
+        return;
+      }
+      scrub.classList.remove('as-sheet');
+      scrubScrim.classList.remove('open');
+      scrub.style.right=''; scrub.style.bottom='';
       const sw = scrub.offsetWidth, sh = scrub.offsetHeight;
       const vw = window.innerWidth, vh = window.innerHeight;
-      let left, top;
-      // On touch / narrow screens, anchoring to the tapped amount can push the popover under the
-      // status bar or off-screen — just center it in the viewport, which is always reachable.
-      if(window.matchMedia('(pointer: coarse)').matches || vw < 560){
-        left = (vw - sw) / 2;
-        top  = (vh - sh) / 2;
-      } else {
-        const r = anchor.getBoundingClientRect();
-        left = r.left; top = r.bottom + 8;
-        if(left + sw > vw - 12) left = vw - sw - 12;
-        if(top + sh > vh - 12) top = r.top - sh - 8;   // flip above the anchor
-      }
+      const r = anchor.getBoundingClientRect();
+      let left = r.left, top = r.bottom + 8;
+      if(left + sw > vw - 12) left = vw - sw - 12;
+      if(top + sh > vh - 12) top = r.top - sh - 8;   // flip above the anchor
       // Clamp inside the viewport no matter what.
       left = Math.min(Math.max(12, left), Math.max(12, vw - sw - 12));
       top  = Math.min(Math.max(12, top),  Math.max(12, vh - sh - 12));
       scrub.style.left = left+'px'; scrub.style.top = top+'px';
     }
-    function closeScrub(){ scrub.classList.remove('open'); curRow=null; }
+    function closeScrub(){
+      scrub.classList.remove('open','as-sheet');
+      scrubScrim.classList.remove('open');
+      scrub.style.left=scrub.style.right=scrub.style.top=scrub.style.bottom='';
+      if(scrubHome){ scrubHome.appendChild(scrub); scrubHome.appendChild(scrubScrim); }  // return home for a clean Turbo cache
+      curRow=null;
+    }
     $('#scrubDone').addEventListener('click', closeScrub);
+    scrubScrim.addEventListener('click', closeScrub);
+    document.addEventListener('turbo:before-cache', closeScrub, { once:true });
     document.addEventListener('mousedown', e=>{ if(scrub.classList.contains('open') && !scrub.contains(e.target) && !e.target.closest('.sp-amt')) closeScrub(); }, { signal: ac.signal });
 
     /* ---------- method / garnish — multi-select token pickers ---------- */

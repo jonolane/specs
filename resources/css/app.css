@@ -749,6 +749,20 @@ html.sp-cold .sp-splash { display:grid; }
 .sp-needle { position:absolute; left:50%; top:6px; bottom:6px; width:2px; transform:translateX(-50%); background:var(--sp-velvet); border-radius:2px; z-index:2; box-shadow:0 0 0 3px color-mix(in srgb,var(--sp-velvet) 18%,transparent); }
 .sp-scrub .sp-scrub-done { display:flex; justify-content:flex-end; margin-top:12px; }
 
+/* Phone-only: present the amount picker as a bottom sheet. Tablet/desktop keep the anchored popover.
+   Toggled by JS (adds .as-sheet + opens the scrim). The ruler keeps its designed width so the
+   needle/value math is identical to the popover — only the presentation changes. */
+.sp-scrub-scrim { position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:299; display:none; }
+.sp-scrub-scrim.open { display:block; }
+.sp-scrub.as-sheet { left:0 !important; right:0 !important; bottom:0 !important; top:auto !important;
+  width:auto; max-width:none; border-radius:18px 18px 0 0; border-bottom:0;
+  padding-bottom:calc(16px + env(safe-area-inset-bottom));
+  animation:sp-sheet-up .26s cubic-bezier(.32,.72,0,1); }
+.sp-scrub.as-sheet .sp-ruler { max-width:268px; margin-left:auto; margin-right:auto; }
+.sp-scrub.as-sheet .sp-scrub-done { justify-content:center; }
+@keyframes sp-sheet-up { from { transform:translateY(100%); } to { transform:translateY(0); } }
+@media (prefers-reduced-motion:reduce){ .sp-scrub.as-sheet { animation:none; } }
+
 /* =========================================================================
    Social layer (Phase 1) — profiles, @handle links, follow button, prompt card
 ========================================================================= */
