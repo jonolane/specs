@@ -203,6 +203,7 @@ class SpecController extends Controller
     public function store(Request $request)
     {
         $validated = $this->validateSpec($request);
+        $validated['title'] = preg_replace('/\s+/', ' ', trim($validated['title'])); // tidy for display, slug & drink name
         $ingredients = $this->resolveVocabulary($this->cleanIngredients($validated['ingredients'] ?? []));
 
         if (empty($ingredients)) {
@@ -276,6 +277,7 @@ class SpecController extends Controller
         abort_unless($spec->user_id === auth()->id(), 403);
 
         $validated = $this->validateSpec($request);
+        $validated['title'] = preg_replace('/\s+/', ' ', trim($validated['title'])); // tidy for display, slug & drink name
         $ingredients = $this->resolveVocabulary($this->cleanIngredients($validated['ingredients'] ?? []));
 
         if (empty($ingredients)) {
