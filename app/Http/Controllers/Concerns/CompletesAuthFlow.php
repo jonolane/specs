@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Concerns;
 
 use App\Models\Spec;
 use App\Models\User;
+use App\Notifications\AuthFlowNotification;
 use App\Notifications\InviteJoinedNotification;
 use App\Notifications\NewFollowerNotification;
 use App\Notifications\SpecSavedNotification;
@@ -31,7 +32,7 @@ trait CompletesAuthFlow
                 $user->following()->syncWithoutDetaching([$inviter->id]);
                 $inviter->following()->syncWithoutDetaching([$user->id]);
                 $inviter->notify(new InviteJoinedNotification($user));
-                session()->flash('toast', "You're now friends with @{$inviter->username}");
+                $user->notify(new AuthFlowNotification('now_friends', actorId: $inviter->id));
                 $target = route('users.show', $inviter->username, absolute: false);
             }
         }
@@ -60,7 +61,7 @@ trait CompletesAuthFlow
             if ($target && $target->id !== $user->id) {
                 $user->following()->syncWithoutDetaching([$target->id]);
                 $target->notify(new NewFollowerNotification($user));
-                session()->flash('toast', "You're now following @{$target->username}");
+                $user->notify(new AuthFlowNotification('now_following', actorId: $target->id));
             }
         } elseif (($intent['action'] ?? null) === 'save') {
             $spec = Spec::find($id);
@@ -71,7 +72,7 @@ trait CompletesAuthFlow
                 if ($spec->user_id !== $user->id) {
                     $spec->user->notify(new SpecSavedNotification($user, $spec));
                 }
-                session()->flash('toast', 'Saved to your shelf');
+                $user->notify(new AuthFlowNotification('now_saved', specId: $spec->id));
             }
         }
     }

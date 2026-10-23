@@ -30,7 +30,7 @@ class NotificationController extends Controller
             if (! empty($d['spec_id'])) $specIds[] = $d['spec_id'];
         }
         $users = User::whereIn('id', array_unique($userIds))->get()->keyBy('id');
-        $specs = Spec::whereIn('id', array_unique($specIds))->get()->keyBy('id');
+        $specs = Spec::with('user')->whereIn('id', array_unique($specIds))->get()->keyBy('id');
 
         $items = $notes->map(function ($n) use ($users, $specs) {
             $d = $n->data;
@@ -70,6 +70,25 @@ class NotificationController extends Controller
                 if (! $actor || ! $spec) return null;   // spec deleted → drop the stale item
                 return [
                     'type' => $d['type'], 'actor' => $actor, 'spec' => $spec, 'note' => null,
+                    'created_at' => $n->created_at, 'url' => route('specs.show', $spec), 'unread' => $unread,
+                ];
+            }
+
+            // Self-confirmations from the sign-in flow (accepted an invite, or a follow/save).
+            if (in_array($d['type'] ?? null, ['now_friends', 'now_following'], true)) {
+                $actor = $users->get($d['actor_id'] ?? null);
+                if (! $actor) return null;
+                return [
+                    'type' => $d['type'], 'actor' => $actor, 'spec' => null, 'note' => null,
+                    'created_at' => $n->created_at, 'url' => route('users.show', $actor->username), 'unread' => $unread,
+                ];
+            }
+
+            if (($d['type'] ?? null) === 'now_saved') {
+                $spec = $specs->get($d['spec_id'] ?? null);
+                if (! $spec) return null;
+                return [
+                    'type' => 'now_saved', 'actor' => $spec->user, 'spec' => $spec, 'note' => null,
                     'created_at' => $n->created_at, 'url' => route('specs.show', $spec), 'unread' => $unread,
                 ];
             }

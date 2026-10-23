@@ -36,6 +36,23 @@ class InviteFlowTest extends TestCase
         $notes = $inviter->notifications()->get();
         $this->assertCount(1, $notes);
         $this->assertSame('invite_joined', $notes->first()->data['type']);
+
+        // The new user gets their own persistent "you're now friends" confirmation (not a toast).
+        $this->assertSame('now_friends', $newUser->notifications()->first()->data['type']);
+    }
+
+    public function test_no_now_friends_toast_is_flashed_on_invite_signup(): void
+    {
+        $inviter = User::factory()->create(['username' => 'inviter']);
+        $this->get('/join/'.$inviter->username);
+        $this->post('/register', [
+            'name' => 'New Friend',
+            'email' => 'nf@example.com',
+            'password' => 'Password123',
+            'password_confirmation' => 'Password123',
+        ]);
+
+        $this->assertNull(session('toast'));
     }
 
     public function test_logged_in_visitor_is_redirected_and_no_invite_is_pending(): void

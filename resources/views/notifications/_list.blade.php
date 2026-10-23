@@ -11,6 +11,12 @@
         <b>{{ '@'.$item['actor']->username }}</b> saved your <b>{{ $item['spec']->title }}</b>
       @elseif ($item['type'] === 'friend_posted')
         <b>{{ '@'.$item['actor']->username }}</b> posted a new spec — <b>{{ $item['spec']->title }}</b>
+      @elseif ($item['type'] === 'now_friends')
+        You're now friends with <b>{{ '@'.$item['actor']->username }}</b>
+      @elseif ($item['type'] === 'now_following')
+        You're now following <b>{{ '@'.$item['actor']->username }}</b>
+      @elseif ($item['type'] === 'now_saved')
+        Saved <b>{{ $item['spec']->title }}</b> to your shelf
       @else
         <b>{{ '@'.$item['actor']->username }}</b> sent you a spec — <b>{{ $item['spec']->title }}</b>
         @if ($item['note'])<span class="sp-notif-note">&ldquo;{{ $item['note'] }}&rdquo;</span>@endif
