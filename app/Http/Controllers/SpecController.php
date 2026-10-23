@@ -220,8 +220,8 @@ class SpecController extends Controller
                 'category'    => $validated['category'] ?? null,
                 'glass'       => $validated['glass'] ?? null,
                 'base_spirit' => $this->deriveBaseSpirit($ingredients),
-                'method'      => $validated['method'] ?? null,
-                'garnish'     => $validated['garnish'] ?? null,
+                'method'      => $this->tidySentence($validated['method'] ?? null),
+                'garnish'     => $this->tidySentence($validated['garnish'] ?? null),
                 'notes'       => $validated['notes'] ?? null,
                 'is_public'   => $request->boolean('is_public'),
             ]);
@@ -292,8 +292,8 @@ class SpecController extends Controller
                 'category'    => $validated['category'] ?? null,
                 'glass'       => $validated['glass'] ?? null,
                 'base_spirit' => $this->deriveBaseSpirit($ingredients),
-                'method'      => $validated['method'] ?? null,
-                'garnish'     => $validated['garnish'] ?? null,
+                'method'      => $this->tidySentence($validated['method'] ?? null),
+                'garnish'     => $this->tidySentence($validated['garnish'] ?? null),
                 'notes'       => $validated['notes'] ?? null,
                 'is_public'   => $request->boolean('is_public'),
             ]);
@@ -501,6 +501,22 @@ class SpecController extends Controller
         }
 
         return $bot;
+    }
+
+    // Trim + collapse whitespace on a free-text field (method/garnish); null when empty.
+    protected function tidyText(?string $v): ?string
+    {
+        $v = preg_replace('/\s+/', ' ', trim((string) ($v ?? '')));
+
+        return $v === '' ? null : $v;
+    }
+
+    // tidyText + capitalize the first letter (sentence case), matching the method/garnish chips.
+    protected function tidySentence(?string $v): ?string
+    {
+        $v = $this->tidyText($v);
+
+        return $v === null ? null : mb_strtoupper(mb_substr($v, 0, 1)).mb_substr($v, 1);
     }
 
     // Title-case a custom name for a new vocabulary row. "fancy foam" -> "Fancy Foam".

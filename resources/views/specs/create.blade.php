@@ -99,7 +99,7 @@
             <input type="hidden" name="method" id="method-val" value="{{ old('method', $src->method ?? '') }}">
             <div class="sp-qchips" data-picker="method"></div>
             <div class="sp-fw" data-combo="method-add">
-              <input class="sp-input" id="method-add" placeholder="Add a method…" autocomplete="off">
+              <input class="sp-input" id="method-add" placeholder="Add a method…" autocomplete="off" autocapitalize="sentences" autocorrect="off">
               <div class="sp-cmenu"></div>
             </div>
           </div>
@@ -108,7 +108,7 @@
             <input type="hidden" name="garnish" id="garnish-val" value="{{ old('garnish', $src->garnish ?? '') }}">
             <div class="sp-qchips" data-picker="garnish"></div>
             <div class="sp-fw" data-combo="garnish-add">
-              <input class="sp-input" id="garnish-add" placeholder="Add a garnish…" autocomplete="off">
+              <input class="sp-input" id="garnish-add" placeholder="Add a garnish…" autocomplete="off" autocapitalize="sentences" autocorrect="off">
               <div class="sp-cmenu"></div>
             </div>
           </div>
@@ -460,12 +460,24 @@
       curRow=row; curUnit=row._data.unit; curVal=row._data.amt;
       buildUnits(); buildRuler();
       scrub.classList.add('open');
-      const r = anchor.getBoundingClientRect();
-      let top = r.bottom + 8, left = r.left;
       const sw = scrub.offsetWidth, sh = scrub.offsetHeight;
-      if(left + sw > window.innerWidth - 12) left = window.innerWidth - sw - 12;
-      if(top + sh > window.innerHeight - 12) top = r.top - sh - 8;
-      scrub.style.left = Math.max(12,left)+'px'; scrub.style.top = Math.max(12,top)+'px';
+      const vw = window.innerWidth, vh = window.innerHeight;
+      let left, top;
+      // On touch / narrow screens, anchoring to the tapped amount can push the popover under the
+      // status bar or off-screen — just center it in the viewport, which is always reachable.
+      if(window.matchMedia('(pointer: coarse)').matches || vw < 560){
+        left = (vw - sw) / 2;
+        top  = (vh - sh) / 2;
+      } else {
+        const r = anchor.getBoundingClientRect();
+        left = r.left; top = r.bottom + 8;
+        if(left + sw > vw - 12) left = vw - sw - 12;
+        if(top + sh > vh - 12) top = r.top - sh - 8;   // flip above the anchor
+      }
+      // Clamp inside the viewport no matter what.
+      left = Math.min(Math.max(12, left), Math.max(12, vw - sw - 12));
+      top  = Math.min(Math.max(12, top),  Math.max(12, vh - sh - 12));
+      scrub.style.left = left+'px'; scrub.style.top = top+'px';
     }
     function closeScrub(){ scrub.classList.remove('open'); curRow=null; }
     $('#scrubDone').addEventListener('click', closeScrub);
