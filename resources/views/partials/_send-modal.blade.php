@@ -63,9 +63,12 @@
         method:'POST', credentials:'same-origin',
         headers:{'Accept':'application/json','X-Requested-With':'XMLHttpRequest','X-CSRF-TOKEN':this.token,'Content-Type':'application/json'},
         body: JSON.stringify({recipients:this.selectedIds, note:this.note})
-      }).then(r=>r.json()).then(d=>{ this.sending=false; this.open=false;
+      }).then(r=>{ if(!r.ok) throw new Error('send failed: '+r.status); return r.json(); }).then(d=>{
+        this.sending=false; this.open=false;
         window.dispatchEvent(new CustomEvent('toast', {detail:{message:'Spec sent', key:'sent-'+Date.now()}}));
-      }).catch(()=>{ this.sending=false; }); },
+      }).catch(err=>{ this.sending=false; console.error('Send spec failed', err);
+        window.dispatchEvent(new CustomEvent('toast', {detail:{message:'Couldn’t send — please try again.', key:'senderr-'+Date.now()}}));
+      }); },
     sendLabel(){
       if(this.sending) return 'Sending…';
       if(!this.selectedIds.length) return 'Send';
