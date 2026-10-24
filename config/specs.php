@@ -78,4 +78,14 @@ return [
     */
     'avatar_disk' => env('AVATAR_DISK', 'public'),
 
+    /*
+    | admin_emails — accounts that get the `is_admin` flag (and the admin-only tools, e.g. the
+    | ingredient-review page). AdminSeeder reads this list and flips the flag; the gate itself only
+    | checks `users.is_admin`, never the email at request time. Comma-separate for more than one.
+    */
+    'admin_emails' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env('SPECS_ADMIN_EMAILS', 'lane7520@gmail.com'))
+    ))),
+
 ];

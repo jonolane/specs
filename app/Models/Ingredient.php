@@ -18,6 +18,11 @@ class Ingredient extends Model
         return $this->hasMany(Bottle::class);
     }
 
+    public function creator()
+    {
+        return $this->belongsTo(User::class, 'created_by_user_id');
+    }
+
     /** Normalized lookup key: trimmed, whitespace-collapsed, lowercased. */
     public static function keyFor(string $name): string
     {

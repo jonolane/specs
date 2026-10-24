@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Bottle;
 use App\Models\Ingredient;
+use App\Services\VocabularyModerator;
 use Illuminate\Console\Command;
 
 /**
@@ -35,8 +36,7 @@ class VocabVerify extends Command
             return self::SUCCESS;
         }
 
-        $row->verified = true;
-        $row->save();
+        VocabularyModerator::verify($row);
 
         $this->info("Verified {$type}: {$row->name} — it will now be suggested.");
 

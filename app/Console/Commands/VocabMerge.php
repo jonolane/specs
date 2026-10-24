@@ -5,8 +5,8 @@ namespace App\Console\Commands;
 use App\Models\Bottle;
 use App\Models\Ingredient;
 use App\Models\SpecIngredient;
+use App\Services\VocabularyModerator;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Merges a variant/typo into a canonical entry: repoints every spec that used the variant at the
@@ -26,7 +26,6 @@ class VocabMerge extends Command
         $dry = (bool) $this->option('dry-run');
         $model = $isBottle ? Bottle::class : Ingredient::class;
         $fk = $isBottle ? 'bottle_id' : 'ingredient_id';
-        $strCol = $isBottle ? 'bottle' : 'spirit_type';
         $type = $isBottle ? 'bottle' : 'ingredient';
 
         $fromKey = $model::keyFor($this->argument('from'));
@@ -65,17 +64,10 @@ class VocabMerge extends Command
             return self::SUCCESS;
         }
 
-        DB::transaction(function () use ($fk, $strCol, $isBottle, $source, $target) {
-            SpecIngredient::where($fk, $source->id)->update([$fk => $target->id, $strCol => $target->name]);
+        $name = $source->name;
+        VocabularyModerator::merge($source, $target->name, $isBottle);
 
-            if (! $isBottle) {
-                Bottle::where('ingredient_id', $source->id)->update(['ingredient_id' => $target->id]);
-            }
-
-            $source->delete();
-        });
-
-        $this->info("Done. \"{$source->name}\" merged into \"{$target->name}\".");
+        $this->info("Done. \"{$name}\" merged into \"{$target->name}\".");
 
         return self::SUCCESS;
     }

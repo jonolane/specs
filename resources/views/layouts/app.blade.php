@@ -199,6 +199,9 @@
               <div class="sep sp-mnav"></div>
               @if(!auth()->user()->is_guest)
                 <a href="{{ route('profile.edit') }}">Profile</a>
+                @if(auth()->user()->is_admin)
+                  <a href="{{ route('admin.ingredients') }}">Admin</a>
+                @endif
               @else
                 <a href="{{ route('register') }}">Create Account</a>
               @endif

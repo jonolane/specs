@@ -47,8 +47,12 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_guest' => 'boolean',
+            'is_admin' => 'boolean',
         ];
     }
+
+    // is_admin is intentionally NOT fillable — it's granted by AdminSeeder, never by user input.
 
     /**
      * Public @handle is always stored lowercase so uniqueness is case-insensitive.

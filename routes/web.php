@@ -18,6 +18,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\DiscoverController;
 use App\Http\Controllers\IntentController;
 use App\Http\Controllers\InviteController;
+use App\Http\Controllers\Admin\IngredientReviewController;
 
 // Universal landing feed — public specs, readable by everyone (welcome gate retired).
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -153,6 +154,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/settings/recipients', [UserController::class, 'recipients'])->name('users.recipients');
 
     Route::view('/legal', 'legal.legal')->name('legal');
+});
+
+// Admin tools — gated by the `admin` middleware (404 for everyone else). Currently: ingredient review.
+Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/ingredients', [IngredientReviewController::class, 'index'])->name('ingredients');
+    Route::post('/ingredients/verify', [IngredientReviewController::class, 'verify'])->name('ingredients.verify');
+    Route::post('/ingredients/merge', [IngredientReviewController::class, 'merge'])->name('ingredients.merge');
+    Route::post('/ingredients/reject', [IngredientReviewController::class, 'reject'])->name('ingredients.reject');
 });
 
 // Social (Phase 1) — follow/unfollow (auth); public profile at /@handle (readable by anyone).
