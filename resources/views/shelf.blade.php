@@ -31,24 +31,65 @@
       <div style="margin-bottom:2rem;"></div>
     @endif
 
-    <h2 class="sp-h1" style="font-size:1.15rem; margin-bottom:.5rem;">My Specs</h2>
-    @forelse ($mine as $spec)
-      <div class="sp-row" style="margin-bottom:.5rem;">
-        <a href="{{ route('specs.show', $spec) }}" style="color:var(--sp-text);">{{ $spec->title }}</a>
-        <span class="sp-muted" style="font-size:.8rem;">{{ $spec->is_public ? 'Public' : 'Private' }} · &hearts; {{ $spec->saves_count }}</span>
+    <div class="sp-shelf-sec">
+      <h2>My Specs</h2>
+      @if ($mine->isNotEmpty())<span class="sp-shelf-count">{{ $mine->count() }}</span>@endif
+      <span class="sp-shelf-rule"></span>
+    </div>
+    @if ($mine->isNotEmpty())
+      <div class="sp-shelf-list">
+        @foreach ($mine as $spec)
+          @php $sub = $spec->ingredients->take(3)->map(fn ($i) => $i->display_name)->filter()->implode(' · '); @endphp
+          <div class="sp-shelf-row">
+            <a href="{{ route('specs.show', $spec) }}" class="sp-shelf-stretch" aria-label="{{ $spec->title }}"></a>
+            <x-glass-icon :glass="$spec->glass" :size="22" class="sp-shelf-glass" />
+            <div class="sp-shelf-main">
+              <div class="sp-shelf-title">{{ $spec->title }}</div>
+              @if ($sub)<div class="sp-shelf-sub">{{ $sub }}</div>@endif
+            </div>
+            <div class="sp-shelf-meta">
+              @if ($spec->is_public)
+                <span class="sp-shelf-chip is-pub"><span class="sp-shelf-dot"></span>Public</span>
+              @else
+                <span class="sp-shelf-chip is-priv">Private</span>
+              @endif
+              <span class="sp-shelf-saves {{ $spec->saves_count > 0 ? 'has' : '' }}">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="{{ $spec->saves_count > 0 ? 'currentColor' : 'none' }}" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7.5-4.6-10-9.3C.4 8.3 2 4.5 5.5 4.5c2 0 3.3 1.1 4.5 2.6 1.2-1.5 2.5-2.6 4.5-2.6 3.5 0 5.1 3.8 3.5 7.2C19.5 16.4 12 21 12 21z"/></svg>
+                <span>{{ $spec->saves_count }}</span>
+              </span>
+            </div>
+          </div>
+        @endforeach
       </div>
-    @empty
+    @else
       <p class="sp-muted" style="margin-bottom:1rem;">You haven't created any specs yet. <a href="{{ route('specs.create') }}" class="sp-link">New Spec →</a></p>
-    @endforelse
+    @endif
 
-    <h2 class="sp-h1" style="font-size:1.15rem; margin:2rem 0 .5rem;">Saved</h2>
-    @forelse ($saved as $spec)
-      <div class="sp-row" style="margin-bottom:.5rem;">
-        <a href="{{ route('specs.show', $spec) }}" style="color:var(--sp-text);">{{ $spec->title }}</a>
-        <span class="sp-muted" style="font-size:.8rem;"><x-user-link :user="$spec->user" /></span>
+    <div class="sp-shelf-sec">
+      <h2>Saved</h2>
+      @if ($saved->isNotEmpty())<span class="sp-shelf-count">{{ $saved->count() }}</span>@endif
+      <span class="sp-shelf-rule"></span>
+    </div>
+    @if ($saved->isNotEmpty())
+      <div class="sp-shelf-list">
+        @foreach ($saved as $spec)
+          <div class="sp-shelf-row">
+            <a href="{{ route('specs.show', $spec) }}" class="sp-shelf-stretch" aria-label="{{ $spec->title }}"></a>
+            <x-glass-icon :glass="$spec->glass" :size="22" class="sp-shelf-glass" />
+            <div class="sp-shelf-main">
+              <div class="sp-shelf-title">{{ $spec->title }}</div>
+            </div>
+            <div class="sp-shelf-meta">
+              <span class="sp-shelf-byline">
+                <x-avatar :user="$spec->user" :size="22" />
+                <x-user-link :user="$spec->user" />
+              </span>
+            </div>
+          </div>
+        @endforeach
       </div>
-    @empty
+    @else
       <p class="sp-muted">No saved specs yet. <a href="{{ route('specs.index') }}" class="sp-link">Browse the library →</a></p>
-    @endforelse
+    @endif
   </div>
 </x-app-layout>

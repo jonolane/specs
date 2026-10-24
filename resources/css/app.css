@@ -343,6 +343,41 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
 .sp-fw.is-disabled { opacity:.6; }
 .sp-panelbox { background:var(--sp-surface); border:1px solid var(--sp-border); border-radius:var(--sp-radius); padding:22px; box-shadow:var(--sp-shadow); }
 .sp-row { border:1px solid var(--sp-border); border-radius:var(--sp-radius-sm); padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+
+/* My Shelf — list rows (My Specs / Saved). Same stacked layout, dressed in the Specs theme:
+   serif titles, a glass glyph per row, a green Public chip, and a velvet heart that fills on saves. */
+.sp-shelf-sec { display:flex; align-items:baseline; gap:.6rem; margin:2rem 0 .85rem; }
+.sp-shelf-sec h2 { font-family:var(--sp-font-display); font-weight:600; font-size:1.3rem; margin:0; }
+.sp-shelf-count { font-size:.72rem; font-weight:700; letter-spacing:.04em; color:var(--sp-text-3); border:1px solid var(--sp-border); border-radius:99px; padding:1px 9px; font-variant-numeric:tabular-nums; }
+.sp-shelf-rule { flex:1; height:1px; background:linear-gradient(90deg, var(--sp-border), transparent); align-self:center; }
+
+.sp-shelf-list { display:flex; flex-direction:column; gap:.5rem; }
+
+.sp-shelf-row { position:relative; display:flex; align-items:center; gap:.95rem; overflow:hidden; background:var(--sp-surface); border:1px solid var(--sp-border); border-radius:var(--sp-radius); padding:.85rem 1.1rem; transition:border-color .18s ease, background .18s ease, transform .18s ease; }
+.sp-shelf-row::before { content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--sp-velvet); transform:scaleY(0); transition:transform .18s ease; }
+.sp-shelf-row:hover { border-color:var(--sp-border-hi); background:var(--sp-surface-2); transform:translateY(-1px); }
+.sp-shelf-row:hover::before { transform:scaleY(1); }
+
+/* transparent overlay makes the whole row navigate to the spec; interactive children (the @handle link) sit above it */
+.sp-shelf-stretch { position:absolute; inset:0; z-index:1; }
+
+.sp-shelf-glass { flex:none; color:var(--sp-brass); opacity:.9; transition:color .18s ease; }
+.sp-shelf-row:hover .sp-shelf-glass { color:var(--sp-brass-hi); }
+
+.sp-shelf-main { flex:1; min-width:0; }
+.sp-shelf-title { font-family:var(--sp-font-display); font-size:1.22rem; font-weight:600; color:var(--sp-text); line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.sp-shelf-sub { font-size:.76rem; color:var(--sp-text-3); margin-top:.15rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+.sp-shelf-meta { flex:none; display:flex; align-items:center; gap:.7rem; }
+.sp-shelf-chip { font-size:.68rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; display:inline-flex; align-items:center; gap:.33rem; padding:.2rem .55rem; border-radius:99px; border:1px solid transparent; }
+.sp-shelf-chip.is-pub { color:var(--sp-green); border-color:color-mix(in srgb,var(--sp-green) 38%,var(--sp-border)); background:color-mix(in srgb,var(--sp-green) 12%,transparent); }
+.sp-shelf-chip.is-pub .sp-shelf-dot { width:5px; height:5px; border-radius:50%; background:var(--sp-green); }
+.sp-shelf-chip.is-priv { color:var(--sp-text-3); border-color:var(--sp-border); }
+
+.sp-shelf-saves { display:inline-flex; align-items:center; gap:.3rem; font-size:.84rem; font-weight:600; color:var(--sp-text-3); font-variant-numeric:tabular-nums; min-width:2.1rem; justify-content:flex-end; }
+.sp-shelf-saves.has { color:var(--sp-velvet); }
+
+.sp-shelf-byline { position:relative; z-index:2; display:inline-flex; align-items:center; gap:.45rem; font-size:.8rem; color:var(--sp-text-2); }
 .sp-link { color:var(--sp-velvet); font-weight:600; }
 .sp-muted { color:var(--sp-text-3); }
 .sp-label { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--sp-text-3); font-weight:700; }
