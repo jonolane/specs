@@ -537,6 +537,15 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
 .turbo-progress-bar { height:3px; background:linear-gradient(90deg,var(--sp-velvet),var(--sp-velvet-hi));
   box-shadow:0 0 10px color-mix(in srgb,var(--sp-velvet) 70%,transparent); }
 
+/* Full-navigation form submits (data-turbo="false", e.g. profile save with a photo upload) don't
+   trigger Turbo's bar — show a matching one. It rides until the browser navigates to the response. */
+.sp-loadbar { position:fixed; top:0; left:0; height:3px; width:100%; z-index:500; transform-origin:0 50%;
+  background:linear-gradient(90deg,var(--sp-velvet),var(--sp-velvet-hi));
+  box-shadow:0 0 10px color-mix(in srgb,var(--sp-velvet) 70%,transparent);
+  animation:sp-loadbar 2.4s cubic-bezier(.1,.6,.3,1) forwards; }
+@keyframes sp-loadbar { 0%{transform:scaleX(0);} 50%{transform:scaleX(.6);} 100%{transform:scaleX(.95);} }
+@media (prefers-reduced-motion:reduce){ .sp-loadbar { animation:none; transform:scaleX(.4); } }
+
 /* ---- page entrance: content fades + rises in on each (Turbo) render ---- */
 /* .sp-view is the single per-navigation content wrapper (distinct from the pre-existing
    .sp-page content container some pages use — do NOT merge the two names). */
@@ -550,6 +559,18 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
 /* Robust background scroll-lock applied to <html> + <body> while a modal is open (iOS Safari often
    ignores overflow:hidden on body alone). */
 .sp-scroll-lock { overflow:hidden !important; overscroll-behavior:contain; }
+
+/* Avatar cropper modal (custom; drag to pan, slider to zoom, exports a square). Body-level overlay. */
+.sp-cropper { position:fixed; inset:0; z-index:400; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.6); padding:20px; }
+.sp-cropper.open { display:flex; }
+.sp-cropper-box { background:var(--sp-surface); border:1px solid var(--sp-border); border-radius:var(--sp-radius); box-shadow:var(--sp-shadow); padding:22px; width:100%; max-width:340px; text-align:center; }
+.sp-cropper-title { font-family:var(--sp-font-display); font-weight:600; font-size:18px; margin:0 0 16px; color:var(--sp-text); }
+.sp-cropper-stage { width:240px; height:240px; border-radius:50%; overflow:hidden; margin:0 auto; position:relative; background:var(--sp-surface-2); border:1px solid var(--sp-border); touch-action:none; cursor:grab; }
+.sp-cropper-stage:active { cursor:grabbing; }
+.sp-cropper-stage img { position:absolute; top:0; left:0; transform-origin:0 0; max-width:none; user-select:none; -webkit-user-drag:none; pointer-events:none; }
+.sp-cropper-zoomwrap { display:flex; align-items:center; gap:10px; margin:18px 2px 2px; color:var(--sp-text-3); }
+.sp-cropper-zoom { flex:1; accent-color:var(--sp-velvet); }
+.sp-cropper-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:16px; }
 /* Cold open: hold the content hidden behind the martini splash, then let it fade/rise in
    as the splash lifts (the loader removes `sp-cold`, which re-arms the .sp-view animation). */
 html.sp-cold .sp-view { animation:none; opacity:0; }

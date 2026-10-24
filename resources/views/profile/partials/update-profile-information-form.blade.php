@@ -117,10 +117,13 @@
         input.addEventListener('change', function(){
           var f = input.files && input.files[0];
           if(!f) return;
-          var r = new FileReader();
-          r.onload = function(e){ prev.innerHTML = '<img src="' + e.target.result + '" alt="" />'; };
-          r.readAsDataURL(f);
-          var rm = document.getElementById('avatar-remove'); if(rm) rm.checked = false;  // picking a new photo cancels removal
+          input.value = '';   // cleared; the cropper supplies the final (cropped) file on Apply
+          window.openAvatarCropper(f, function(cropped){
+            var dt = new DataTransfer(); dt.items.add(cropped); input.files = dt.files;  // so it submits on Save
+            var r = new FileReader();
+            r.onload = function(e){ prev.innerHTML = '<img src="' + e.target.result + '" alt="" />'; };
+            r.readAsDataURL(cropped);
+          });
         });
       });
     })();

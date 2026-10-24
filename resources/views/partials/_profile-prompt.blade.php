@@ -117,13 +117,18 @@
     var stagedAvatar = null;
     if(avInput){
       avInput.addEventListener('change', function(){
-        stagedAvatar = (avInput.files && avInput.files[0]) || null;
-        if(stagedAvatar && avPreview){
-          var r = new FileReader();
-          r.onload = function(e){ avPreview.innerHTML = '<img src="' + e.target.result + '" alt="" style="width:100%;height:100%;object-fit:cover;">'; };
-          r.readAsDataURL(stagedAvatar);
+        var f = (avInput.files && avInput.files[0]) || null;
+        avInput.value = '';
+        if(!f) return;
+        window.openAvatarCropper(f, function(cropped){
+          stagedAvatar = cropped;
+          if(avPreview){
+            var r = new FileReader();
+            r.onload = function(e){ avPreview.innerHTML = '<img src="' + e.target.result + '" alt="" style="width:100%;height:100%;object-fit:cover;">'; };
+            r.readAsDataURL(cropped);
+          }
           if(avBtnText) avBtnText.textContent = 'Change photo';
-        }
+        });
       });
     }
 

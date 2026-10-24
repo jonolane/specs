@@ -135,3 +135,112 @@ document.addEventListener('click', function (e) {
   var bar = document.getElementById('sp-appbar');
   if (bar) bar.style.display = 'none';
 });
+
+/* ---------------------------------------------------------------------------
+   Avatar cropper — window.openAvatarCropper(file, onApply).
+   Circular viewport: drag to pan, slider to zoom; exports a square JPEG File.
+   Everything (refs, state, listeners) is per-open and torn down on close, so
+   it's safe across Turbo navigations. Degrades to the raw file if the modal
+   markup isn't present.
+--------------------------------------------------------------------------- */
+(function () {
+  var VIEW = 240, OUT = 512, MAXZOOM = 4;
+
+  window.openAvatarCropper = function (file, onApply) {
+    var modal = document.getElementById('avatar-cropper');
+    var stage = document.getElementById('cropper-stage');
+    var imgEl = document.getElementById('cropper-img');
+    var zoom = document.getElementById('cropper-zoom');
+    var applyBtn = document.getElementById('cropper-apply');
+    var cancelBtn = document.getElementById('cropper-cancel');
+    if (!modal || !stage || !imgEl || !zoom || !applyBtn || !cancelBtn) { onApply(file); return; }
+
+    var ac = new AbortController();
+    var opt = { signal: ac.signal };
+    var nat = { w: 0, h: 0 }, minS = 1, s = 1, tx = 0, ty = 0;
+
+    function clamp() {
+      var w = nat.w * s, h = nat.h * s;
+      tx = Math.min(0, Math.max(VIEW - w, tx));
+      ty = Math.min(0, Math.max(VIEW - h, ty));
+    }
+    function render() { imgEl.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')'; }
+    function setZoom(v) {
+      var cx = VIEW / 2, cy = VIEW / 2, ix = (cx - tx) / s, iy = (cy - ty) / s;
+      s = minS * (1 + v * (MAXZOOM - 1));
+      tx = cx - ix * s; ty = cy - iy * s;
+      clamp(); render();
+    }
+
+    var url = URL.createObjectURL(file);
+    function close() {
+      ac.abort();
+      modal.classList.remove('open');
+      document.documentElement.classList.remove('sp-scroll-lock');
+      document.body.classList.remove('sp-scroll-lock');
+      URL.revokeObjectURL(url);
+      imgEl.removeAttribute('src');
+      imgEl.onload = null;
+    }
+    function apply() {
+      var c = document.createElement('canvas'); c.width = OUT; c.height = OUT;
+      c.getContext('2d').drawImage(imgEl, -tx / s, -ty / s, VIEW / s, VIEW / s, 0, 0, OUT, OUT);
+      c.toBlob(function (blob) {
+        var cropped = new File([blob], 'avatar.jpg', { type: 'image/jpeg' });
+        close();
+        onApply(cropped);
+      }, 'image/jpeg', 0.9);
+    }
+
+    imgEl.onload = function () {
+      nat.w = imgEl.naturalWidth; nat.h = imgEl.naturalHeight;
+      imgEl.style.width = nat.w + 'px'; imgEl.style.height = nat.h + 'px';
+      minS = VIEW / Math.min(nat.w, nat.h);
+      s = minS; zoom.value = 0;
+      tx = (VIEW - nat.w * s) / 2; ty = (VIEW - nat.h * s) / 2;
+      clamp(); render();
+      document.documentElement.classList.add('sp-scroll-lock');
+      document.body.classList.add('sp-scroll-lock');
+      modal.classList.add('open');
+    };
+    imgEl.src = url;
+
+    applyBtn.addEventListener('click', apply, opt);
+    cancelBtn.addEventListener('click', close, opt);
+    modal.addEventListener('mousedown', function (e) { if (e.target === modal) close(); }, opt);
+    zoom.addEventListener('input', function () { setZoom(parseFloat(zoom.value)); }, opt);
+
+    var dragging = false, lx = 0, ly = 0;
+    function P(e) { var t = e.touches ? e.touches[0] : e; return { x: t.clientX, y: t.clientY }; }
+    function start(e) { dragging = true; var p = P(e); lx = p.x; ly = p.y; }
+    function move(e) { if (!dragging) return; var p = P(e); tx += p.x - lx; ty += p.y - ly; lx = p.x; ly = p.y; clamp(); render(); e.preventDefault(); }
+    function endDrag() { dragging = false; }
+    stage.addEventListener('mousedown', start, opt);
+    stage.addEventListener('touchstart', start, { signal: ac.signal, passive: false });
+    window.addEventListener('mousemove', move, opt);
+    window.addEventListener('touchmove', move, { signal: ac.signal, passive: false });
+    window.addEventListener('mouseup', endDrag, opt);
+    window.addEventListener('touchend', endDrag, opt);
+  };
+})();
+
+/* Full-navigation form submits (data-turbo="false") don't get Turbo's progress bar — show a matching
+   top bar for feedback (e.g. profile save with a photo upload). It rides until the page navigates;
+   a full page load clears it. Registered after the AJAX submit handlers so defaultPrevented wins. */
+(function () {
+  function showLoadBar() {
+    var old = document.querySelector('.sp-loadbar'); if (old) old.remove();
+    var bar = document.createElement('div'); bar.className = 'sp-loadbar';
+    document.body.appendChild(bar);
+  }
+  document.addEventListener('submit', function (e) {
+    if (e.defaultPrevented) return;                          // AJAX forms (save/follow/dismiss) handled in place
+    var form = e.target;
+    if (!form || !form.getAttribute) return;
+    if (form.getAttribute('data-turbo') !== 'false') return; // Turbo forms get Turbo's own bar
+    showLoadBar();
+  });
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted) { var b = document.querySelector('.sp-loadbar'); if (b) b.remove(); } // bfcache restore
+  });
+})();

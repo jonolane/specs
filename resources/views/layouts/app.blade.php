@@ -253,6 +253,7 @@
     @if (config('specs.social'))
       @include('partials._send-modal')
     @endif
+    @include('partials._avatar-cropper')
   @endauth
 </body>
 </html>
