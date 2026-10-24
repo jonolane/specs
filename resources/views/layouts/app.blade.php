@@ -153,6 +153,7 @@
                 <template x-if="loading"><div class="sp-notif-empty">Loading…</div></template>
                 <div x-show="loaded" x-html="html"></div>
               </div>
+              <a href="{{ route('notifications.index') }}" class="sp-bell-all">View all notifications</a>
             </div>
           </div>
           @endif

@@ -924,6 +924,9 @@ html.sp-cold .sp-splash { display:grid; }
   background:var(--sp-surface); border:1px solid var(--sp-border); border-radius:var(--sp-radius); box-shadow:var(--sp-shadow); overflow:hidden; }
 .sp-bell-head { padding:12px 15px; font-weight:700; font-size:14px; border-bottom:1px solid var(--sp-border); }
 .sp-bell-body { max-height:60vh; overflow-y:auto; }
+.sp-bell-all { display:block; padding:11px 15px; text-align:center; font-size:13px; font-weight:600;
+  color:var(--sp-velvet); border-top:1px solid var(--sp-border); background:var(--sp-surface); }
+.sp-bell-all:hover { background:var(--sp-bg-elev); }
 
 /* --- notification rows (shared by the dropdown) --- */
 .sp-notif { display:flex; gap:11px; align-items:flex-start; padding:12px 15px; border-bottom:1px solid var(--sp-border); color:var(--sp-text); }
