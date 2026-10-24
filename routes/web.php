@@ -19,6 +19,7 @@ use App\Http\Controllers\DiscoverController;
 use App\Http\Controllers\IntentController;
 use App\Http\Controllers\InviteController;
 use App\Http\Controllers\Admin\IngredientReviewController;
+use App\Http\Controllers\SpecShareController;
 
 // Universal landing feed — public specs, readable by everyone (welcome gate retired).
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -63,6 +64,12 @@ Route::post('/specs/{spec}/send', [SpecController::class, 'send'])
     ->middleware(['auth', 'verified'])->name('specs.send');
 
 // Drinks — canonical grouping. /drinks/match (JSON) before /drinks/{drink} slug.
+// Public share links — login-free spec view + its generated card image (works for public & private specs).
+Route::get('/s/{token}/card.png', [SpecShareController::class, 'card'])
+    ->where('token', '[A-Za-z0-9]+')->name('share.card');
+Route::get('/s/{token}', [SpecShareController::class, 'show'])
+    ->where('token', '[A-Za-z0-9]+')->name('share.show');
+
 Route::get('/drinks/match', [DrinkController::class, 'match'])->name('drinks.match');
 Route::get('/drinks/{drink}', [DrinkController::class, 'show'])->name('drinks.show');
 

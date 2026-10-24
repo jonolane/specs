@@ -107,11 +107,39 @@ Ingredients and bottles are canonicalized through DB vocabulary tables so names 
   **create a new verified name** on the fly. Delegates to `VocabularyModerator`. Nav link ("Admin") shows
   in the account dropdown only when `is_admin`. Tests: `AdminIngredientReviewTest.php`.
 
+### Spec sharing (public link + generated card image)
+Login-free sharing of a spec outside the app, with a rich link-preview card that unfurls in Messages etc.
+- **`share_token`** (24-char, unique, on `specs`): new specs get one on `creating`; older specs get one
+  lazily via `Spec::ensureShareToken()`. **Not fillable.** It's the authorization — holding it lets anyone
+  view, so share links work for **private specs too**.
+- **Public routes (no auth):** `GET /s/{token}` (`share.show`) renders the normal `specs.show` view by
+  token; `GET /s/{token}/card.png` (`share.card`) serves the card. Both in `SpecShareController`.
+- **The card = the `og:image`.** `app/Services/SpecShareImage` renders a 1200×630 PNG with **GD + the
+  bundled `resources/fonts/EBGaramond-*.ttf`** (no Chrome/SVG delegate → works on any host). Drawn at 2×
+  then downsampled (crisp text). Shows title (size steps down when it wraps), full pour **with amounts**
+  (shrinks font / up to 3 lines before ever using "…"), the author's avatar (read from the disk for
+  uploads, fetched by URL for OAuth) clipped to a circle, a method tag, and a velvet glow **varied
+  deterministically per spec** (seeded by token). **Bump `SpecShareImage::VERSION` whenever the design
+  changes** — it's in the cache-key so all cards regenerate.
+- **Caching:** generated once to `config('specs.avatar_disk')` (R2 in prod) at
+  `share-cards/{id}-{updated_at}-v{VERSION}.png`; re-cut automatically on spec edit. Served by streaming
+  through the controller (so disk visibility doesn't matter). Cost is negligible (one ~150KB PNG/spec).
+- **OG meta:** both `SpecController@show` and `SpecShareController@show` pass `$ogImageUrl`; the app layout
+  takes a per-page `og-image-url` override (else falls back to `public/images/og.png`). So canonical spec
+  pages unfurl richly too, not just share links.
+- **Entry point:** the spec page's **Share** button (consolidated row = **Save · Share · ⋯**; Edit/Delete/
+  "Start from this" live in the `.sp-actmenu` ⋯ menu). The Share sheet offers *Send in Specs* (fires the
+  existing `send-spec` event) then *Share link* (card thumbnail + copy + `navigator.share`). Guests skip
+  straight to the link. Tests: `SpecShareTest.php`.
+- **Local testing caveat:** link scrapers can't reach `127.0.0.1`, so unfurls only work on a public host —
+  tunnel (cloudflared/ngrok) + set `APP_URL` to the tunnel so og URLs are absolute; iMessage caches hard
+  per-URL (test with a fresh token).
+
 ### Config flags — `config/specs.php`
 `grouped_library`, `suggest_drink_link`, `auto_tags`, `show_category` (default off), `beta`,
 `social` (kill-switch for the whole social UI), `proprietary_ingredients` (single source of truth for
-the form, the promote logic, and `specs:normalize-bottles`), `avatar_disk` (upload disk; `r2` in prod),
-`admin_emails` (who `AdminSeeder` grants `is_admin`).
+the form, the promote logic, and `specs:normalize-bottles`), `avatar_disk` (upload disk; `r2` in prod —
+also stores generated share cards), `admin_emails` (who `AdminSeeder` grants `is_admin`).
 
 ## Design System (Specs)
 - **Tokens:** `--sp-*` custom properties in `resources/css/app.css`. Light is the base; dark via

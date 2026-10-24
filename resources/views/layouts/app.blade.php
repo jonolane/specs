@@ -16,9 +16,15 @@
   @php
     $seoTitle = $title ?? 'Specs — cocktail recipes from real people';
     $seoDesc  = $seoDescription ?? 'A living library of cocktail specs from real people — browse drinks, save your favorites, and share your own recipes.';
-    // Shared link-preview image — shows on every page once public/images/og.png exists.
-    $ogImage  = file_exists(public_path('images/og.png')) ? asset('images/og.png') : null;
-    $ogDims   = $ogImage ? @getimagesize(public_path('images/og.png')) : null;
+    // Per-page override (e.g. a spec's generated share card); otherwise the shared public/images/og.png.
+    $pageOg   = $ogImageUrl ?? null;
+    if ($pageOg) {
+      $ogImage = $pageOg;
+      $ogDims  = [1200, 630];
+    } else {
+      $ogImage = file_exists(public_path('images/og.png')) ? asset('images/og.png') : null;
+      $ogDims  = $ogImage ? @getimagesize(public_path('images/og.png')) : null;
+    }
   @endphp
   <title>{{ $seoTitle }}</title>
   <meta name="description" content="{{ $seoDesc }}">

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class Spec extends Model
 {
@@ -20,6 +21,36 @@ class Spec extends Model
         'notes',
         'is_public',
     ];
+
+    protected static function booted(): void
+    {
+        // New specs get an unguessable share token up front.
+        static::creating(function (Spec $spec) {
+            if (empty($spec->share_token)) {
+                $spec->share_token = static::freshShareToken();
+            }
+        });
+    }
+
+    /** The public share token, generated + persisted on first use for specs that predate the column. */
+    public function ensureShareToken(): string
+    {
+        if (empty($this->share_token)) {
+            $this->share_token = static::freshShareToken();
+            $this->save();
+        }
+
+        return $this->share_token;
+    }
+
+    private static function freshShareToken(): string
+    {
+        do {
+            $token = Str::lower(Str::random(12));
+        } while (static::where('share_token', $token)->exists());
+
+        return $token;
+    }
 
     protected $casts = [
         'is_public' => 'boolean',

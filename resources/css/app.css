@@ -970,6 +970,31 @@ html.sp-cold .sp-splash { display:grid; }
 /* Recipient names on the Send button — truncate with an ellipsis so many names never overflow. */
 .sp-sendbtn-label { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:center; }
 
+/* Spec action overflow menu (⋯) + Share sheet */
+.sp-actmenu { position:absolute; right:0; top:calc(100% + 6px); min-width:190px; z-index:40; background:var(--sp-surface);
+  border:1px solid var(--sp-border); border-radius:var(--sp-radius-sm); box-shadow:var(--sp-shadow); padding:4px; }
+.sp-actmenu a, .sp-actmenu button { display:flex; align-items:center; gap:.5rem; width:100%; text-align:left; padding:8px 10px;
+  border:0; background:transparent; color:var(--sp-text); font:inherit; font-size:14px; border-radius:5px; cursor:pointer; text-decoration:none; }
+.sp-actmenu a:hover, .sp-actmenu button:hover { background:var(--sp-bg-elev); }
+.sp-actmenu .sep { height:1px; background:var(--sp-border); margin:4px 2px; }
+.sp-actmenu .del { color:var(--sp-velvet); }
+
+.sp-sharechoice { display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:12px; border:1px solid var(--sp-border);
+  border-radius:var(--sp-radius-sm); background:var(--sp-bg-elev); color:var(--sp-text); font:inherit; cursor:pointer; margin-bottom:8px; }
+.sp-sharechoice:hover { border-color:var(--sp-border-hi); }
+.sp-sharechoice .ic { width:38px; height:38px; border-radius:9px; flex:none; display:grid; place-items:center; }
+.sp-sharechoice .ic.link { background:color-mix(in srgb,var(--sp-velvet) 15%,transparent); color:var(--sp-velvet); }
+.sp-sharechoice .ic.send { background:color-mix(in srgb,var(--sp-green) 15%,transparent); color:var(--sp-green); }
+.sp-sharechoice .ct { font-weight:600; font-size:.95rem; }
+.sp-sharechoice .cs { color:var(--sp-text-3); font-size:.78rem; }
+.sp-sharechoice .chev { margin-left:auto; color:var(--sp-text-3); flex:none; }
+
+.sp-sharecard { border:1px solid var(--sp-border); border-radius:var(--sp-radius-sm); overflow:hidden; margin-bottom:12px; background:var(--sp-bg-elev); aspect-ratio:1200/630; }
+.sp-sharecard img { display:block; width:100%; height:100%; object-fit:cover; }
+.sp-sharelinkrow { display:flex; gap:8px; margin-bottom:10px; }
+.sp-sharelinkrow input { flex:1; min-width:0; background:var(--sp-bg-elev); border:1px solid var(--sp-border); border-radius:var(--sp-radius-sm); padding:9px 11px; color:var(--sp-text-2); font-family:var(--sp-font-mono); font-size:12.5px; }
+.sp-shareback { background:none; border:0; color:var(--sp-text-3); font:inherit; font-size:.82rem; cursor:pointer; padding:0; margin-bottom:10px; display:inline-flex; align-items:center; gap:4px; }
+
 /* Recipient search — a floating dropdown so typing never resizes the modal (the Suggested list holds its place). */
 .sp-recip-searchwrap { position:relative; margin-bottom:12px; }
 .sp-recip-search { display:flex; align-items:center; gap:9px; border:1px solid var(--sp-border); border-radius:var(--sp-radius-sm); padding:9px 11px; background:var(--sp-bg-elev); }
