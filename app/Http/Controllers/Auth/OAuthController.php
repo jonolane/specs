@@ -51,7 +51,10 @@ class OAuthController extends Controller
                 } else if ($provider === 'facebook') {
                     $avatar = "https://graph.facebook.com/{$social->getId()}/picture?type=large&width=256&height=256";
                 }
-                $user->avatar = $avatar;
+                // Don't clobber a custom uploaded photo.
+                if (! $user->avatar_path) {
+                    $user->avatar = $avatar;
+                }
             }
             $user->save();
             return redirect($this->postAuthTarget() ?? '/');
@@ -88,7 +91,8 @@ class OAuthController extends Controller
             }
         }
 
-        if ($avatar) {
+        // Only import the provider photo when the user hasn't chosen a custom one.
+        if ($avatar && ! $user->avatar_path) {
             $user->avatar = $avatar;
         }
         $user->save();

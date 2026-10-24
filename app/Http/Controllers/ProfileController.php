@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -29,13 +30,37 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        // Avatar is optional here and only changes when the form is actually saved.
+        $request->validate([
+            'avatar' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:2048'],
+        ]);
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
+        $user = $request->user();
+        $user->fill($request->validated());
+
+        if ($user->isDirty('email')) {
+            $user->email_verified_at = null;
         }
 
-        $request->user()->save();
+        // Only touch the avatar on an explicit new upload or remove — otherwise leave it untouched
+        // (so saving other fields never wipes an existing Google/uploaded photo).
+        $disk = config('specs.avatar_disk', 'public');
+        if ($request->boolean('remove_avatar')) {
+            if ($user->avatar_path) {
+                Storage::disk($disk)->delete($user->avatar_path);
+            }
+            $user->avatar = null;
+            $user->avatar_path = null;
+        } elseif ($request->hasFile('avatar')) {
+            if ($user->avatar_path) {
+                Storage::disk($disk)->delete($user->avatar_path);
+            }
+            $path = $request->file('avatar')->store('avatars/'.$user->id, $disk);
+            $user->avatar = Storage::disk($disk)->url($path);
+            $user->avatar_path = $path;
+        }
+
+        $user->save();
 
         return Redirect::route('profile.edit')->with('toast', 'Profile updated successfully!');
     }
@@ -86,6 +111,58 @@ class ProfileController extends Controller
         $user->save();
 
         return response()->json(['ok' => true, 'bio' => $user->bio]);
+    }
+
+    /**
+     * Upload (or replace) the user's avatar. Returns JSON for the inline "finish your profile" card,
+     * or redirects back for the standard profile form.
+     */
+    public function updateAvatar(Request $request)
+    {
+        $request->validate([
+            'avatar' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:2048'],
+        ]);
+
+        $user = $request->user();
+        $disk = config('specs.avatar_disk', 'public');
+
+        // Remove the previously uploaded file (never touches an external provider URL).
+        if ($user->avatar_path) {
+            Storage::disk($disk)->delete($user->avatar_path);
+        }
+
+        $path = $request->file('avatar')->store('avatars/'.$user->id, $disk);
+        $user->avatar = Storage::disk($disk)->url($path);
+        $user->avatar_path = $path;
+        $user->save();
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['ok' => true, 'avatar' => $user->avatar]);
+        }
+
+        return back();
+    }
+
+    /**
+     * Remove the user's uploaded avatar (reverts to the initial-letter fallback).
+     */
+    public function removeAvatar(Request $request)
+    {
+        $user = $request->user();
+        $disk = config('specs.avatar_disk', 'public');
+
+        if ($user->avatar_path) {
+            Storage::disk($disk)->delete($user->avatar_path);
+        }
+        $user->avatar = null;
+        $user->avatar_path = null;
+        $user->save();
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['ok' => true]);
+        }
+
+        return back();
     }
 
     /**

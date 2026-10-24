@@ -6,9 +6,27 @@
         @csrf
     </form>
 
-    <form method="post" action="{{ route('profile.update') }}" data-turbo="false">
+    <form method="post" action="{{ route('profile.update') }}" enctype="multipart/form-data" data-turbo="false">
         @csrf
         @method('patch')
+
+        {{-- Avatar — preview updates on pick, but nothing is saved until "Save" below. --}}
+        <div style="display:flex; align-items:center; gap:16px; margin:2px 0 20px;">
+            <span class="sp-avatar" id="avatar-preview" style="width:72px; height:72px; font-size:30px;">
+                @if ($user->avatar)
+                    <img src="{{ $user->avatar }}" alt="{{ $user->name }}" />
+                @else
+                    {{ strtoupper(substr($user->name ?? '?', 0, 1)) }}
+                @endif
+            </span>
+            <div style="display:flex; flex-direction:column; gap:7px;">
+                <label class="sp-btn sp-btn-outline sp-btn-sm" style="cursor:pointer; align-self:flex-start;">
+                    {{ $user->avatar ? __('Change photo') : __('Upload photo') }}
+                    <input type="file" name="avatar" accept="image/png,image/jpeg,image/webp" style="display:none;" id="avatar-input">
+                </label>
+            </div>
+        </div>
+        <x-input-error :messages="$errors->get('avatar')" class="mb-3 -mt-2" />
 
         <label class="sp-fld" for="name">
             <span>{{ __('Name') }}</span>
@@ -82,6 +100,27 @@
               .then(function(d){ if(input.value.trim().toLowerCase() !== v) return; d.available ? show('✓ @'+v+' is available', true) : show('✗ @'+v+' is taken', false); })
               .catch(function(e){ if(e && e.name === 'AbortError') return; });
           }, 250);
+        });
+      });
+    })();
+    </script>
+
+    {{-- Avatar: live preview only — the file isn't uploaded until the form is saved. --}}
+    <script>
+    (function(){
+      if (window.__spAvatarPreviewBound) return;
+      window.__spAvatarPreviewBound = true;
+      document.addEventListener('turbo:load', function(){
+        var input = document.getElementById('avatar-input');
+        var prev = document.getElementById('avatar-preview');
+        if(!input || !prev) return;
+        input.addEventListener('change', function(){
+          var f = input.files && input.files[0];
+          if(!f) return;
+          var r = new FileReader();
+          r.onload = function(e){ prev.innerHTML = '<img src="' + e.target.result + '" alt="" />'; };
+          r.readAsDataURL(f);
+          var rm = document.getElementById('avatar-remove'); if(rm) rm.checked = false;  // picking a new photo cancels removal
         });
       });
     })();

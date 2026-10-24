@@ -540,9 +540,16 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
 /* ---- page entrance: content fades + rises in on each (Turbo) render ---- */
 /* .sp-view is the single per-navigation content wrapper (distinct from the pre-existing
    .sp-page content container some pages use — do NOT merge the two names). */
+/* Opacity-only (no transform): a transform here would make .sp-view a containing block for every
+   position:fixed descendant (modals, the amount picker), pinning them to the page instead of the
+   viewport. Keep the fade; drop the rise. */
 .sp-view { animation:sp-page-in .34s cubic-bezier(.22,.61,.36,1) both; }
-@keyframes sp-page-in { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+@keyframes sp-page-in { from { opacity:0; } to { opacity:1; } }
 @media (prefers-reduced-motion:reduce){ .sp-view { animation:none; } }
+
+/* Robust background scroll-lock applied to <html> + <body> while a modal is open (iOS Safari often
+   ignores overflow:hidden on body alone). */
+.sp-scroll-lock { overflow:hidden !important; overscroll-behavior:contain; }
 /* Cold open: hold the content hidden behind the martini splash, then let it fade/rise in
    as the splash lifts (the loader removes `sp-cold`, which re-arms the .sp-view animation). */
 html.sp-cold .sp-view { animation:none; opacity:0; }

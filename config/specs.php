@@ -71,4 +71,11 @@ return [
         'St Germain', 'Lillet Blanc', 'Cocchi Americano',
     ],
 
+    /*
+    | avatar_disk — the filesystem disk user-uploaded avatars are stored on. 'public' works locally
+    | (run `php artisan storage:link`). In production set AVATAR_DISK=r2 with the R2_* env vars (see
+    | the 'r2' disk in config/filesystems.php), since Laravel Cloud's local disk is ephemeral.
+    */
+    'avatar_disk' => env('AVATAR_DISK', 'public'),
+
 ];

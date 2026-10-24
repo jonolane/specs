@@ -60,6 +60,19 @@ return [
             'report' => false,
         ],
 
+        // Cloudflare R2 (S3-compatible) — used for user avatar uploads in production.
+        'r2' => [
+            'driver' => 's3',
+            'key' => env('R2_ACCESS_KEY_ID'),
+            'secret' => env('R2_SECRET_ACCESS_KEY'),
+            'region' => 'auto',
+            'bucket' => env('R2_BUCKET'),
+            'url' => env('R2_URL'),                              // public base URL (r2.dev or a custom domain)
+            'endpoint' => env('R2_ENDPOINT'),                   // https://<account-id>.r2.cloudflarestorage.com
+            'use_path_style_endpoint' => env('R2_USE_PATH_STYLE', false),
+            'throw' => false,
+        ],
+
     ],
 
     /*

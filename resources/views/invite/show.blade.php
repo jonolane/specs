@@ -14,8 +14,8 @@
       <div class="sp-invite-handle">{{ '@'.$inviter->username }}</div>
       <p class="sp-invite-pitch">A living library of cocktail specs from real people. Join and you'll be friends with {{ $inviter->name }} right away — start swapping recipes in a tap.</p>
 
-      <a href="{{ route('register') }}" class="sp-btn velvet sp-btn-block" data-turbo="false">Create your account</a>
-      <a href="{{ route('oauth.redirect', ['provider' => 'google']) }}" class="sp-btn sp-btn-outline sp-btn-block" data-turbo="false" style="margin-top:9px;">Continue with Google</a>
+      <a href="{{ route('oauth.redirect', ['provider' => 'google']) }}" class="sp-btn velvet sp-btn-block" data-turbo="false">Continue with Google</a>
+      <a href="{{ route('register') }}" class="sp-btn sp-btn-outline sp-btn-block" data-turbo="false" style="margin-top:9px;">Create account with email</a>
 
       <div class="sp-invite-foot">Already have an account? <a href="{{ route('login') }}" class="sp-link">Log in</a></div>
     </div>
