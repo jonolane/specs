@@ -392,9 +392,7 @@ class SpecController extends Controller
             return response()->json(['sent' => $sent]);
         }
 
-        return back(303)->with('toast', $sent
-            ? 'Sent to '.$sent.' '.Str::plural('person', $sent).'.'
-            : 'No one to send to.');
+        return back(303)->with('toast', $sent ? 'Spec sent' : 'No one to send to.');
     }
 
     protected function validateSpec(Request $request): array

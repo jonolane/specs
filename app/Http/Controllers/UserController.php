@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\SpecSend;
 use App\Models\User;
 use App\Notifications\NewFollowerNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class UserController extends Controller
@@ -109,19 +111,69 @@ class UserController extends Controller
     }
 
     /** JSON of who you follow — the send-modal recipient picker. */
-    public function recipients(): JsonResponse
+    /**
+     * Recipient picker data for the "Send a spec" modal. Returns a small, bounded set — never the whole
+     * follow graph — so it scales no matter how many people you follow:
+     *   - no `q`  → a ranked "Suggested" bootstrap (people you've recently sent to, then recent follows).
+     *   - with `q`→ a server-side search across your follows (name or @handle), capped.
+     * Everyone returned is someone the viewer follows (you can only send to people you follow).
+     */
+    public function recipients(Request $request): JsonResponse
     {
-        $people = auth()->user()->following()
-            ->orderBy('name')
-            ->get(['users.id', 'name', 'username', 'avatar'])
-            ->map(fn ($u) => [
+        $me = auth()->user();
+        $term = trim((string) $request->query('q', ''));
+
+        $people = $term !== ''
+            ? $this->searchRecipients($me, $term)
+            : $this->suggestedRecipients($me);
+
+        return response()->json([
+            'recipients' => $people->map(fn ($u) => [
                 'id'       => $u->id,
                 'name'     => $u->name,
                 'username' => $u->username,
                 'avatar'   => $u->avatar,
                 'initial'  => strtoupper(substr($u->name ?? '?', 0, 1)),
-            ]);
+            ])->values(),
+        ]);
+    }
 
-        return response()->json(['recipients' => $people]);
+    private const RECIPIENT_COLS = ['users.id', 'users.name', 'users.username', 'users.avatar'];
+
+    /** Bootstrap set: recent send-recipients first, then most-recent follows. Small + bounded — kept to a
+     *  few so the modal stays compact on phones; everyone else is reachable through search. */
+    private function suggestedRecipients(User $me, int $limit = 3): Collection
+    {
+        $recentIds = SpecSend::where('sender_id', $me->id)
+            ->orderByDesc('created_at')
+            ->pluck('recipient_id')->unique()->take($limit)->values();
+
+        $recent = $recentIds->isNotEmpty()
+            ? $me->following()->whereIn('users.id', $recentIds)->get(self::RECIPIENT_COLS)
+                ->sortBy(fn ($u) => $recentIds->search($u->id))->values()
+            : collect();
+
+        $fill = $me->following()
+            ->when($recentIds->isNotEmpty(), fn ($q) => $q->whereNotIn('users.id', $recentIds))
+            ->orderByPivot('created_at', 'desc')
+            ->limit($limit)
+            ->get(self::RECIPIENT_COLS);
+
+        return $recent->concat($fill)->unique('id')->take($limit)->values();
+    }
+
+    /** Server-side search across the viewer's follows, most-recently-followed first. Bounded. */
+    private function searchRecipients(User $me, string $term, int $limit = 20): Collection
+    {
+        $needle = '%'.mb_strtolower($term).'%';
+
+        return $me->following()
+            ->where(function ($w) use ($needle) {
+                $w->whereRaw('lower(users.name) like ?', [$needle])
+                    ->orWhereRaw('lower(users.username) like ?', [$needle]);
+            })
+            ->orderByPivot('created_at', 'desc')
+            ->limit($limit)
+            ->get(self::RECIPIENT_COLS);
     }
 }

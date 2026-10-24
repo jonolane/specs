@@ -60,15 +60,24 @@ Ingredients and bottles are canonicalized through DB vocabulary tables so names 
 - **Proprietary products** (Campari, Cynar, Bénédictine…): the Bottle field is disabled when one is
   the ingredient, and a proprietary typed into Bottle is promoted to Ingredient.
 - **Gating:** unverified customs are saved + remembered but **never suggested** until verified.
-- **Moderation (admin, CLI only):** `vocab:pending` (review queue by usage), `vocab:verify "Name"`
+- **Moderation:** CLI — `vocab:pending` (review queue by usage), `vocab:verify "Name"`
   (`--bottle`), `vocab:merge "Typo" "Canonical"` (`--bottle`, `--dry-run` — repoints specs, rewrites
-  strings, deletes variant). No blind auto-verify (it would enshrine popular typos).
+  strings, deletes variant). No blind auto-verify (it would enshrine popular typos). There's also an
+  **admin web UI** (see Admin tools) for the same actions. All three operations (verify/merge/reject)
+  live in **`app/Services/VocabularyModerator.php`** — the single source of truth the CLI and the web
+  UI both delegate to. **Reject** deletes the vocab row: the spec_ingredients FK is nullOnDelete and
+  the stored string stays, so a recipe keeps its typed text (now unlinked) — nothing is removed.
 - Tests: `tests/Feature/VocabularyTest.php`, `VocabModerationTest.php`.
 
 ### Social layer (gated by `config('specs.social')`)
 - Public profiles at `/@handle` (`UserController`), clickable `<x-user-link>`, follow/unfollow,
   followers/following lists, Discover (`DiscoverController`, find people + invite card).
-- Send-a-spec modal + recipient picker; inbox via `spec_sends`.
+- Send-a-spec modal (`partials/_send-modal.blade.php`) + recipient picker; inbox via `spec_sends`. The
+  picker is **bounded, never the whole follow graph** (`UserController@recipients`): no `q` → a ranked
+  "Suggested" bootstrap (recent send-recipients, then recent follows, capped at 3); `?q=` → server-side
+  `lower(...) like` search across your follows (capped 20). Selected people pin to the top of Suggested
+  and search opens in a floating dropdown so the modal never resizes. `SpecController@send` re-validates
+  recipients against the follow list. Tests: `SendRecipientsTest.php`.
 - **Notifications** (Laravel database notifications, store IDs only, resolved fresh in
   `NotificationController`): `NewFollower`, `SpecSent`, `InviteJoined`, `SpecSaved`, `SpecPosted`.
   Rendered in the bell dropdown + `notifications/_list.blade.php`.
@@ -85,10 +94,24 @@ Ingredients and bottles are canonicalized through DB vocabulary tables so names 
 - **`ForgetStaleAuthContext` middleware** (web group, `bootstrap/app.php`): clears a stale
   `auth_intent` once a guest leaves the auth funnel; `invited_by` stays **sticky until signup**.
 
+### Admin tools
+- **`is_admin` flag** on users (migration adds the column; **not fillable** — never settable by user
+  input). Granted only by **`AdminSeeder`**, which flips the flag for the emails in
+  `config('specs.admin_emails')` (env `SPECS_ADMIN_EMAILS`, defaults to the owner). Run once per env:
+  `php artisan db:seed --class=AdminSeeder --force`.
+- **`admin` middleware** (`EnsureUserIsAdmin`, aliased in `bootstrap/app.php`) returns **404** (not 403)
+  so the admin area isn't advertised. Routes: `admin/*` group (`auth`,`verified`,`admin`).
+- **Ingredient review** — `/admin/ingredients` (`Admin\IngredientReviewController`): the web version of
+  the vocab moderation queue (pending customs with usage stats + a typo-match hint), with Verify / Merge
+  into… / Reject, each behind a confirm modal. "Merge into…" autocompletes verified names and can
+  **create a new verified name** on the fly. Delegates to `VocabularyModerator`. Nav link ("Admin") shows
+  in the account dropdown only when `is_admin`. Tests: `AdminIngredientReviewTest.php`.
+
 ### Config flags — `config/specs.php`
 `grouped_library`, `suggest_drink_link`, `auto_tags`, `show_category` (default off), `beta`,
 `social` (kill-switch for the whole social UI), `proprietary_ingredients` (single source of truth for
-the form, the promote logic, and `specs:normalize-bottles`).
+the form, the promote logic, and `specs:normalize-bottles`), `avatar_disk` (upload disk; `r2` in prod),
+`admin_emails` (who `AdminSeeder` grants `is_admin`).
 
 ## Design System (Specs)
 - **Tokens:** `--sp-*` custom properties in `resources/css/app.css`. Light is the base; dark via
@@ -99,7 +122,13 @@ the form, the promote logic, and `specs:normalize-bottles`).
 - **Type:** serif display stack (`--sp-font-display`: Hoefler Text/Baskerville/Georgia), system body.
 - **Components:** `.sp-*` classes (`.sp-card`, `.sp-panelbox`, `.sp-btn`, `.sp-input`, `.velvet` …),
   `rounded` via `--sp-radius`/`--sp-radius-sm`. `<x-avatar>` (image or initial), `<x-glass-icon>`,
-  `<x-loader-martini>`, `<x-toast>`.
+  `<x-loader-martini>`, `<x-toast>`. My Shelf rows use `.sp-shelf-*` (serif title + `<x-glass-icon>` +
+  Public chip + fill-on-saves heart; whole row clickable via a `.sp-shelf-stretch` overlay).
+- **Focus / no blue:** focus styling is **global** (not scoped to `.sp-body`) so modal/overlay fields are
+  covered too — links/buttons/selects get a velvet `outline` on `:focus-visible`; text inputs/textareas
+  get a velvet border + glow (no ring). The browser's default blue ring must never appear. Tap-highlight
+  is transparent on all controls. Autofill is re-themed globally. When adding a new field, don't set your
+  own blue/default outline — the global rule handles it (borderless wrapper inputs opt out of the glow).
 - The **Bar Games keep their own legacy Voyage theme** — don't restyle them.
 
 ## Auth & Users
@@ -119,7 +148,7 @@ the form, the promote logic, and `specs:normalize-bottles`).
 ## Database, Seeders & Commands
 - Migrations in `database/migrations/` — structural changes only; never data (use seeders).
 - Seeders: `GameSeeder` (game types), `VocabularySeeder` (canonical ingredients/bottles, all
-  verified), plus demo seeders.
+  verified), `AdminSeeder` (grants `is_admin` to `config('specs.admin_emails')`), plus demo seeders.
 - **Custom artisan commands:** `guests:cleanup`, `specs:normalize-bottles` (move proprietary products
   out of the bottle field), `specs:backfill-vocabulary` (link existing specs to vocab; `--dry-run`),
   `vocab:pending` / `vocab:verify` / `vocab:merge`.
@@ -130,6 +159,8 @@ the form, the promote logic, and `specs:normalize-bottles`).
 - **Vocabulary rollout order** (one at a time): `php artisan db:seed --class=VocabularySeeder --force`
   → `php artisan specs:normalize-bottles` → `php artisan specs:backfill-vocabulary`. (`--force` is
   needed for `db:seed` in production.)
+- **Admin grant** (once, after the owner account exists on the env): `php artisan db:seed
+  --class=AdminSeeder --force`. Re-runnable; no-ops for emails without an account yet.
 - **Scheduler:** enable the Scheduler toggle for the environment so `guests:cleanup`
   (`Schedule::command('guests:cleanup')->daily()` in `routes/console.php`) runs.
 

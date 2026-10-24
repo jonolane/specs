@@ -323,21 +323,32 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
 .sp-footer a { color:var(--sp-text-3); }
 .sp-footer a:hover { color:var(--sp-text-2); }
 
-.sp-body a:focus-visible, .sp-body button:focus-visible, .sp-body input:focus-visible { outline:2px solid var(--sp-velvet); outline-offset:2px; }
+/* Focus affordance — our velvet, never the browser's default blue. Global (not scoped to .sp-body) so
+   fields inside modals/overlays are covered too. Links/buttons/selects get a velvet ring on keyboard
+   focus; text fields get a velvet border + soft glow instead of a ring. */
+a:focus-visible, button:focus-visible, select:focus-visible, [role="button"]:focus-visible {
+  outline:2px solid var(--sp-velvet); outline-offset:2px;
+}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus,
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus-visible,
+textarea:focus, textarea:focus-visible {
+  outline:none;
+  border-color:var(--sp-velvet);
+  box-shadow:0 0 0 3px color-mix(in srgb, var(--sp-velvet) 22%, transparent);
+}
+/* Borderless inputs that live inside a focus-within wrapper (search bars, the finish-profile handle)
+   shouldn't double up with a glow — the wrapper already shows the focus state. */
+.sp-recip-search input:focus, .sp-usearch input:focus, .sp-finish-input input:focus, .sp-searchbar input:focus {
+  box-shadow:none;
+}
+/* Kill the mobile tap-highlight flash on interactive elements. */
+a, button, input, textarea, select, label, [role="button"] { -webkit-tap-highlight-color:transparent; }
 
 /* Themed helpers for not-yet-designed pages (create / show / index / shelf / discover) */
 .sp-page { color:var(--sp-text); }
 .sp-h1 { font-family:var(--sp-font-display); font-weight:600; color:var(--sp-text); }
 .sp-input { width:100%; background:var(--sp-surface-2); border:1px solid var(--sp-border); border-radius:var(--sp-radius-sm); color:var(--sp-text); padding:10px 12px; font-size:14px; font-family:var(--sp-font-body); }
-/* One clean, on-brand focus state for text fields: the velvet border + a soft velvet glow. The
-   higher-specificity selector (incl. :focus-visible) overrides the global 2px velvet outline on
-   line ~326 so the border + outline no longer stack up as two concentric red lines. */
-.sp-body .sp-input:focus,
-.sp-body .sp-input:focus-visible {
-  outline: none;
-  border-color: var(--sp-velvet);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sp-velvet) 22%, transparent);
-}
+/* .sp-input focus is handled by the global text-field focus rule above (velvet border + glow). */
 .sp-input::placeholder { color:var(--sp-text-3); }
 .sp-input:disabled { cursor:not-allowed; opacity:.55; }
 .sp-fw.is-disabled { opacity:.6; }
@@ -384,11 +395,11 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
 
 @media (prefers-reduced-motion:reduce){ .sp-card:hover{ transform:none; } }
 
-/* Fix Chrome/Safari autofill background — theme-aware so it works in both light + dark */
-.sp-body input:-webkit-autofill,
-.sp-body input:-webkit-autofill:hover,
-.sp-body input:-webkit-autofill:focus,
-.sp-body input:-webkit-autofill:active {
+/* Fix Chrome/Safari autofill background — theme-aware so it works in both light + dark (global) */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
     -webkit-box-shadow: 0 0 0px 1000px var(--sp-surface-2) inset !important;
     -webkit-text-fill-color: var(--sp-text) !important;
     caret-color: var(--sp-text);
@@ -955,6 +966,17 @@ html.sp-cold .sp-splash { display:grid; }
 .sp-modal-card .sp-btn-block { margin-top:14px; }
 /* Recipient names on the Send button — truncate with an ellipsis so many names never overflow. */
 .sp-sendbtn-label { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:center; }
+
+/* Recipient search — a floating dropdown so typing never resizes the modal (the Suggested list holds its place). */
+.sp-recip-searchwrap { position:relative; margin-bottom:12px; }
+.sp-recip-search { display:flex; align-items:center; gap:9px; border:1px solid var(--sp-border); border-radius:var(--sp-radius-sm); padding:9px 11px; background:var(--sp-bg-elev); }
+.sp-recip-search:focus-within { border-color:var(--sp-border-hi); }
+.sp-recip-search svg { color:var(--sp-text-3); flex:none; }
+.sp-recip-search input { flex:1; min-width:0; border:0; background:transparent; color:var(--sp-text); font-family:var(--sp-font-body); font-size:15px; outline:none; }
+.sp-recip-dropdown { position:absolute; left:0; right:0; top:calc(100% + 5px); z-index:10; background:var(--sp-surface);
+  border:1px solid var(--sp-border-hi); border-radius:var(--sp-radius-sm); box-shadow:var(--sp-shadow-sm);
+  max-height:264px; overflow-y:auto; padding:4px; display:flex; flex-direction:column; gap:2px; }
+.sp-recip-dropdown .sp-recip:hover { background:var(--sp-surface-2); }
 
 /* --- send icon on spec cards --- */
 .sp-send-icon { width:auto; flex:none; padding:8px 12px; }
