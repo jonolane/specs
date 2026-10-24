@@ -141,8 +141,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/settings/username-check', [ProfileController::class, 'checkUsername'])->name('profile.username-check');
     Route::post('/profile/handle', [ProfileController::class, 'updateHandle'])->name('profile.handle');
     Route::post('/profile/bio', [ProfileController::class, 'updateBio'])->name('profile.bio');
-    Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar');
-    Route::delete('/profile/avatar', [ProfileController::class, 'removeAvatar'])->name('profile.avatar.remove');
+    Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])
+        ->middleware('throttle:10,1')->name('profile.avatar');
+    Route::delete('/profile/avatar', [ProfileController::class, 'removeAvatar'])
+        ->middleware('throttle:10,1')->name('profile.avatar.remove');
     Route::post('/profile/dismiss-prompt', [ProfileController::class, 'dismissPrompt'])->name('profile.dismiss-prompt');
 
     // Social (Phase 2) — notifications bell + the send-modal recipient picker.
