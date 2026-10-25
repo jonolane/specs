@@ -17,17 +17,21 @@ use App\Notifications\SpecSavedNotification;
 trait CompletesAuthFlow
 {
     /**
+     * @param  bool  $isNewUser  Whether this auth just CREATED the account. Invite acceptance only runs for
+     *                           new accounts, so an existing user re-opening an invite link and logging in
+     *                           doesn't re-trigger "joined from your invite / now friends".
      * @return string|null An explicit redirect target (invite profile / intent return), or null
      *                     when neither applied (caller falls back to its own default / intended()).
      */
-    protected function postAuthTarget(): ?string
+    protected function postAuthTarget(bool $isNewUser = false): ?string
     {
         $user = auth()->user();
         $target = null;
 
-        // 1) Invite acceptance → mutual follow (Friends) + notify both sides. The new user lands on
-        //    the home feed (not the inviter's profile); the "now friends" bell note carries the context.
-        if ($inviterId = session()->pull('invited_by')) {
+        // 1) Invite acceptance → mutual follow (Friends) + notify both sides — NEW accounts only. We still
+        //    pull invited_by for returning users so it doesn't linger; we just don't act on it.
+        $inviterId = session()->pull('invited_by');
+        if ($isNewUser && $inviterId) {
             $inviter = User::find($inviterId);
             if ($inviter && $inviter->id !== $user->id) {
                 $user->following()->syncWithoutDetaching([$inviter->id]);

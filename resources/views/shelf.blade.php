@@ -73,11 +73,13 @@
     @if ($saved->isNotEmpty())
       <div class="sp-shelf-list">
         @foreach ($saved as $spec)
+          @php $sub = $spec->ingredients->take(3)->map(fn ($i) => $i->display_name)->filter()->implode(' · '); @endphp
           <div class="sp-shelf-row">
             <a href="{{ route('specs.show', $spec) }}" class="sp-shelf-stretch" aria-label="{{ $spec->title }}"></a>
             <x-glass-icon :glass="$spec->glass" :size="22" class="sp-shelf-glass" />
             <div class="sp-shelf-main">
               <div class="sp-shelf-title">{{ $spec->title }}</div>
+              @if ($sub)<div class="sp-shelf-sub">{{ $sub }}</div>@endif
             </div>
             <div class="sp-shelf-meta">
               <span class="sp-shelf-byline">

@@ -57,7 +57,7 @@ class OAuthController extends Controller
                 }
             }
             $user->save();
-            return redirect($this->postAuthTarget() ?? '/');
+            return redirect($this->postAuthTarget(isNewUser: true) ?? '/');
         }
 
         if ($email) {

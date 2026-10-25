@@ -26,6 +26,6 @@ class GuestController extends Controller
 
         // Honor any pending gated action (save/follow) or invite the visitor started before choosing
         // "Continue as guest" — same post-auth hook the login/register/OAuth paths use.
-        return redirect($this->postAuthTarget() ?? route('home', absolute: false));
+        return redirect($this->postAuthTarget(isNewUser: true) ?? route('home', absolute: false));
     }
 }

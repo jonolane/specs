@@ -61,6 +61,6 @@ class RegisteredUserController extends Controller
             Auth::login($user, true);
         }
 
-        return redirect($this->postAuthTarget() ?? route('home', absolute: false));
+        return redirect($this->postAuthTarget(isNewUser: true) ?? route('home', absolute: false));
     }
 }

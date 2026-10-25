@@ -389,6 +389,17 @@ a, button, input, textarea, select, label, [role="button"] { -webkit-tap-highlig
 .sp-shelf-saves.has { color:var(--sp-velvet); }
 
 .sp-shelf-byline { position:relative; z-index:2; display:inline-flex; align-items:center; gap:.45rem; font-size:.8rem; color:var(--sp-text-2); }
+/* Narrow phones (iPhone SE ≈ 375px): tighten everything so the title gets room and the chip/meta don't crowd it. */
+@media (max-width:420px){
+  .sp-shelf-row { gap:.55rem; padding:.7rem .75rem; }
+  .sp-shelf-glass { width:18px; height:18px; }
+  .sp-shelf-title { font-size:1.02rem; }
+  .sp-shelf-sub { font-size:.7rem; }
+  .sp-shelf-meta { gap:.4rem; }
+  .sp-shelf-chip { font-size:.54rem; padding:.16rem .42rem; gap:.22rem; letter-spacing:.03em; }
+  .sp-shelf-chip.is-pub .sp-shelf-dot { width:4px; height:4px; }
+  .sp-shelf-saves { font-size:.76rem; min-width:auto; gap:.2rem; }
+}
 .sp-link { color:var(--sp-velvet); font-weight:600; }
 .sp-muted { color:var(--sp-text-3); }
 .sp-label { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--sp-text-3); font-weight:700; }
@@ -970,14 +981,31 @@ html.sp-cold .sp-splash { display:grid; }
 /* Recipient names on the Send button — truncate with an ellipsis so many names never overflow. */
 .sp-sendbtn-label { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:center; }
 
-/* Spec action overflow menu (⋯) + Share sheet */
-.sp-actmenu { position:absolute; right:0; top:calc(100% + 6px); min-width:190px; z-index:40; background:var(--sp-surface);
-  border:1px solid var(--sp-border); border-radius:var(--sp-radius-sm); box-shadow:var(--sp-shadow); padding:4px; }
-.sp-actmenu a, .sp-actmenu button { display:flex; align-items:center; gap:.5rem; width:100%; text-align:left; padding:8px 10px;
+/* Spec action overflow menu (⋯) — teleported to body (never clipped). Desktop/tablet: a fixed popover
+   positioned in JS (flips above the button near the viewport bottom). Mobile: a bottom sheet. + Share sheet */
+/* hidden by default; `.is-open` fades the scrim + slides/fades the panel in (no display toggle → smooth) */
+.sp-amenu-scrim { position:fixed; inset:0; z-index:300; opacity:0; visibility:hidden; pointer-events:none;
+  transition:opacity .22s ease, visibility 0s linear .22s; }
+.sp-amenu-scrim.is-open { opacity:1; visibility:visible; pointer-events:auto; transition:opacity .22s ease; }
+.sp-amenu { position:fixed; min-width:210px; background:var(--sp-surface); border:1px solid var(--sp-border);
+  border-radius:var(--sp-radius-sm); box-shadow:var(--sp-shadow); padding:4px;
+  transform:translateY(8px); transition:transform .22s cubic-bezier(.22,1,.36,1); }
+.sp-amenu-scrim.is-open .sp-amenu { transform:translateY(0); }
+.sp-amenu a, .sp-amenu button { display:flex; align-items:center; gap:.5rem; width:100%; text-align:left; padding:9px 11px;
   border:0; background:transparent; color:var(--sp-text); font:inherit; font-size:14px; border-radius:5px; cursor:pointer; text-decoration:none; }
-.sp-actmenu a:hover, .sp-actmenu button:hover { background:var(--sp-bg-elev); }
-.sp-actmenu .sep { height:1px; background:var(--sp-border); margin:4px 2px; }
-.sp-actmenu .del { color:var(--sp-velvet); }
+.sp-amenu a:hover, .sp-amenu button:hover { background:var(--sp-bg-elev); }
+.sp-amenu .sep { height:1px; background:var(--sp-border); margin:4px 2px; }
+.sp-amenu .del { color:var(--sp-velvet); }
+@media (max-width:640px){
+  .sp-amenu-scrim { background:rgba(0,0,0,.45); display:flex; align-items:flex-end; }
+  /* !important overrides the inline top/left set for desktop so it docks to the bottom + slides up */
+  .sp-amenu { position:static !important; width:100%; min-width:0; border-radius:18px 18px 0 0;
+    padding:8px 10px calc(16px + env(safe-area-inset-bottom)); box-shadow:0 -8px 30px rgba(0,0,0,.4);
+    transform:translateY(100%); transition:transform .28s cubic-bezier(.32,.72,0,1); }
+  .sp-amenu-scrim.is-open .sp-amenu { transform:translateY(0); }
+  .sp-amenu a, .sp-amenu button { padding:14px 12px; font-size:15px; }
+}
+@media (prefers-reduced-motion:reduce){ .sp-amenu, .sp-amenu-scrim { transition:none; } }
 
 .sp-sharechoice { display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:12px; border:1px solid var(--sp-border);
   border-radius:var(--sp-radius-sm); background:var(--sp-bg-elev); color:var(--sp-text); font:inherit; cursor:pointer; margin-bottom:8px; }

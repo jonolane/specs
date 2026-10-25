@@ -56,9 +56,13 @@
          data-title="{{ $spec->title }}"
          data-id="{{ $spec->id }}"
          data-can-send="{{ (auth()->check() && config('specs.social')) ? '1' : '0' }}"
-         x-data="{ moreOpen:false, share:false, mode:'choose', copied:false, url:'', card:'', title:'', id:null, canSend:false,
+         x-data="{ moreOpen:false, menuStyle:'', share:false, mode:'choose', copied:false, url:'', card:'', title:'', id:null, canSend:false,
             init(){ var d=this.$el.dataset; this.url=d.url; this.card=d.card; this.title=d.title; this.id=d.id; this.canSend=d.canSend==='1';
               this.$watch('share', v=>{ document.documentElement.classList.toggle('sp-scroll-lock',v); document.body.classList.toggle('sp-scroll-lock',v); }); },
+            openMenu(){ var b=this.$refs.moreBtn.getBoundingClientRect(), mw=210, mh=170;
+              var left=Math.max(12, Math.min(b.left, window.innerWidth-mw-12));
+              var top=(window.innerHeight-b.bottom > mh+16) ? b.bottom+6 : Math.max(12, b.top-mh-6);
+              this.menuStyle='top:'+top+'px; left:'+left+'px;'; this.moreOpen=true; },
             openShare(){ this.mode=this.canSend?'choose':'link'; this.share=true; },
             copy(){ try{ navigator.clipboard.writeText(this.url); this.copied=true; setTimeout(()=>{this.copied=false},1500);}catch(e){} },
             nativeShare(){ if(navigator.share){ navigator.share({title:this.title,url:this.url}).catch(function(){});} else { this.copy(); } },
@@ -77,19 +81,25 @@
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v14"/></svg>
             Share
           </button>
-          <div style="position:relative;" @click.outside="moreOpen=false">
-            <button type="button" class="sp-btn sp-btn-outline" style="padding:.6rem .7rem;" @click="moreOpen=!moreOpen" aria-label="More actions">
+          @if (auth()->id() === $spec->user_id)
+            {{-- Owner has 3 overflow actions → group them under ⋯ (teleported: popover on desktop, bottom sheet on phones). --}}
+            <button type="button" x-ref="moreBtn" class="sp-btn sp-btn-outline" style="padding:.6rem .7rem;" @click="openMenu()" aria-label="More actions">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
             </button>
-            <div class="sp-actmenu" x-show="moreOpen" x-cloak x-transition.opacity>
-              <a href="{{ route('specs.create', ['from' => $spec->id]) }}">⎇ Start from this</a>
-              @if (auth()->id() === $spec->user_id)
-                <a href="{{ route('specs.edit', $spec) }}">Edit</a>
-                <div class="sep"></div>
-                <button type="button" class="del" @click="moreOpen=false; $dispatch('open-modal', 'confirm-spec-deletion')">Delete</button>
-              @endif
-            </div>
-          </div>
+            <template x-teleport="body">
+              <div class="sp-amenu-scrim" :class="{ 'is-open': moreOpen }" @click="moreOpen=false" @keydown.escape.window="moreOpen=false" @scroll.window="moreOpen=false" @resize.window="moreOpen=false">
+                <div class="sp-amenu" :style="menuStyle" @click.stop>
+                  <a href="{{ route('specs.create', ['from' => $spec->id]) }}">⎇ Start from this</a>
+                  <a href="{{ route('specs.edit', $spec) }}">Edit</a>
+                  <div class="sep"></div>
+                  <button type="button" class="del" @click="moreOpen=false; $dispatch('open-modal', 'confirm-spec-deletion')">Delete</button>
+                </div>
+              </div>
+            </template>
+          @else
+            {{-- Non-owner has only one extra action → show it plainly instead of hiding it behind ⋯. --}}
+            <a href="{{ route('specs.create', ['from' => $spec->id]) }}" class="sp-btn sp-btn-outline">⎇ Start from this</a>
+          @endif
         @else
           <a href="{{ route('continue', ['action' => 'save', 'id' => $spec->id, 'return' => request()->getRequestUri()]) }}" class="sp-btn velvet">＋ Add to shelf</a>
           <button type="button" class="sp-btn sp-btn-outline" @click="openShare()">

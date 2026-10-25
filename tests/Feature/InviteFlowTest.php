@@ -58,6 +58,21 @@ class InviteFlowTest extends TestCase
         $this->assertNull(session('toast'));
     }
 
+    public function test_existing_user_opening_an_invite_then_logging_in_is_not_re_notified(): void
+    {
+        $inviter = User::factory()->create(['username' => 'inviter']);
+        $existing = User::factory()->create(['email' => 'existing@example.com', 'password' => 'Password123']);
+
+        // Already a member, but logged out — opens the invite link (stashes invited_by), then logs in.
+        $this->get('/join/'.$inviter->username)->assertOk();
+        $this->post('/login', ['email' => 'existing@example.com', 'password' => 'Password123'])->assertRedirect();
+
+        // No "joined from your invite" notification, and no silent new friendship — they weren't new.
+        $this->assertCount(0, $inviter->fresh()->notifications()->get());
+        $this->assertFalse($inviter->fresh()->isFollowing($existing->fresh()));
+        $this->assertNull(session('invited_by'), 'stale invite was cleared');
+    }
+
     public function test_logged_in_visitor_is_redirected_and_no_invite_is_pending(): void
     {
         $inviter = User::factory()->create(['username' => 'inviter']);
