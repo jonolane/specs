@@ -124,13 +124,22 @@ Login-free sharing of a spec outside the app, with a rich link-preview card that
 - **Caching:** generated once to `config('specs.avatar_disk')` (R2 in prod) at
   `share-cards/{id}-{updated_at}-v{VERSION}.png`; re-cut automatically on spec edit. Served by streaming
   through the controller (so disk visibility doesn't matter). Cost is negligible (one ~150KB PNG/spec).
+  **Pre-warmed** via `SpecShareImage::cache($spec)` so link scrapers never hit a cold generation (a cold
+  render can time out → iMessage drops the preview to a plain link needing a tap): warmed (1) on spec
+  create/update (`SpecController::warmShareCard`, synchronous, skipped under tests), and (2) when the share
+  page renders (`SpecShareController@show`, before returning HTML, so the follow-up `card.png` fetch is a
+  cache hit). Both are try/caught so a card failure never breaks a save or the page. The Share **sheet**
+  also shows a shimmer skeleton (`.sp-sharecard`) until its preview `<img>` loads (no `loading="lazy"`);
+  Copy/Share never block on it.
 - **OG meta:** both `SpecController@show` and `SpecShareController@show` pass `$ogImageUrl`; the app layout
   takes a per-page `og-image-url` override (else falls back to `public/images/og.png`). So canonical spec
   pages unfurl richly too, not just share links.
-- **Entry point:** the spec page's **Share** button (consolidated row = **Save · Share · ⋯**; Edit/Delete/
-  "Start from this" live in the `.sp-actmenu` ⋯ menu). The Share sheet offers *Send in Specs* (fires the
-  existing `send-spec` event) then *Share link* (card thumbnail + copy + `navigator.share`). Guests skip
-  straight to the link. Tests: `SpecShareTest.php`.
+- **Entry point:** the spec page's **Share** button (consolidated row = **Save · Share · ⋯**). The ⋯ shows
+  only for the **owner** (Start from this / Edit / Delete); a non-owner's single "Start from this" is its own
+  button. The ⋯ menu (`.sp-amenu`) is **teleported to `<body>`** (so it's never clipped) — a popover that
+  flips up near the viewport bottom on desktop, a **bottom sheet on phones** (slide-up like the scrubber).
+  The Share sheet offers *Send in Specs* (fires the existing `send-spec` event) then *Share link* (card
+  thumbnail + copy + `navigator.share`). Guests skip straight to the link. Tests: `SpecShareTest.php`.
 - **Local testing caveat:** link scrapers can't reach `127.0.0.1`, so unfurls only work on a public host —
   tunnel (cloudflared/ngrok) + set `APP_URL` to the tunnel so og URLs are absolute; iMessage caches hard
   per-URL (test with a fresh token).
@@ -201,6 +210,10 @@ also stores generated share cards), `admin_emails` (who `AdminSeeder` grants `is
   `.sp-bell` mobile-hide).
 - `@json` is fine inside a `<script>` block; it breaks only inside `x-data`/HTML attributes with
   quotes.
+- **Alpine `@error`/`@` shorthand vs Blade:** `@error="…"` on an element collides with Blade's `@error`
+  validation directive (compiles to an unclosed `if` → ParseError). Use the `x-on:error` long form. (Other
+  `@click`/`@load` shorthands are safe — only names that are also Blade directives clash.) `view:cache`
+  won't catch it (it writes the compiled PHP without linting it); the error only surfaces on render.
 - Cross-DB (SQLite/PG): filter JSON columns via `lower(cast(tags as text))`, not `lower(tags)`.
 - `fixed` positioning breaks inside flex — `<x-toast>`/loader go as direct children of `<body>`.
 - `x-cloak` needs `[x-cloak]{display:none!important}` BEFORE `@tailwind` in `app.css`.

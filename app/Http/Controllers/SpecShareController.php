@@ -19,6 +19,14 @@ class SpecShareController extends Controller
         $spec = Spec::where('share_token', $token)->firstOrFail();
         $spec->load(['user', 'ingredients', 'drink']);
 
+        // Pre-warm the card BEFORE returning HTML, so a link scraper's follow-up og:image fetch is a fast
+        // cache hit (not a cold generation that can time out → preview drops to a plain link).
+        try {
+            SpecShareImage::cache($spec);
+        } catch (\Throwable $e) {
+            report($e); // never let card generation break the page; it'll lazily generate on card.png
+        }
+
         $isSaved = auth()->check() && auth()->user()->savedSpecs()->whereKey($spec->id)->exists();
         $ogImageUrl = route('share.card', $spec->share_token);
 
@@ -30,14 +38,9 @@ class SpecShareController extends Controller
     {
         $spec = Spec::where('share_token', $token)->with(['user', 'ingredients'])->firstOrFail();
 
-        $disk = Storage::disk(config('specs.avatar_disk'));
-        $path = 'share-cards/'.$spec->id.'-'.$spec->updated_at->timestamp.'-v'.SpecShareImage::VERSION.'.png';
+        $path = SpecShareImage::cache($spec);
 
-        if (! $disk->exists($path)) {
-            $disk->put($path, (new SpecShareImage())->render($spec), 'public');
-        }
-
-        return response($disk->get($path), 200, [
+        return response(Storage::disk(config('specs.avatar_disk'))->get($path), 200, [
             'Content-Type' => 'image/png',
             'Cache-Control' => 'public, max-age=86400',
         ]);

@@ -36,6 +36,24 @@ class SpecShareImage
         $this->k = self::SS;
     }
 
+    /**
+     * Ensure the spec's card is generated and cached on the share disk; returns the disk path. Keyed by
+     * spec id + updated_at + VERSION so edits/design-bumps re-cut it. Call this to PRE-WARM the card (on
+     * save, or when the share page renders) so link scrapers always hit a ready image instead of a slow
+     * cold generation that can time out and drop the preview.
+     */
+    public static function cache(Spec $spec): string
+    {
+        $disk = \Illuminate\Support\Facades\Storage::disk(config('specs.avatar_disk'));
+        $path = 'share-cards/'.$spec->id.'-'.$spec->updated_at->timestamp.'-v'.self::VERSION.'.png';
+
+        if (! $disk->exists($path)) {
+            $disk->put($path, (new self())->render($spec->loadMissing(['user', 'ingredients'])), 'public');
+        }
+
+        return $path;
+    }
+
     /** Render the card and return raw PNG bytes. */
     public function render(Spec $spec): string
     {

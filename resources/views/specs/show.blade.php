@@ -56,7 +56,7 @@
          data-title="{{ $spec->title }}"
          data-id="{{ $spec->id }}"
          data-can-send="{{ (auth()->check() && config('specs.social')) ? '1' : '0' }}"
-         x-data="{ moreOpen:false, menuStyle:'', share:false, mode:'choose', copied:false, url:'', card:'', title:'', id:null, canSend:false,
+         x-data="{ moreOpen:false, menuStyle:'', share:false, mode:'choose', copied:false, cardLoaded:false, url:'', card:'', title:'', id:null, canSend:false,
             init(){ var d=this.$el.dataset; this.url=d.url; this.card=d.card; this.title=d.title; this.id=d.id; this.canSend=d.canSend==='1';
               this.$watch('share', v=>{ document.documentElement.classList.toggle('sp-scroll-lock',v); document.body.classList.toggle('sp-scroll-lock',v); }); },
             openMenu(){ var b=this.$refs.moreBtn.getBoundingClientRect(), mw=210, mh=170;
@@ -139,7 +139,10 @@
             <button type="button" class="sp-shareback" x-show="canSend" @click="mode='choose'">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg> Back
             </button>
-            <div class="sp-sharecard"><img :src="card" alt="" loading="lazy"></div>
+            <div class="sp-sharecard" :class="{ 'is-loaded': cardLoaded }">
+              {{-- x-on:load / x-on:error (not @error — that collides with Blade's @error directive) --}}
+              <img :src="card" alt="" x-on:load="cardLoaded=true" x-on:error="cardLoaded=true">
+            </div>
             <div class="sp-sharelinkrow">
               <input type="text" :value="url" readonly @focus="$event.target.select()">
               <button type="button" class="sp-btn sp-btn-outline" @click="copy()" x-text="copied ? 'Copied' : 'Copy'"></button>

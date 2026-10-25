@@ -244,7 +244,23 @@ class SpecController extends Controller
             }
         }
 
+        $this->warmShareCard($spec);
+
         return redirect()->route('specs.show', $spec, 303);
+    }
+
+    /** Pre-generate the share card so the first text/link preview is instant (no cold-start on the scraper). */
+    private function warmShareCard(Spec $spec): void
+    {
+        if (app()->runningUnitTests()) {
+            return; // keep the suite fast + clean; the generation path is covered by SpecShareTest
+        }
+
+        try {
+            \App\Services\SpecShareImage::cache($spec->fresh());
+        } catch (\Throwable $e) {
+            report($e); // never let card generation block a save; it'll lazily generate on first request
+        }
     }
 
     // Public unless private, in which case only the owner may view.
@@ -316,6 +332,8 @@ class SpecController extends Controller
                 $old->recomputeTags();
             }
         }
+
+        $this->warmShareCard($spec);
 
         return redirect()->route('specs.show', $spec, 303);
     }
