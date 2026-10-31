@@ -25,7 +25,7 @@ class UserController extends Controller
 
         $specs = $user->specs()
             ->when(! $isOwner, fn ($q) => $q->where('is_public', true))
-            ->with(['user', 'ingredients'])
+            ->with(['user', 'ingredients', 'drink'])
             ->orderByDesc('saves_count')
             ->latest()
             ->paginate(12)

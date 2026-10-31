@@ -6,6 +6,8 @@
   $__showCat = config('specs.show_category');
 @endphp
 <article class="sp-card" data-cat="{{ $spec->category }}" data-tags="{{ implode('|', $spec->tags ?? []) }}">
+  @php $__img = $spec->displayImageUrl(); @endphp
+  @if ($__img)<div class="sp-card-img"><img src="{{ $__img }}" alt="{{ $spec->title }}" loading="lazy"></div>@endif
   <div class="sp-cardstrip" style="background-image:repeating-conic-gradient({{ $__strip }} 0% 25%, transparent 0% 50%);background-size:20px 20px;"></div>
   <div class="sp-cardtop">
     <span class="sp-cat">{{ $__showCat ? ($spec->category ?? 'Spec') : (!empty($spec->tags) ? $spec->tags[0] : 'Spec') }}</span>

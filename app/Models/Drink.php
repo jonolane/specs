@@ -2,16 +2,20 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasStoredImage;
 use Illuminate\Database\Eloquent\Model;
 
 class Drink extends Model
 {
+    use HasStoredImage;
+
     protected $fillable = [
         'name',
         'slug',
         'match_key',
         'aliases',
         'category',
+        'image_path',
         'tags',
         'specs_count',
     ];

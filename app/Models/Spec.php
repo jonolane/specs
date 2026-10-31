@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasStoredImage;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 class Spec extends Model
 {
+    use HasStoredImage;
+
     protected $fillable = [
         'user_id',
         'drink_id',
@@ -14,6 +17,7 @@ class Spec extends Model
         'slug',
         'category',
         'glass',
+        'image_path',
         'base_spirit',
         'tags',
         'method',
@@ -75,6 +79,16 @@ class Spec extends Model
     // The canonical drink this spec is a version of (nullable until linked).
     public function drink() {
         return $this->belongsTo(Drink::class);
+    }
+
+    /**
+     * The image to show for this spec: its own uploaded photo, else the canonical drink's
+     * curated image, else null (callers fall back to the branded card). Eager-load `drink`
+     * where this is used in a list to avoid an N+1.
+     */
+    public function displayImageUrl(): ?string
+    {
+        return $this->imageUrl() ?? $this->drink?->imageUrl();
     }
 
     public function ingredients() {

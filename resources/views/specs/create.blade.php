@@ -45,7 +45,7 @@
       </div>
     @endif
 
-    <form method="POST" action="{{ $editing ? route('specs.update', $spec) : route('specs.store') }}">
+    <form method="POST" action="{{ $editing ? route('specs.update', $spec) : route('specs.store') }}" enctype="multipart/form-data">
       @csrf
       @if ($editing) @method('PUT') @endif
 
@@ -59,6 +59,32 @@
           @if ($suggest)
             <div class="sp-group" id="dgroup" data-match-url="{{ route('drinks.match') }}"></div>
           @endif
+        </div>
+
+        {{-- Optional photo. No @js inside x-data (Blade gotcha) — the existing image is read from a
+             data-* attribute in init(). The hidden remove_image flag tells the server to drop it. --}}
+        <div class="sp-fld">
+          <label class="sp-label">Photo <span class="sp-lab-hint">· optional</span></label>
+          <div class="sp-imgup" data-current="{{ $editing ? ($spec->imageUrl() ?? '') : '' }}"
+               x-data="{ preview:'',
+                 init(){ this.preview = this.$el.dataset.current || ''; },
+                 onPick(e){ const f = e.target.files[0]; if(!f){ return; } this.preview = URL.createObjectURL(f); this.$refs.remove.value='0'; },
+                 clear(){ this.preview=''; this.$refs.file.value=''; this.$refs.remove.value='1'; } }">
+            <label class="sp-imgup-drop" :class="{ 'has': preview }">
+              <input type="file" name="image" accept="image/jpeg,image/png,image/webp" x-ref="file" @change="onPick($event)" class="sp-imgup-file">
+              <template x-if="preview"><img :src="preview" alt="" class="sp-imgup-img"></template>
+              <template x-if="!preview">
+                <span class="sp-imgup-ph">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L19 6h0a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.2"/></svg>
+                  <span>Add a photo</span>
+                  <small>JPG, PNG or WebP · up to 4MB</small>
+                </span>
+              </template>
+            </label>
+            <button type="button" class="sp-imgup-remove" x-show="preview" x-cloak @click="clear()" aria-label="Remove photo">✕</button>
+            <input type="hidden" name="remove_image" x-ref="remove" value="0">
+          </div>
+          <p class="sp-ing-note" style="margin-top:7px;">No photo? We'll show a classic image for the drink where we have one.</p>
         </div>
 
         <div class="{{ config('specs.show_category') ? 'sp-two ' : '' }}sp-fld">

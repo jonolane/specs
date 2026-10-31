@@ -84,6 +84,8 @@
       @forelse ($library as $spec)
         <article class="sp-card" data-cat="{{ $spec->category }}" data-tags="{{ implode('|', $spec->tags ?? []) }}">
           @if ($loop->first)<span class="sp-ribbon velvet">Top Shelf</span>@endif
+          @php $cardImg = $spec->displayImageUrl(); @endphp
+          @if ($cardImg)<div class="sp-card-img"><img src="{{ $cardImg }}" alt="{{ $spec->title }}" loading="lazy"></div>@endif
           <div class="sp-cardstrip" style="background-image:repeating-conic-gradient({{ $stripColors[$loop->index % 3] }} 0% 25%, transparent 0% 50%);background-size:20px 20px;"></div>
           <div class="sp-cardtop">
             <span class="sp-cat">{{ ($showCat ?? false) ? ($spec->category ?? 'Spec') : (!empty($spec->tags) ? $spec->tags[0] : 'Spec') }}</span>

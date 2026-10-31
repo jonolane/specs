@@ -43,8 +43,9 @@
       {{-- Grouped: one stacked card per canonical drink --}}
       <section class="sp-feed">
         @forelse ($drinks as $drink)
-          @php $top = $drink->topSpec; @endphp
+          @php $top = $drink->topSpec; $drinkImg = $drink->imageUrl() ?? $top?->imageUrl(); @endphp
           <a href="{{ route('drinks.show', $drink) }}" class="sp-card sp-dcard" data-cat="{{ $drink->category }}" data-tags="{{ implode('|', $drink->tags ?? []) }}" style="text-decoration:none; color:inherit;">
+            @if ($drinkImg)<div class="sp-card-img"><img src="{{ $drinkImg }}" alt="{{ $drink->name }}" loading="lazy"></div>@endif
             <div class="sp-cardstrip" style="background-image:repeating-conic-gradient({{ $stripColors[$loop->index % 3] }} 0% 25%, transparent 0% 50%);background-size:20px 20px;"></div>
             <div class="sp-cardtop">
               @if (($showCat ?? false))

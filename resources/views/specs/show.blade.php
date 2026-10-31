@@ -10,6 +10,11 @@
   <div class="sp-wrap sp-page" style="max-width:640px; padding-top:2rem; padding-bottom:3rem;">
     <p><a href="{{ route('specs.index') }}" class="sp-link">&larr; The Library</a></p>
 
+    @php $heroImg = $spec->displayImageUrl(); @endphp
+    @if ($heroImg)
+      <div class="sp-spec-hero"><img src="{{ $heroImg }}" alt="{{ $spec->title }}"></div>
+    @endif
+
     <h1 class="sp-h1" style="font-size:1.9rem;">{{ $spec->title }}</h1>
     <div class="sp-muted" style="font-size:.9rem; margin-bottom:1rem;">
       <x-user-link :user="$spec->user" />

@@ -20,7 +20,7 @@ class HomeController extends Controller
         // Home shows a capped "Latest pours" teaser — the full browse lives on the Library.
         $library = Spec::query()
             ->where('is_public', true)
-            ->with(['user', 'ingredients'])
+            ->with(['user', 'ingredients', 'drink'])
             ->orderByDesc('saves_count')
             ->latest()
             ->take(8)

@@ -15,6 +15,7 @@ use App\Support\DrinkMatcher;
 use App\Support\SpecTagger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class SpecController extends Controller
@@ -232,6 +233,8 @@ class SpecController extends Controller
             return $spec;
         });
 
+        $this->syncSpecImage($request, $spec);
+
         $this->retagSpec($spec);
         $drink->recountSpecs();
         $drink->recomputeTags();
@@ -247,6 +250,32 @@ class SpecController extends Controller
         $this->warmShareCard($spec);
 
         return redirect()->route('specs.show', $spec, 303);
+    }
+
+    /**
+     * Apply an optional photo upload (or removal) to a spec. Uploads go to the avatar disk (R2 in
+     * prod) under spec-images/{id}; a removed/replaced file is deleted. Hosted files only — external
+     * URLs (drink images) are never touched here. No-op when the form sent neither a file nor a remove.
+     */
+    private function syncSpecImage(Request $request, Spec $spec): void
+    {
+        $disk = config('specs.avatar_disk', 'public');
+
+        $deleteExisting = function () use ($disk, $spec) {
+            if ($spec->image_path && ! str_starts_with($spec->image_path, 'http')) {
+                Storage::disk($disk)->delete($spec->image_path);
+            }
+        };
+
+        if ($request->boolean('remove_image')) {
+            $deleteExisting();
+            $spec->image_path = null;
+            $spec->save();
+        } elseif ($request->hasFile('image')) {
+            $deleteExisting();
+            $spec->image_path = $request->file('image')->store('spec-images/'.$spec->id, $disk);
+            $spec->save();
+        }
     }
 
     /** Pre-generate the share card so the first text/link preview is instant (no cold-start on the scraper). */
@@ -323,6 +352,8 @@ class SpecController extends Controller
             $spec->ingredients()->delete();
             $this->syncIngredients($spec, $ingredients);
         });
+
+        $this->syncSpecImage($request, $spec);
 
         $this->retagSpec($spec);
         $drink->recountSpecs();
@@ -428,6 +459,8 @@ class SpecController extends Controller
             'garnish'                   => ['nullable', 'string', 'max:255'],
             'notes'                     => ['nullable', 'string', 'max:2000'],
             'is_public'                 => ['nullable', 'boolean'],
+            'image'                     => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:4096'],
+            'remove_image'              => ['nullable', 'boolean'],
             'ingredients'               => ['required', 'array', 'min:1'],
             'ingredients.*.amount'      => ['nullable', 'numeric', 'min:0'],
             'ingredients.*.unit'        => ['nullable', 'string', 'max:20'],
