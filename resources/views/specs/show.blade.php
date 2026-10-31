@@ -65,7 +65,7 @@
               this.menuStyle='top:'+top+'px; left:'+left+'px;'; this.moreOpen=true; },
             openShare(){ this.mode=this.canSend?'choose':'link'; this.share=true; },
             copy(){ try{ navigator.clipboard.writeText(this.url); this.copied=true; setTimeout(()=>{this.copied=false},1500);}catch(e){} },
-            nativeShare(){ if(navigator.share){ navigator.share({title:this.title,url:this.url}).then(()=>{ this.share=false; window.dispatchEvent(new CustomEvent('toast',{detail:{message:'Spec sent', key:'shared-'+Date.now()}})); }).catch(()=>{}); } else { this.copy(); } },
+            nativeShare(){ if(navigator.share){ navigator.share({title:this.title,url:this.url}).then(()=>{ this.share=false; }).catch(()=>{}); } else { this.copy(); } },
             sendInApp(){ this.share=false; window.dispatchEvent(new CustomEvent('send-spec',{detail:{id:this.id,title:this.title}})); } }">
       <div style="display:flex; gap:.6rem; align-items:center; flex-wrap:wrap;">
         @auth
