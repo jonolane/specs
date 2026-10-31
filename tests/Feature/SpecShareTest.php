@@ -77,7 +77,7 @@ class SpecShareTest extends TestCase
         $this->assertStringStartsWith("\x89PNG", $res->getContent());
     }
 
-    /** The card must be the actual og:image value (not merely present somewhere in the HTML). */
+    /** The card must be the actual og:image value (cache-busted URL, not merely present in the HTML). */
     public function test_pages_declare_the_card_as_og_image(): void
     {
         $spec = $this->spec();
@@ -86,7 +86,8 @@ class SpecShareTest extends TestCase
         foreach ([route('specs.show', $spec), route('share.show', $spec->share_token)] as $url) {
             $html = $this->get($url)->assertOk()->getContent();
             preg_match('/property="og:image"\s+content="([^"]+)"/', $html, $m);
-            $this->assertSame($card, $m[1] ?? null, "og:image should be the card on $url");
+            $og = $m[1] ?? '';
+            $this->assertStringStartsWith($card.'?v=', $og, "og:image should be the cache-busted card on $url");
         }
     }
 }

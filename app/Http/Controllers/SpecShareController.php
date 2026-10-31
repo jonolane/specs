@@ -28,7 +28,7 @@ class SpecShareController extends Controller
         }
 
         $isSaved = auth()->check() && auth()->user()->savedSpecs()->whereKey($spec->id)->exists();
-        $ogImageUrl = route('share.card', $spec->share_token);
+        $ogImageUrl = $spec->shareCardUrl();
 
         return view('specs.show', compact('spec', 'isSaved', 'ogImageUrl'));
     }

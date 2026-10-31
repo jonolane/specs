@@ -52,7 +52,7 @@
          text) or the in-app send; quieter actions live in the ⋯ menu. --}}
     <div class="sp-specactions" style="margin-top:1.25rem;"
          data-url="{{ route('share.show', $spec->share_token) }}"
-         data-card="{{ route('share.card', $spec->share_token) }}"
+         data-card="{{ $ogImageUrl ?? $spec->shareCardUrl() }}"
          data-title="{{ $spec->title }}"
          data-id="{{ $spec->id }}"
          data-can-send="{{ (auth()->check() && config('specs.social')) ? '1' : '0' }}"

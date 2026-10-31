@@ -274,8 +274,9 @@ class SpecController extends Controller
 
         $isSaved = auth()->check() && auth()->user()->savedSpecs()->whereKey($spec->id)->exists();
 
-        // Rich link-preview card for this spec (also the image shared via text).
-        $ogImageUrl = route('share.card', $spec->ensureShareToken());
+        // Rich link-preview card for this spec (also the image shared via text). Cache-busted so a
+        // regenerated card isn't masked by a stale browser/scraper cache at the same URL.
+        $ogImageUrl = $spec->shareCardUrl();
 
         return view('specs.show', compact('spec', 'isSaved', 'ogImageUrl'));
     }

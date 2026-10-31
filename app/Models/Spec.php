@@ -43,6 +43,17 @@ class Spec extends Model
         return $this->share_token;
     }
 
+    /**
+     * Cache-busted URL for the share card. The `?v=` changes whenever the card changes (spec edit → new
+     * updated_at, or a new SpecShareImage::VERSION), so browsers AND link scrapers refetch instead of
+     * serving a stale cached image at the otherwise-identical /s/{token}/card.png URL.
+     */
+    public function shareCardUrl(): string
+    {
+        return route('share.card', $this->ensureShareToken())
+            .'?v='.$this->updated_at->timestamp.'-'.\App\Services\SpecShareImage::VERSION;
+    }
+
     private static function freshShareToken(): string
     {
         do {
