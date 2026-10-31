@@ -65,7 +65,7 @@
               this.menuStyle='top:'+top+'px; left:'+left+'px;'; this.moreOpen=true; },
             openShare(){ this.mode=this.canSend?'choose':'link'; this.share=true; },
             copy(){ try{ navigator.clipboard.writeText(this.url); this.copied=true; setTimeout(()=>{this.copied=false},1500);}catch(e){} },
-            nativeShare(){ if(navigator.share){ navigator.share({title:this.title,url:this.url}).catch(function(){});} else { this.copy(); } },
+            nativeShare(){ if(navigator.share){ navigator.share({title:this.title,url:this.url}).then(()=>{ this.share=false; window.dispatchEvent(new CustomEvent('toast',{detail:{message:'Spec sent', key:'shared-'+Date.now()}})); }).catch(()=>{}); } else { this.copy(); } },
             sendInApp(){ this.share=false; window.dispatchEvent(new CustomEvent('send-spec',{detail:{id:this.id,title:this.title}})); } }">
       <div style="display:flex; gap:.6rem; align-items:center; flex-wrap:wrap;">
         @auth
@@ -149,7 +149,7 @@
             </div>
             <button type="button" class="sp-btn velvet sp-btn-block" @click="nativeShare()">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v14"/></svg>
-              Share…
+              Share
             </button>
             <p class="sp-hint" style="margin-top:.7rem;">Anyone with the link can view this spec — no account needed.</p>
           </div>
