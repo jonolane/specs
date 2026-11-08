@@ -181,7 +181,7 @@
     document.addEventListener('turbo:before-cache', () => ac.abort(), { once: true });
     /* ---------- suggestion lists (mock what a spirits API would return) ---------- */
     const CATEGORIES = ['Agave','Aperitivo','Bourbon','Brandy','Classics','Coffee','Gin','Rum','Sours','Tiki','Zero-proof'];
-    const GLASSES = ['Collins','Coupe','Flute','Highball','Martini','Nick & Nora','Rocks','Wine'];
+    const GLASSES = ['Collins','Coupe','Flute','Highball','Martini','Nick & Nora','Rocks','Wine','Any Glass'];
     // Verified vocabulary served from the DB (ingredients grouped by kind + bottles).
     const VOCAB = @json($vocab);
     const BOTTLES = VOCAB.bottlesByIngredient;              // { "Gin": ["Beefeater", …], … }

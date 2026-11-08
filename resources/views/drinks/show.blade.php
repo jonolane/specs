@@ -66,12 +66,18 @@
             <span class="sp-cat">{{ $spec->base_spirit ?? 'Spec' }}</span>
             @unless ($spec->is_public)<span style="font-size:11px;color:var(--sp-brass);font-weight:700;">Private</span>@endunless
           </div>
-          <div>
-            <a href="{{ route('specs.show', $spec) }}" class="sp-cname">{{ '@'.($spec->user->username ?? 'unknown') }}</a>
-            <div class="sp-byline">
-              <span style="display:inline-flex;align-items:center;gap:5px;color:var(--sp-text-3);"><x-glass-icon :glass="$spec->glass" :size="12" /> {{ $spec->glass ?? '—' }}</span>
-              <span class="sep">·</span>
-              <span class="who">{{ $spec->created_at->diffForHumans() }}</span>
+          <div class="sp-cardhead">
+            <div class="sp-thumb" style="--sp-img-accent:{{ $stripColors[$loop->index % 3] }};">
+              @php $sImg = $spec->imageUrl(); @endphp
+              @if ($sImg)<img src="{{ $sImg }}" alt="{{ $spec->user->username ?? '' }}" loading="lazy">@else<span class="sp-thumb-ph"><x-glass-icon :glass="$spec->glass" :size="24" /></span>@endif
+            </div>
+            <div class="sp-headmeta">
+              <a href="{{ route('specs.show', $spec) }}" class="sp-cname">{{ '@'.($spec->user->username ?? 'unknown') }}</a>
+              <div class="sp-byline">
+                <span style="display:inline-flex;align-items:center;gap:5px;color:var(--sp-text-3);"><x-glass-icon :glass="$spec->glass" :size="12" /> {{ $spec->glass ?? '—' }}</span>
+                <span class="sep">·</span>
+                <span class="who">{{ $spec->created_at->diffForHumans() }}</span>
+              </div>
             </div>
           </div>
           <div class="sp-specrows">

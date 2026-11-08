@@ -37,16 +37,55 @@ class SpecImageTest extends TestCase
         $spec = Spec::firstWhere('title', 'Old Fashioned');
         $this->assertNotNull($spec->image_path);
         Storage::disk($disk)->assertExists($spec->image_path);
-        $this->assertSame($spec->imageUrl(), $spec->displayImageUrl());
     }
 
-    public function test_spec_without_photo_falls_back_to_the_drink_image(): void
+    public function test_a_spec_never_borrows_another_image_for_itself(): void
     {
+        // Even when its drink has a curated image, a photo-less spec shows nothing of its own.
         $drink = Drink::create(['name' => 'Negroni', 'slug' => 'negroni', 'match_key' => 'negroni', 'image_path' => 'drink-images/9.jpg']);
         $spec  = Spec::create(['user_id' => $this->user()->id, 'drink_id' => $drink->id, 'title' => 'Negroni', 'slug' => 'n-'.uniqid(), 'is_public' => true]);
 
         $this->assertNull($spec->imageUrl());
-        $this->assertSame($drink->imageUrl(), $spec->displayImageUrl());
+    }
+
+    public function test_drink_card_uses_the_top_saved_version_that_has_a_photo(): void
+    {
+        $drink = Drink::create(['name' => 'Daiquiri', 'slug' => 'daiquiri', 'match_key' => 'daiquiri']);
+        $u = $this->user();
+        // most-saved has NO photo; a less-saved one HAS a photo → the card should use the photo'd one.
+        Spec::create(['user_id' => $u->id, 'drink_id' => $drink->id, 'title' => 'Daiquiri', 'slug' => 'd1-'.uniqid(), 'is_public' => true, 'saves_count' => 50]);
+        Spec::create(['user_id' => $u->id, 'drink_id' => $drink->id, 'title' => 'Daiquiri', 'slug' => 'd2-'.uniqid(), 'is_public' => true, 'saves_count' => 5, 'image_path' => 'spec-images/5/x.jpg']);
+
+        $this->assertStringContainsString('spec-images/5/x.jpg', (string) $drink->displayImageUrl());
+
+        // a curated drink image takes precedence over any version's photo
+        $drink->update(['image_path' => 'drink-images/daiquiri.jpg']);
+        $this->assertStringContainsString('drink-images/daiquiri.jpg', (string) $drink->fresh()->displayImageUrl());
+    }
+
+    public function test_share_card_renders_split_layout_when_a_photo_is_present(): void
+    {
+        $disk = config('specs.avatar_disk', 'public');
+        Storage::fake($disk);
+
+        // a real small JPEG on the disk for the generator to read
+        $im = imagecreatetruecolor(600, 400);
+        ob_start();
+        imagejpeg($im);
+        $bytes = ob_get_clean();
+        imagedestroy($im);
+        Storage::disk($disk)->put('spec-images/x.jpg', $bytes);
+
+        $user = $this->user();
+        $spec = Spec::create(['user_id' => $user->id, 'title' => 'Negroni', 'slug' => 'n-'.uniqid(), 'is_public' => true, 'method' => 'Stirred', 'image_path' => 'spec-images/x.jpg']);
+        $spec->ingredients()->create(['amount' => 1, 'unit' => 'oz', 'spirit_type' => 'Gin', 'position' => 0]);
+
+        $png = (new \App\Services\SpecShareImage())->render($spec->load('user', 'ingredients', 'drink'));
+        $info = getimagesizefromstring($png);
+
+        $this->assertSame(1200, $info[0]);
+        $this->assertSame(630, $info[1]);
+        $this->assertSame(IMAGETYPE_PNG, $info[2]);
     }
 
     public function test_remove_image_clears_it(): void

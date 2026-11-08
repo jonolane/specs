@@ -50,6 +50,23 @@ class Drink extends Model
             ->latest();
     }
 
+    // The most-saved public version that actually has its OWN photo — searching down the save ranking.
+    // Powers the Library card image; individual specs never borrow another version's photo.
+    public function topImageSpec()
+    {
+        return $this->hasOne(Spec::class)
+            ->where('is_public', true)
+            ->whereNotNull('image_path')
+            ->orderByDesc('saves_count')
+            ->latest();
+    }
+
+    /** Library card image: the drink's own curated image, else the top version that has a photo. */
+    public function displayImageUrl(): ?string
+    {
+        return $this->imageUrl() ?? $this->topImageSpec?->imageUrl();
+    }
+
     // Recompute the denormalized public-spec count (and tidy up empties).
     public function recountSpecs(): void
     {

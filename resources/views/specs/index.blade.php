@@ -43,7 +43,7 @@
       {{-- Grouped: one stacked card per canonical drink --}}
       <section class="sp-feed">
         @forelse ($drinks as $drink)
-          @php $top = $drink->topSpec; $drinkImg = $drink->imageUrl() ?? $top?->imageUrl(); @endphp
+          @php $top = $drink->topSpec; $drinkImg = $drink->displayImageUrl(); @endphp
           <a href="{{ route('drinks.show', $drink) }}" class="sp-card sp-dcard" data-cat="{{ $drink->category }}" data-tags="{{ implode('|', $drink->tags ?? []) }}" style="text-decoration:none; color:inherit;">
             @if ($drinkImg)
               <div class="sp-card-img"><img src="{{ $drinkImg }}" alt="{{ $drink->name }}" loading="lazy"></div>
@@ -62,11 +62,6 @@
               <span class="sp-countbadge velvet">{{ $drink->specs_count }} spec{{ $drink->specs_count === 1 ? '' : 's' }}</span>
             </div>
             <div class="sp-cname">{{ $drink->name }}</div>
-            @if (!($showCat ?? false) && config('specs.auto_tags') && !empty($drink->tags) && count($drink->tags) > 1)
-              <div class="sp-tags" style="margin:0;">
-                @foreach (array_slice($drink->tags, 0, 3) as $t)<span class="sp-tag">{{ $t }}</span>@endforeach
-              </div>
-            @endif
             @if ($top)
               <div class="sp-byline">
                 <span>Top version <span class="who">{{ '@'.($top->user->username ?? 'unknown') }}</span></span>

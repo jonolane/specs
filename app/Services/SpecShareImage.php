@@ -284,31 +284,26 @@ class SpecShareImage
         return true;
     }
 
-    /** Raw bytes of the spec's photo (own upload, else its drink's curated image); null if none.
-     *  Hosted paths are read off the disk; absolute URLs (e.g. a hot-linked drink image) are fetched. */
+    /** Raw bytes of the spec's OWN uploaded photo; null if it has none (specs never borrow another image).
+     *  Hosted paths are read off the disk; an absolute URL is fetched. */
     private function loadPhotoBytes(Spec $spec): ?string
     {
-        $disk = Storage::disk(config('specs.avatar_disk'));
-
-        foreach ([$spec->image_path, $spec->drink?->image_path] as $path) {
-            if (empty($path)) {
-                continue;
-            }
-            try {
-                if (str_starts_with($path, 'http')) {
-                    $bytes = @file_get_contents($path, false, stream_context_create(['http' => ['timeout' => 5], 'https' => ['timeout' => 5]])) ?: null;
-                } else {
-                    $bytes = $disk->exists($path) ? $disk->get($path) : null;
-                }
-                if ($bytes) {
-                    return $bytes;
-                }
-            } catch (\Throwable $e) {
-                // try the next source
-            }
+        $path = $spec->image_path;
+        if (empty($path)) {
+            return null;
         }
 
-        return null;
+        try {
+            if (str_starts_with($path, 'http')) {
+                return @file_get_contents($path, false, stream_context_create(['http' => ['timeout' => 5], 'https' => ['timeout' => 5]])) ?: null;
+            }
+
+            return Storage::disk(config('specs.avatar_disk'))->exists($path)
+                ? Storage::disk(config('specs.avatar_disk'))->get($path)
+                : null;
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
     /** Cover-crop the decoded photo into the right-hand panel (from logical x=$px1 to the right edge),

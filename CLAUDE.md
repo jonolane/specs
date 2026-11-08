@@ -241,6 +241,10 @@ also stores generated share cards), `admin_emails` (who `AdminSeeder` grants `is
   needed for `db:seed` in production.)
 - **Admin grant** (once, after the owner account exists on the env): `php artisan db:seed
   --class=AdminSeeder --force`. Re-runnable; no-ops for emails without an account yet.
+- **Images rollout** (one at a time): `php artisan db:seed --class=ClassicsSeeder --force` (house
+  `@specs` account + 12 classic specs, idempotent) → `php artisan db:seed --class=DrinkImageSeeder
+  --force` (attach curated images to drinks; fill its `slug => url` map first) → `php artisan
+  specs:resize-images` (backfill: downscale photos uploaded before resize-on-upload existed).
 - **Scheduler:** enable the Scheduler toggle for the environment so `guests:cleanup`
   (`Schedule::command('guests:cleanup')->daily()` in `routes/console.php`) runs.
 

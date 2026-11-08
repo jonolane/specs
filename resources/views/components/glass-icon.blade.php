@@ -14,9 +14,12 @@
         'highball' => '<path d="M8 3h8l-1 17a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1L8 3z"/>',
         // wide bowl on a stem — wine / spritz
         'wine'     => '<path d="M7 4h10v3a5 5 0 0 1-10 0V4z"/><path d="M12 12v6"/><path d="M8 20h8"/>',
+        // neutral tumbler + a small sparkle — "any glass" / unspecified
+        'any'      => '<path d="M7 8h10l-1 10a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1L7 8z"/><path d="M6 8h12"/><path d="M17 3l.5 1.4 1.4.5-1.4.5L17 7l-.5-1.6L15 5l1.5-.6z"/>',
     ];
 
-    $key = 'coupe';
+    // Unspecified / "Any Glass" → the neutral icon (don't assume a coupe).
+    $key = 'any';
     if (str_contains($g, 'rocks') || str_contains($g, 'old fashioned') || str_contains($g, 'tumbler')) {
         $key = 'rocks';
     } elseif (str_contains($g, 'highball') || str_contains($g, 'collins') || str_contains($g, 'tall')) {

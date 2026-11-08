@@ -10,7 +10,7 @@
   <div class="sp-wrap sp-page" style="max-width:640px; padding-top:2rem; padding-bottom:3rem;">
     <p><a href="{{ route('specs.index') }}" class="sp-link">&larr; The Library</a></p>
 
-    @php $heroImg = $spec->displayImageUrl(); @endphp
+    @php $heroImg = $spec->imageUrl(); @endphp
     @if ($heroImg)
       <div class="sp-spec-hero"><img src="{{ $heroImg }}" alt="{{ $spec->title }}"></div>
     @elseif (auth()->id() === $spec->user_id)
@@ -97,7 +97,7 @@
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v14"/></svg>
             Share
           </button>
-          @if (auth()->id() === $spec->user_id)
+          @if ($spec->canBeManagedBy(auth()->user()))
             {{-- Owner has 3 overflow actions → group them under ⋯ (teleported: popover on desktop, bottom sheet on phones). --}}
             <button type="button" x-ref="moreBtn" class="sp-btn sp-btn-outline" style="padding:.6rem .7rem;" @click="openMenu()" aria-label="More actions">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
@@ -174,7 +174,7 @@
     </div>
 
     @auth
-      @if (auth()->id() === $spec->user_id)
+      @if ($spec->canBeManagedBy(auth()->user()))
         <x-modal name="confirm-spec-deletion" focusable>
           <div class="p-6" style="background:var(--sp-surface); color:var(--sp-text);">
             <h2 class="sp-ph2">{{ __('Delete this spec?') }}</h2>

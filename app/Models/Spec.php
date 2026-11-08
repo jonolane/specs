@@ -81,15 +81,20 @@ class Spec extends Model
         return $this->belongsTo(Drink::class);
     }
 
-    /**
-     * The image to show for this spec: its own uploaded photo, else the canonical drink's
-     * curated image, else null (callers fall back to the branded card). Eager-load `drink`
-     * where this is used in a list to avoid an N+1.
-     */
-    public function displayImageUrl(): ?string
+    /** Who may edit/delete this spec: its owner, or an admin for the official house account's specs
+     *  (so curated content is manageable). Admins have no edit rights over real users' specs. */
+    public function canBeManagedBy(?User $user): bool
     {
-        return $this->imageUrl() ?? $this->drink?->imageUrl();
+        if (! $user) {
+            return false;
+        }
+        if ($this->user_id === $user->id) {
+            return true;
+        }
+
+        return $user->is_admin && optional($this->user)->username === config('specs.house_username');
     }
+
 
     public function ingredients() {
         return $this->hasMany(SpecIngredient::class)->orderBy('position');

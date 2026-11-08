@@ -48,7 +48,10 @@
         @forelse ($trending as $i => $spec)
           <div class="sp-trow">
             <span class="sp-tnum">{{ $i + 1 }}</span>
-            <span class="sp-tthumb" style="background:{{ $stripColors[$i % 3] }}"><x-glass-icon :glass="$spec->glass" :size="18" /></span>
+            <span class="sp-thumb sp-tthumb" style="--sp-img-accent:{{ $stripColors[$i % 3] }};">
+              @php $tImg = $spec->imageUrl(); @endphp
+              @if ($tImg)<img src="{{ $tImg }}" alt="{{ $spec->title }}" loading="lazy">@else<span class="sp-thumb-ph"><x-glass-icon :glass="$spec->glass" :size="18" /></span>@endif
+            </span>
             <span class="sp-tmeta">
               <div class="tn">{{ $spec->title }}</div>
               <div class="ta"><x-user-link :user="$spec->user" /></div>
@@ -84,7 +87,7 @@
       @forelse ($library as $spec)
         <article class="sp-card" data-cat="{{ $spec->category }}" data-tags="{{ implode('|', $spec->tags ?? []) }}">
           @if ($loop->first)<span class="sp-ribbon velvet">Top Shelf</span>@endif
-          @php $cardImg = $spec->displayImageUrl(); @endphp
+          @php $cardImg = $spec->imageUrl(); @endphp
           <div class="sp-cardstrip" style="background-image:repeating-conic-gradient({{ $stripColors[$loop->index % 3] }} 0% 25%, transparent 0% 50%);background-size:20px 20px;"></div>
           <div class="sp-cardtop">
             <span class="sp-cat">{{ ($showCat ?? false) ? ($spec->category ?? 'Spec') : (!empty($spec->tags) ? $spec->tags[0] : 'Spec') }}</span>

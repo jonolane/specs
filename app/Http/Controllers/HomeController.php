@@ -11,7 +11,7 @@ class HomeController extends Controller
     {
         $trending = Spec::query()
             ->where('is_public', true)
-            ->with('user')
+            ->with(['user', 'drink'])
             ->orderByDesc('saves_count')
             ->latest()
             ->take(7)
@@ -27,14 +27,15 @@ class HomeController extends Controller
             ->get();
         $libraryTotal = Spec::where('is_public', true)->count();
 
-        // Filter chips: manual categories when that field is on, else derived style tags.
+        // Filter chips: derived from the RENDERED teaser specs only (the filter is client-side over the
+        // shown cards), so every chip matches at least one card. Full catalog filtering lives in The Library.
         $showCat = (bool) config('specs.show_category');
         $categories = $showCat
-            ? Spec::query()->where('is_public', true)->whereNotNull('category')->distinct()->orderBy('category')->pluck('category')
+            ? $library->pluck('category')->filter()->unique()->sort()->values()
             : collect();
         $tags = $showCat
             ? collect()
-            : Spec::where('is_public', true)->get(['id', 'tags'])->flatMap(fn ($s) => $s->tags ?? [])->unique()->sort()->values();
+            : $library->flatMap(fn ($s) => $s->tags ?? [])->unique()->sort()->values();
 
         $stats = [
             'public' => Spec::where('is_public', true)->count(),

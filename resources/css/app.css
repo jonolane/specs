@@ -227,7 +227,8 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
 .sp-trow { display:flex; align-items:center; gap:14px; padding:11px 14px 11px 0; border-top:1px solid var(--sp-border); }
 .sp-trow:first-of-type { border-top:0; }
 .sp-tnum { font-family:var(--sp-font-mono); font-size:12px; color:var(--sp-brass); width:16px; text-align:center; font-weight:700; }
-.sp-tthumb { width:42px; height:42px; border-radius:8px; display:grid; place-items:center; color:#fff; flex:none; }
+/* trending thumb = the shared .sp-thumb, just smaller (higher specificity so it wins over .sp-thumb) */
+.sp-trow .sp-tthumb { width:42px; height:42px; border-radius:8px; }
 .sp-tmeta { flex:1; min-width:0; }
 .sp-tmeta .tn { font-weight:600; font-size:14.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--sp-text); }
 .sp-tmeta .ta { color:var(--sp-text-2); font-size:12.5px; }
@@ -830,6 +831,8 @@ html.sp-cold .sp-splash { display:grid; }
 .sp-dcard::after { transform:translate(10px,12px); opacity:.34; }
 .sp-countbadge { font-family:var(--sp-font-mono); font-size:12px; font-weight:700; color:var(--sp-velvet-ink); background:var(--sp-velvet-fabric); border:1px solid rgba(28,0,4,.5); padding:3px 10px; border-radius:99px; }
 .sp-seeall { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:700; color:var(--sp-brass); margin-top:2px; }
+/* pin the "See all" link to the bottom of every drink card so it lines up across a row */
+.sp-dcard .sp-seeall { margin-top:auto; padding-top:4px; }
 
 /* View-spec ingredient list: amount right-aligned (number + unit kept tight),
    then a clear gap before the ingredient name. */

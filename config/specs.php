@@ -88,4 +88,11 @@ return [
         explode(',', (string) env('SPECS_ADMIN_EMAILS', 'lane7520@gmail.com'))
     ))),
 
+    /*
+    | house_username — the official "Specs" house account that seeds the classics (ClassicsSeeder).
+    | Admins may edit/delete its specs (Spec::canBeManagedBy) so the curated content is manageable
+    | without logging in as the account. Admins CANNOT edit real users' specs — only the house account's.
+    */
+    'house_username' => env('SPECS_HOUSE_USERNAME', 'specs'),
+
 ];

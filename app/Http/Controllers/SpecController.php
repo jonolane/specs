@@ -38,7 +38,7 @@ class SpecController extends Controller
                 // cast(tags as text) so it works on both SQLite (tags stored as TEXT) and
                 // PostgreSQL (tags is a real json column, where lower(json) errors out).
                 ->when(! $showCat && $tag, fn ($qq) => $qq->whereRaw('lower(cast(tags as text)) like ?', ['%"'.strtolower($tag).'"%']))
-                ->with(['topSpec.user']);
+                ->with(['topSpec.user', 'topImageSpec']);
 
             if ($q !== '') {
                 $this->applyDrinkSearch($drinksQuery, $q);
@@ -220,7 +220,7 @@ class SpecController extends Controller
                 'title'       => $validated['title'],
                 'slug'        => $this->uniqueSlug($validated['title']),
                 'category'    => $validated['category'] ?? null,
-                'glass'       => $validated['glass'] ?? null,
+                'glass'       => ($validated['glass'] ?? null) ?: 'Any Glass',
                 'base_spirit' => $this->deriveBaseSpirit($ingredients),
                 'method'      => $this->tidySentence($validated['method'] ?? null),
                 'garnish'     => $this->tidySentence($validated['garnish'] ?? null),
@@ -273,7 +273,17 @@ class SpecController extends Controller
             $spec->save();
         } elseif ($request->hasFile('image')) {
             $deleteExisting();
-            $spec->image_path = $request->file('image')->store('spec-images/'.$spec->id, $disk);
+            $file = $request->file('image');
+            // Normalize: EXIF-orient, downscale, re-encode as JPEG (so we never store a multi-MB original).
+            $bytes = \App\Services\ImageProcessor::process(file_get_contents($file->getRealPath()), $file->getRealPath());
+            if ($bytes !== null) {
+                $path = 'spec-images/'.$spec->id.'/'.Str::random(12).'.jpg';
+                Storage::disk($disk)->put($path, $bytes);
+            } else {
+                // undecodable — fall back to storing the original untouched
+                $path = $file->store('spec-images/'.$spec->id, $disk);
+            }
+            $spec->image_path = $path;
             $spec->save();
         }
     }
@@ -312,7 +322,7 @@ class SpecController extends Controller
 
     public function edit(Spec $spec)
     {
-        abort_unless($spec->user_id === auth()->id(), 403);
+        abort_unless($spec->canBeManagedBy(auth()->user()), 403);
 
         $spec->load(['ingredients', 'drink']);
 
@@ -323,7 +333,7 @@ class SpecController extends Controller
 
     public function update(Request $request, Spec $spec)
     {
-        abort_unless($spec->user_id === auth()->id(), 403);
+        abort_unless($spec->canBeManagedBy(auth()->user()), 403);
 
         $validated = $this->validateSpec($request);
         $validated['title'] = preg_replace('/\s+/', ' ', trim($validated['title'])); // tidy for display, slug & drink name
@@ -341,7 +351,7 @@ class SpecController extends Controller
                 'drink_id'    => $drink->id,
                 'title'       => $validated['title'],
                 'category'    => $validated['category'] ?? null,
-                'glass'       => $validated['glass'] ?? null,
+                'glass'       => ($validated['glass'] ?? null) ?: 'Any Glass',
                 'base_spirit' => $this->deriveBaseSpirit($ingredients),
                 'method'      => $this->tidySentence($validated['method'] ?? null),
                 'garnish'     => $this->tidySentence($validated['garnish'] ?? null),
@@ -372,9 +382,11 @@ class SpecController extends Controller
 
     public function destroy(Spec $spec)
     {
-        abort_unless($spec->user_id === auth()->id(), 403);
+        abort_unless($spec->canBeManagedBy(auth()->user()), 403);
 
         $drink = $spec->drink;
+        // Remove any uploaded photo files so deleting a spec doesn't orphan them on the disk.
+        Storage::disk(config('specs.avatar_disk', 'public'))->deleteDirectory('spec-images/'.$spec->id);
         $spec->delete();
         $drink?->recountSpecs();
         $drink?->recomputeTags();
