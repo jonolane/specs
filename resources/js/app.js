@@ -244,3 +244,22 @@ document.addEventListener('click', function (e) {
     if (e.persisted) { var b = document.querySelector('.sp-loadbar'); if (b) b.remove(); } // bfcache restore
   });
 })();
+
+/* Image load state — fade spec photos in once loaded (shimmer skeleton shows until then; see app.css).
+   Turbo-safe: re-scans on every visit, binds each <img> once, and marks already-cached images instantly. */
+(function () {
+  function markImages() {
+    document.querySelectorAll('.sp-thumb img, .sp-card-img img, .sp-spec-hero img').forEach(function (img) {
+      if (img.dataset.spLoadBound) return;
+      img.dataset.spLoadBound = '1';
+      if (img.complete && img.naturalWidth > 0) {
+        img.classList.add('is-loaded');
+      } else {
+        img.addEventListener('load', function () { img.classList.add('is-loaded'); }, { once: true });
+        img.addEventListener('error', function () { img.classList.add('is-loaded'); }, { once: true });
+      }
+    });
+  }
+  document.addEventListener('turbo:load', markImages);
+  document.addEventListener('DOMContentLoaded', markImages);
+})();

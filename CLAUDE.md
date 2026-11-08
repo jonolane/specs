@@ -144,6 +144,47 @@ Login-free sharing of a spec outside the app, with a rich link-preview card that
   tunnel (cloudflared/ngrok) + set `APP_URL` to the tunnel so og URLs are absolute; iMessage caches hard
   per-URL (test with a fresh token).
 
+### Spec & drink images
+Low-friction photos with a graceful fallback so the UI never looks empty, built to **scale via user
+uploads** (not admin curation — a community catalog can't be hand-photographed).
+- **Columns:** `specs.image_path` + `drinks.image_path` (both nullable). A value may be a **disk path**
+  (hosted on `config('specs.avatar_disk')` — R2 in prod) **or an absolute URL** (e.g. a hot-linked drink
+  image). The **`app/Models/Concerns/HasStoredImage`** trait resolves either to a URL via `imageUrl()`.
+- **Fallback chain:** `Spec::displayImageUrl()` = own photo → canonical **drink** image → `null`
+  (callers then show a branded placeholder, or on the spec page, nothing). Eager-load `drink` in lists
+  (home/profile/library queries already do) to avoid N+1.
+- **Uploads** (`SpecController::syncSpecImage`, called from `store`/`update`): optional `image` field on
+  the create/edit form (after Notes), validated `jpeg,png,webp ≤4MB`, stored to `spec-images/{id}`;
+  `remove_image=1` clears it. Mirrors the avatar pipeline.
+- **Per-surface treatment (deliberate):** **individual spec cards** (home feed, profile `_spec-card`)
+  use a **small 56px thumbnail** left of the title — photo or a glass-icon placeholder (`.sp-thumb` /
+  `.sp-thumb-ph`, tinted by `--sp-img-accent`); card size is unchanged. **The Library** (drink grid)
+  uses the **big 3:2 image** on top with a **big branded placeholder** when no image (`.sp-card-img` /
+  `.sp-card-ph`). **The spec page** shows a 3:2 hero **only if** an image exists (no placeholder) — and
+  for the **owner** of a photo-less spec, an **"Add a photo" nudge** (`.sp-addphoto`, taps to edit;
+  hidden from guests/other users). Don't put the big band in mixed feed grids — it reads as empty.
+- **Loading:** shimmer skeleton behind a photo until it loads, then fade in (`:has(img:not(.is-loaded))`
+  in CSS + a Turbo-safe `markImages()` in `app.js`); placeholders never shimmer; respects reduced-motion.
+- **Harmonize, don't enforce:** a gentle `saturate(.97)` on all photos + a light-mode lift (brightness/
+  contrast + faint inset border) so dark shots sit on the light theme. **No** theme-forcing filter or
+  moderation — like Pinterest/IG, consistency comes from the frame (fixed crops + card chrome), not
+  recoloring user photos.
+- **Share card:** `SpecShareImage` renders the **split photo+text** layout **only when the spec/drink has
+  an image** (photo right, recipe left, feathered seam); no image → the original velvet card, unchanged.
+  Bump `VERSION` on design change (currently 7).
+- **Curating drink images (admin):** `php artisan drinks:image "<slug>" <file|url> [--hotlink] [--clear]`
+  (downloads+hosts, or stores a URL), and **`DrinkImageSeeder`** (a `slug => url` map, run per env). CC0
+  stock only realistically covers famous classics; originals rely on uploads + the placeholder.
+
+### Dev: local data & Postgres parity
+- Local can run **Postgres** (Postgres.app) instead of SQLite for engine parity with prod (catches
+  PG-only bugs like the JSON-cast gotcha). Flip `.env` `DB_CONNECTION=pgsql` → a local `specs_local` db.
+- **`data:export`** (read-only; run on prod Commands tab) dumps all tables to a JSON file on the storage
+  disk with **PII anonymized** (emails → `user{id}@local.test`, passwords → shared hash for "password").
+  **`data:import <url|file>`** (local only, refuses prod) wipes + reloads + fixes sequences. Delete the
+  export file after (the command prints the one-liner). Re-importing re-anonymizes, so re-apply any local
+  email remap afterward.
+
 ### Config flags — `config/specs.php`
 `grouped_library`, `suggest_drink_link`, `auto_tags`, `show_category` (default off), `beta`,
 `social` (kill-switch for the whole social UI), `proprietary_ingredients` (single source of truth for
@@ -185,10 +226,12 @@ also stores generated share cards), `admin_emails` (who `AdminSeeder` grants `is
 ## Database, Seeders & Commands
 - Migrations in `database/migrations/` — structural changes only; never data (use seeders).
 - Seeders: `GameSeeder` (game types), `VocabularySeeder` (canonical ingredients/bottles, all
-  verified), `AdminSeeder` (grants `is_admin` to `config('specs.admin_emails')`), plus demo seeders.
+  verified), `AdminSeeder` (grants `is_admin` to `config('specs.admin_emails')`), `DrinkImageSeeder`
+  (canonical drink images: `slug => url` map), plus demo seeders.
 - **Custom artisan commands:** `guests:cleanup`, `specs:normalize-bottles` (move proprietary products
   out of the bottle field), `specs:backfill-vocabulary` (link existing specs to vocab; `--dry-run`),
-  `vocab:pending` / `vocab:verify` / `vocab:merge`.
+  `vocab:pending` / `vocab:verify` / `vocab:merge`, `drinks:image` (set a drink's canonical image),
+  `data:export` / `data:import` (prod→local data copy for dev; see Dev section).
 
 ## Deployment (Laravel Cloud)
 - Run artisan via dashboard → **Commands tab**, **one command per run** (chaining two `php artisan …`

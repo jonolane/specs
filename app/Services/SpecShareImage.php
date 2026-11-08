@@ -20,7 +20,7 @@ class SpecShareImage
     public const H = 630;
 
     /** Bump when the card design changes so cached images regenerate. */
-    public const VERSION = 6;
+    public const VERSION = 7;
 
     private const PAD = 84;
     private const SS = 2;            // supersample factor
@@ -48,7 +48,7 @@ class SpecShareImage
         $path = 'share-cards/'.$spec->id.'-'.$spec->updated_at->timestamp.'-v'.self::VERSION.'.png';
 
         if (! $disk->exists($path)) {
-            $disk->put($path, (new self())->render($spec->loadMissing(['user', 'ingredients'])), 'public');
+            $disk->put($path, (new self())->render($spec->loadMissing(['user', 'ingredients', 'drink'])), 'public');
         }
 
         return $path;
@@ -84,8 +84,20 @@ class SpecShareImage
         $this->glow($img, (int) (self::W * $cx), (int) (self::H * $cy), $radius, 0xc3, 0x32, 0x36, $peak);
         $this->glow($img, (int) (self::W * 0.99), (int) (self::H * 1.05), 440, 0xd7, 0xa9, 0x4f, $amber);
 
+        // Photo variant: when the spec (or its drink) has an image, render it as a right-hand panel and
+        // squeeze the text into the left column. No image → the original full-width velvet card, unchanged.
+        $photoSrc = null;
+        if ($bytes = $this->loadPhotoBytes($spec)) {
+            $photoSrc = @imagecreatefromstring($bytes) ?: null;
+        }
+        $hasPhoto = $photoSrc !== null;
+        $px1 = (int) (self::W * 0.56);
+        if ($hasPhoto) {
+            $this->drawPhotoPanel($img, $photoSrc, $px1);
+        }
+
         $left = self::PAD;
-        $right = self::W - self::PAD;
+        $right = $hasPhoto ? ($px1 - 56) : (self::W - self::PAD);
         $maxw = $right - $left;
 
         // brand
@@ -144,7 +156,7 @@ class SpecShareImage
         $handle = '@'.($user->username ?? 'someone');
         $this->textMarkup($img, 'by **'.$handle.'**', 30, $acx + $ar + 22, $footY, $faint, $cream);
 
-        if ($spec->method) {
+        if ($spec->method && ! $hasPhoto) {
             $tag = ucfirst(strtolower($spec->method));
             $ts = 22;
             $tw = $this->width($tag, $this->serif, $ts);
@@ -270,6 +282,62 @@ class SpecShareImage
         imagedestroy($dst);
 
         return true;
+    }
+
+    /** Raw bytes of the spec's photo (own upload, else its drink's curated image); null if none.
+     *  Hosted paths are read off the disk; absolute URLs (e.g. a hot-linked drink image) are fetched. */
+    private function loadPhotoBytes(Spec $spec): ?string
+    {
+        $disk = Storage::disk(config('specs.avatar_disk'));
+
+        foreach ([$spec->image_path, $spec->drink?->image_path] as $path) {
+            if (empty($path)) {
+                continue;
+            }
+            try {
+                if (str_starts_with($path, 'http')) {
+                    $bytes = @file_get_contents($path, false, stream_context_create(['http' => ['timeout' => 5], 'https' => ['timeout' => 5]])) ?: null;
+                } else {
+                    $bytes = $disk->exists($path) ? $disk->get($path) : null;
+                }
+                if ($bytes) {
+                    return $bytes;
+                }
+            } catch (\Throwable $e) {
+                // try the next source
+            }
+        }
+
+        return null;
+    }
+
+    /** Cover-crop the decoded photo into the right-hand panel (from logical x=$px1 to the right edge),
+     *  then feather its left edge into the dark ground so there's no hard seam with the text column. */
+    private function drawPhotoPanel($img, $src, int $px1): void
+    {
+        $pw = (self::W - $px1) * $this->k;
+        $ph = self::H * $this->k;
+        $sw = imagesx($src);
+        $sh = imagesy($src);
+
+        $scale = max($pw / $sw, $ph / $sh);
+        $cw = (int) ceil($pw / $scale);
+        $ch = (int) ceil($ph / $scale);
+        $sx = (int) (($sw - $cw) / 2);
+        $sy = (int) (($sh - $ch) / 2);
+
+        imagealphablending($img, true);
+        imagecopyresampled($img, $src, $px1 * $this->k, 0, $sx, $sy, $pw, $ph, $cw, $ch);
+        imagedestroy($src);
+
+        // left-edge gradient: opaque ground at the seam → transparent over ~150px, blending photo into text side
+        $blend = 150 * $this->k;
+        $x0 = $px1 * $this->k;
+        for ($i = 0; $i < $blend; $i++) {
+            $alpha = (int) round(127 * ($i / $blend));
+            $col = imagecolorallocatealpha($img, 0x0b, 0x10, 0x0d, $alpha);
+            imagefilledrectangle($img, $x0 + $i, 0, $x0 + $i, $ph, $col);
+        }
     }
 
     // ---- GD helpers (take LOGICAL coords/sizes; scale internally by $k) ----

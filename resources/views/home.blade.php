@@ -85,7 +85,6 @@
         <article class="sp-card" data-cat="{{ $spec->category }}" data-tags="{{ implode('|', $spec->tags ?? []) }}">
           @if ($loop->first)<span class="sp-ribbon velvet">Top Shelf</span>@endif
           @php $cardImg = $spec->displayImageUrl(); @endphp
-          @if ($cardImg)<div class="sp-card-img"><img src="{{ $cardImg }}" alt="{{ $spec->title }}" loading="lazy"></div>@endif
           <div class="sp-cardstrip" style="background-image:repeating-conic-gradient({{ $stripColors[$loop->index % 3] }} 0% 25%, transparent 0% 50%);background-size:20px 20px;"></div>
           <div class="sp-cardtop">
             <span class="sp-cat">{{ ($showCat ?? false) ? ($spec->category ?? 'Spec') : (!empty($spec->tags) ? $spec->tags[0] : 'Spec') }}</span>
@@ -93,12 +92,21 @@
               <span style="font-family:var(--sp-font-mono);font-size:12px;font-weight:700;color:var(--sp-brass);display:flex;align-items:center;gap:5px;">{!! $flameSvg !!} #{{ $loop->iteration }} trending</span>
             @endif
           </div>
-          <div>
-            <a href="{{ route('specs.show', $spec) }}" class="sp-cname">{{ $spec->title }}</a>
-            <div class="sp-byline">
-              <x-user-link :user="$spec->user" />
-              <span class="sep">·</span>
-              <span style="display:inline-flex;align-items:center;gap:5px;color:var(--sp-text-3);"><x-glass-icon :glass="$spec->glass" :size="12" /> {{ $spec->glass ?? '—' }}</span>
+          <div class="sp-cardhead">
+            <div class="sp-thumb" style="--sp-img-accent:{{ $stripColors[$loop->index % 3] }};">
+              @if ($cardImg)
+                <img src="{{ $cardImg }}" alt="{{ $spec->title }}" loading="lazy">
+              @else
+                <span class="sp-thumb-ph"><x-glass-icon :glass="$spec->glass" :size="24" /></span>
+              @endif
+            </div>
+            <div class="sp-headmeta">
+              <a href="{{ route('specs.show', $spec) }}" class="sp-cname">{{ $spec->title }}</a>
+              <div class="sp-byline">
+                <x-user-link :user="$spec->user" />
+                <span class="sep">·</span>
+                <span style="display:inline-flex;align-items:center;gap:5px;color:var(--sp-text-3);"><x-glass-icon :glass="$spec->glass" :size="12" /> {{ $spec->glass ?? '—' }}</span>
+              </div>
             </div>
           </div>
           <div class="sp-specrows">

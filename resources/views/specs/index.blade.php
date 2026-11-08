@@ -45,7 +45,11 @@
         @forelse ($drinks as $drink)
           @php $top = $drink->topSpec; $drinkImg = $drink->imageUrl() ?? $top?->imageUrl(); @endphp
           <a href="{{ route('drinks.show', $drink) }}" class="sp-card sp-dcard" data-cat="{{ $drink->category }}" data-tags="{{ implode('|', $drink->tags ?? []) }}" style="text-decoration:none; color:inherit;">
-            @if ($drinkImg)<div class="sp-card-img"><img src="{{ $drinkImg }}" alt="{{ $drink->name }}" loading="lazy"></div>@endif
+            @if ($drinkImg)
+              <div class="sp-card-img"><img src="{{ $drinkImg }}" alt="{{ $drink->name }}" loading="lazy"></div>
+            @else
+              <div class="sp-card-img sp-card-ph" style="--sp-img-accent:{{ $stripColors[$loop->index % 3] }};"><x-glass-icon :glass="$top?->glass" :size="46" /></div>
+            @endif
             <div class="sp-cardstrip" style="background-image:repeating-conic-gradient({{ $stripColors[$loop->index % 3] }} 0% 25%, transparent 0% 50%);background-size:20px 20px;"></div>
             <div class="sp-cardtop">
               @if (($showCat ?? false))

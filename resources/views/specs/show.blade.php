@@ -13,6 +13,17 @@
     @php $heroImg = $spec->displayImageUrl(); @endphp
     @if ($heroImg)
       <div class="sp-spec-hero"><img src="{{ $heroImg }}" alt="{{ $spec->title }}"></div>
+    @elseif (auth()->id() === $spec->user_id)
+      {{-- Owner-only nudge on a photo-less spec (viewers see nothing). Taps through to edit to add one. --}}
+      <a href="{{ route('specs.edit', $spec) }}" class="sp-addphoto">
+        <div>
+          <span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L19 6h0a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.2"/></svg></span>
+          <h4>Add a photo of your {{ $spec->title }}</h4>
+          <p>Show people what it looks like — it's the first thing they'll see.</p>
+          <span class="sp-btn velvet" style="pointer-events:none;">Add photo</span>
+          <span class="sp-addphoto-skip">or skip — a glass icon is shown until you do</span>
+        </div>
+      </a>
     @endif
 
     <h1 class="sp-h1" style="font-size:1.9rem;">{{ $spec->title }}</h1>

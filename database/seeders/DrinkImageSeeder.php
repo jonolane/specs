@@ -18,19 +18,29 @@ use Illuminate\Support\Facades\Artisan;
  */
 class DrinkImageSeeder extends Seeder
 {
-    /** slug => local file path or direct image URL (CC0: Pexels / Pixabay / Openverse). */
+    /**
+     * slug => direct image URL (CC0: Pexels / Pixabay). Paste a URL to fill a slot; empty = skipped.
+     * Keyed to YOUR real catalog. The "recognizable" group has real stock photos of that exact drink;
+     * the "originals" have none — give them a representative glass-appropriate shot, or leave blank and
+     * let the creator's own upload fill them.
+     */
     private array $images = [
-        'old-fashioned' => '',
-        'margarita'     => '',
-        'whiskey-sour'  => '',
-        'daiquiri'      => '',
-        'negroni'       => '',
-        'manhattan'     => '',
-        'mojito'        => '',
-        'martini'       => '',
-        'moscow-mule'   => '',
-        'tom-collins'   => '',
-        // add more as you gather them…
+        // ── Recognizable classics — real stock photos of this drink exist ──
+        'tom-collins'       => '',   // tall highball, clear, lemon
+        'southside'         => '',   // coupe, gin sour with mint
+        'red-hook'          => '',   // coupe, reddish-brown stirred (Manhattan family)
+        'vieux-carre'       => '',   // rocks, amber whiskey cocktail
+        'gin-basil-smash'   => '',   // rocks, vivid green (very recognizable)
+        'boulevardier-sour' => '',   // coupe, deep red-brown
+        'french-manhattan'  => '',   // coupe, brown stirred (Manhattan-like)
+
+        // ── Originals — no stock photo of the exact drink; representative shot or leave for uploads ──
+        // 'in-cold-blood'        => '',
+        // 'guion'                => '',
+        // 'desk-job'             => '',
+        // 'teton-tanya'          => '',
+        // 'witching-hour-martini'=> '',
+        // 'italian-buck'         => '',
     ];
 
     public function run(): void

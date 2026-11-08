@@ -264,6 +264,57 @@ html { scrollbar-gutter: stable; overflow-x: hidden; }
 .sp-spec-hero { width:100%; aspect-ratio:3/2; max-height:360px; overflow:hidden; border-radius:var(--sp-radius); background:var(--sp-surface-2); border:1px solid var(--sp-border); margin-bottom:1.1rem; }
 .sp-spec-hero img { width:100%; height:100%; object-fit:cover; display:block; }
 
+/* Owner-only "Add a photo" nudge on a photo-less spec page — neutral surround, velvet only on the button. */
+.sp-addphoto { display:grid; place-items:center; text-align:center; width:100%; aspect-ratio:3/2; max-height:320px;
+  border:1.5px dashed var(--sp-border); border-radius:var(--sp-radius); background:var(--sp-surface-2);
+  margin-bottom:1.1rem; text-decoration:none; transition:border-color .15s; }
+.sp-addphoto:hover { border-color:var(--sp-brass); }
+.sp-addphoto .ic { width:52px; height:52px; border-radius:99px; display:grid; place-items:center; margin:0 auto 12px;
+  background:color-mix(in srgb, var(--sp-brass) 15%, transparent); color:var(--sp-brass); }
+.sp-addphoto h4 { font-family:var(--sp-font-display); font-size:1.25rem; margin:0 0 4px; color:var(--sp-text); font-weight:600; }
+.sp-addphoto p { margin:0 0 14px; color:var(--sp-text-3); font-size:.9rem; max-width:34ch; }
+.sp-addphoto-skip { display:block; margin-top:11px; color:var(--sp-text-3); font-size:12px; }
+
+/* Small thumbnail on individual spec cards (home feed + profile grid) — photo or glass-icon,
+   same 56px footprint either way, sitting left of the title/byline. Card size is unchanged. */
+.sp-cardhead { display:flex; gap:16px; align-items:center; }
+.sp-cardhead .sp-headmeta { min-width:0; flex:1; }
+.sp-thumb { width:56px; height:56px; flex:none; border-radius:10px; overflow:hidden; background:var(--sp-surface-2); }
+.sp-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+.sp-thumb-ph { width:100%; height:100%; display:grid; place-items:center;
+  color:color-mix(in srgb, var(--sp-img-accent, var(--sp-brass)) 60%, var(--sp-text-3));
+  background:radial-gradient(120% 120% at 50% 24%, color-mix(in srgb, var(--sp-img-accent, var(--sp-brass)) 24%, var(--sp-surface-2)), var(--sp-surface-2)); }
+
+/* Big branded placeholder for Library drink cards with no curated image (same 3:2 slot as the photo). */
+.sp-card-ph { display:grid; place-items:center;
+  color:color-mix(in srgb, var(--sp-img-accent, var(--sp-brass)) 55%, var(--sp-text-3));
+  background:radial-gradient(130% 130% at 50% 14%, color-mix(in srgb, var(--sp-img-accent, var(--sp-brass)) 22%, var(--sp-surface-2)), var(--sp-surface-2)); }
+
+/* Points 2 & 3 — gently harmonize all photos, and lift dark shots so they sit on a light ground. */
+.sp-card-img img, .sp-spec-hero img, .sp-thumb img { filter:saturate(.97); }
+@media (prefers-color-scheme: light){
+  :root:not([data-theme]) .sp-card-img img, :root:not([data-theme]) .sp-spec-hero img, :root:not([data-theme]) .sp-thumb img { filter:saturate(.97) brightness(1.02) contrast(.98); }
+  :root:not([data-theme]) .sp-card-img, :root:not([data-theme]) .sp-spec-hero, :root:not([data-theme]) .sp-thumb { box-shadow:inset 0 0 0 1px rgba(0,0,0,.06); }
+}
+:root[data-theme="light"] .sp-card-img img, :root[data-theme="light"] .sp-spec-hero img, :root[data-theme="light"] .sp-thumb img { filter:saturate(.97) brightness(1.02) contrast(.98); }
+:root[data-theme="light"] .sp-card-img, :root[data-theme="light"] .sp-spec-hero, :root[data-theme="light"] .sp-thumb { box-shadow:inset 0 0 0 1px rgba(0,0,0,.06); }
+
+/* Loading state — shimmer skeleton behind a photo until it loads, then fade the image in, so the grid
+   never flashes empty boxes (what Pinterest/LinkedIn/etc. do). Placeholders (no <img>) never shimmer. */
+@keyframes sp-shimmer { from { background-position:200% 0; } to { background-position:-200% 0; } }
+.sp-thumb:has(img:not(.is-loaded)),
+.sp-card-img:has(img:not(.is-loaded)),
+.sp-spec-hero:has(img:not(.is-loaded)) {
+  background-image:linear-gradient(90deg, var(--sp-surface-2) 25%, var(--sp-bg-elev) 50%, var(--sp-surface-2) 75%);
+  background-size:200% 100%; animation:sp-shimmer 1.3s linear infinite;
+}
+.sp-thumb img, .sp-card-img img, .sp-spec-hero img { opacity:0; transition:opacity .45s ease; }
+.sp-thumb img.is-loaded, .sp-card-img img.is-loaded, .sp-spec-hero img.is-loaded { opacity:1; }
+@media (prefers-reduced-motion: reduce) {
+  .sp-thumb:has(img:not(.is-loaded)), .sp-card-img:has(img:not(.is-loaded)), .sp-spec-hero:has(img:not(.is-loaded)) { animation:none; }
+  .sp-thumb img, .sp-card-img img, .sp-spec-hero img { transition:none; opacity:1; }
+}
+
 .sp-imgup { position:relative; margin-top:7px; }
 .sp-imgup-drop { display:flex; align-items:center; justify-content:center; min-height:148px; border:1.5px dashed var(--sp-border); border-radius:var(--sp-radius-sm); background:var(--sp-surface-2); cursor:pointer; overflow:hidden; transition:border-color .15s; }
 .sp-imgup-drop:hover { border-color:var(--sp-velvet); }

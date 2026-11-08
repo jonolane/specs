@@ -7,18 +7,26 @@
 @endphp
 <article class="sp-card" data-cat="{{ $spec->category }}" data-tags="{{ implode('|', $spec->tags ?? []) }}">
   @php $__img = $spec->displayImageUrl(); @endphp
-  @if ($__img)<div class="sp-card-img"><img src="{{ $__img }}" alt="{{ $spec->title }}" loading="lazy"></div>@endif
   <div class="sp-cardstrip" style="background-image:repeating-conic-gradient({{ $__strip }} 0% 25%, transparent 0% 50%);background-size:20px 20px;"></div>
   <div class="sp-cardtop">
     <span class="sp-cat">{{ $__showCat ? ($spec->category ?? 'Spec') : (!empty($spec->tags) ? $spec->tags[0] : 'Spec') }}</span>
     @unless ($spec->is_public)<span style="font-size:11px;color:var(--sp-brass);font-weight:700;">Private</span>@endunless
   </div>
-  <div>
-    <a href="{{ route('specs.show', $spec) }}" class="sp-cname">{{ $spec->title }}</a>
-    <div class="sp-byline">
-      <x-user-link :user="$spec->user" />
-      <span class="sep">·</span>
-      <span style="display:inline-flex;align-items:center;gap:5px;color:var(--sp-text-3);"><x-glass-icon :glass="$spec->glass" :size="12" /> {{ $spec->glass ?? '—' }}</span>
+  <div class="sp-cardhead">
+    <div class="sp-thumb" style="--sp-img-accent:{{ $__strip }};">
+      @if ($__img)
+        <img src="{{ $__img }}" alt="{{ $spec->title }}" loading="lazy">
+      @else
+        <span class="sp-thumb-ph"><x-glass-icon :glass="$spec->glass" :size="24" /></span>
+      @endif
+    </div>
+    <div class="sp-headmeta">
+      <a href="{{ route('specs.show', $spec) }}" class="sp-cname">{{ $spec->title }}</a>
+      <div class="sp-byline">
+        <x-user-link :user="$spec->user" />
+        <span class="sep">·</span>
+        <span style="display:inline-flex;align-items:center;gap:5px;color:var(--sp-text-3);"><x-glass-icon :glass="$spec->glass" :size="12" /> {{ $spec->glass ?? '—' }}</span>
+      </div>
     </div>
   </div>
   <div class="sp-specrows">
