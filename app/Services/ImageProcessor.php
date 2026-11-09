@@ -19,6 +19,12 @@ class ImageProcessor
      */
     public static function process(string $bytes, ?string $exifPath = null): ?string
     {
+        // Decoding a high-res source (a 25MP stock photo ≈ 100MB in RAM) can blow a 128M limit — give GD room.
+        $limit = (int) ini_get('memory_limit');     // "128M" → 128; "-1" (unlimited) → -1
+        if ($limit !== -1 && $limit < 512) {
+            @ini_set('memory_limit', '512M');
+        }
+
         $img = @imagecreatefromstring($bytes);
         if (! $img) {
             return null;

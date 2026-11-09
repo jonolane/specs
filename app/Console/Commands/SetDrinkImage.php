@@ -72,23 +72,31 @@ class SetDrinkImage extends Command
         // Download / read the bytes.
         try {
             if ($isUrl) {
-                $res = Http::timeout(20)->get($source);
+                $res = Http::timeout(25)->withHeaders(['User-Agent' => 'Mozilla/5.0 (SpecsBot)'])->get($source);
                 abort_unless($res->successful(), 422, 'HTTP '.$res->status());
                 $bytes = $res->body();
-                $ext = $this->extFor($source, $res->header('Content-Type'));
             } else {
                 abort_unless(is_file($source), 404, 'file not found');
                 $bytes = file_get_contents($source);
-                $ext = $this->extFor($source, null);
             }
         } catch (\Throwable $e) {
             $this->error('Could not read source: '.$e->getMessage());
             return self::FAILURE;
         }
 
+        // Normalize (downscale + EXIF-orient + re-encode JPEG) so drink images stay small and load fast.
+        $tmp = tempnam(sys_get_temp_dir(), 'dri');
+        file_put_contents($tmp, $bytes);
+        $out = \App\Services\ImageProcessor::process($bytes, $tmp);
+        @unlink($tmp);
+        if (! $out) {
+            $this->error('Could not decode that image.');
+            return self::FAILURE;
+        }
+
         $deleteHosted();
-        $path = 'drink-images/'.$drink->id.'.'.$ext;
-        Storage::disk($disk)->put($path, $bytes);
+        $path = 'drink-images/'.$drink->id.'.jpg';
+        Storage::disk($disk)->put($path, $out);
         $drink->update(['image_path' => $path]);
 
         $this->info("Set image for “{$drink->name}” → {$path}");
@@ -102,15 +110,5 @@ class SetDrinkImage extends Command
             ?? (ctype_digit($key) ? Drink::find((int) $key) : null)
             ?? Drink::whereRaw('lower(name) = ?', [Str::lower(trim($key))])->first()
             ?? Drink::where('match_key', Str::lower(trim($key)))->first();
-    }
-
-    private function extFor(string $source, ?string $contentType): string
-    {
-        $map = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
-        if ($contentType && isset($map[Str::of($contentType)->before(';')->trim()->value()])) {
-            return $map[Str::of($contentType)->before(';')->trim()->value()];
-        }
-        $ext = Str::lower(pathinfo(parse_url($source, PHP_URL_PATH) ?: $source, PATHINFO_EXTENSION));
-        return in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif']) ? ($ext === 'jpeg' ? 'jpg' : $ext) : 'jpg';
     }
 }

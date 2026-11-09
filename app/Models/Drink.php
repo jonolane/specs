@@ -61,10 +61,11 @@ class Drink extends Model
             ->latest();
     }
 
-    /** Library card image: the drink's own curated image, else the top version that has a photo. */
+    /** Library card image: the top-saved version that has a photo (the spec is the source of truth),
+     *  else a drink-level image as a fallback for drinks no one has photographed. */
     public function displayImageUrl(): ?string
     {
-        return $this->imageUrl() ?? $this->topImageSpec?->imageUrl();
+        return $this->topImageSpec?->imageUrl() ?? $this->imageUrl();
     }
 
     // Recompute the denormalized public-spec count (and tidy up empties).

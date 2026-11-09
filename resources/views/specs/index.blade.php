@@ -44,7 +44,7 @@
       <section class="sp-feed">
         @forelse ($drinks as $drink)
           @php $top = $drink->topSpec; $drinkImg = $drink->displayImageUrl(); @endphp
-          <a href="{{ route('drinks.show', $drink) }}" class="sp-card sp-dcard" data-cat="{{ $drink->category }}" data-tags="{{ implode('|', $drink->tags ?? []) }}" style="text-decoration:none; color:inherit;">
+          <a href="{{ route('drinks.show', $drink) }}" class="sp-card sp-dcard" data-cat="{{ $drink->category }}" data-tags="{{ implode('|', $drink->tags ?? []) }}" data-turbo-prefetch="false" style="text-decoration:none; color:inherit;">
             @if ($drinkImg)
               <div class="sp-card-img"><img src="{{ $drinkImg }}" alt="{{ $drink->name }}" loading="lazy"></div>
             @else

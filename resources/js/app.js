@@ -248,8 +248,10 @@ document.addEventListener('click', function (e) {
 /* Image load state — fade spec photos in once loaded (shimmer skeleton shows until then; see app.css).
    Turbo-safe: re-scans on every visit, binds each <img> once, and marks already-cached images instantly. */
 (function () {
-  function markImages() {
-    document.querySelectorAll('.sp-thumb img, .sp-card-img img, .sp-spec-hero img').forEach(function (img) {
+  // Exposed as window.spMarkImages so dynamically-appended cards (infinite scroll, chip filter) can
+  // mark their images too — otherwise those images stay at opacity:0 (endless shimmer) forever.
+  function markImages(root) {
+    (root || document).querySelectorAll('.sp-thumb img, .sp-card-img img, .sp-spec-hero img').forEach(function (img) {
       if (img.dataset.spLoadBound) return;
       img.dataset.spLoadBound = '1';
       if (img.complete && img.naturalWidth > 0) {
@@ -260,6 +262,7 @@ document.addEventListener('click', function (e) {
       }
     });
   }
-  document.addEventListener('turbo:load', markImages);
-  document.addEventListener('DOMContentLoaded', markImages);
+  window.spMarkImages = markImages;
+  document.addEventListener('turbo:load', function () { markImages(); });
+  document.addEventListener('DOMContentLoaded', function () { markImages(); });
 })();

@@ -58,9 +58,18 @@ class SpecImageTest extends TestCase
 
         $this->assertStringContainsString('spec-images/5/x.jpg', (string) $drink->displayImageUrl());
 
-        // a curated drink image takes precedence over any version's photo
+        // the spec photo is the source of truth, so it wins even over a drink-level image
         $drink->update(['image_path' => 'drink-images/daiquiri.jpg']);
-        $this->assertStringContainsString('drink-images/daiquiri.jpg', (string) $drink->fresh()->displayImageUrl());
+        $this->assertStringContainsString('spec-images/5/x.jpg', (string) $drink->fresh()->displayImageUrl());
+    }
+
+    public function test_drink_image_is_only_a_fallback_when_no_version_has_a_photo(): void
+    {
+        $drink = Drink::create(['name' => 'Sidecar', 'slug' => 'sidecar', 'match_key' => 'sidecar', 'image_path' => 'drink-images/sidecar.jpg']);
+        // a version exists but has NO photo → the drink-level image fills in for the Library card
+        Spec::create(['user_id' => $this->user()->id, 'drink_id' => $drink->id, 'title' => 'Sidecar', 'slug' => 's-'.uniqid(), 'is_public' => true, 'saves_count' => 9]);
+
+        $this->assertStringContainsString('drink-images/sidecar.jpg', (string) $drink->displayImageUrl());
     }
 
     public function test_share_card_renders_split_layout_when_a_photo_is_present(): void

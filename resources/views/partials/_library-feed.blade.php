@@ -31,6 +31,8 @@
         n.style.animationDelay = Math.min(i, 8) * 45 + 'ms';
         n.classList.add('sp-enter');
       });
+      // Appended images need the load→fade-in handler bound too, or they stay invisible (opacity:0).
+      if (window.spMarkImages) window.spMarkImages(feed);
     }
     function fetchPage(url){
       return fetch(url, { headers:{ 'X-Requested-With':'XMLHttpRequest' }, credentials:'same-origin', signal: ac.signal })

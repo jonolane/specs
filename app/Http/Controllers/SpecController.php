@@ -49,7 +49,9 @@ class SpecController extends Controller
                 );
             }
 
-            $drinks = $drinksQuery->orderByDesc('specs_count')->paginate(12)->withQueryString();
+            // orderByDesc('id') is a STABLE tiebreaker — without it, the many specs_count=1 ties order
+            // arbitrarily per page, so pages overlap and infinite-scroll appends duplicate drink cards.
+            $drinks = $drinksQuery->orderByDesc('specs_count')->orderByDesc('id')->paginate(12)->withQueryString();
 
             // Filter chips: categories when the manual field is on, else derived tags.
             $categories = $showCat
