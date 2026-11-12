@@ -266,3 +266,44 @@ document.addEventListener('click', function (e) {
   document.addEventListener('turbo:load', function () { markImages(); });
   document.addEventListener('DOMContentLoaded', function () { markImages(); });
 })();
+
+/* My Shelf photo — inline "Add photo" shortcut for photo-less specs (replace/remove live on Edit). */
+(function () {
+  var CAM = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L19 6h0a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.2"/></svg>';
+  var FILE = '<input type="file" accept="image/jpeg,image/png,image/webp" hidden>';
+
+  function csrf() { var m = document.querySelector('meta[name=csrf-token]'); return m ? m.content : ''; }
+  function toast(message, type) { window.dispatchEvent(new CustomEvent('toast', { detail: { message: message, type: type || 'success', key: (type || 's') + '-' + Date.now() } })); }
+  function addLabel(wrap) {
+    wrap.style.pointerEvents = '';
+    wrap.innerHTML = '<label class="sp-shelf-addphoto" title="Add a photo">' + CAM + '<span>Add photo</span>' + FILE + '</label>';
+  }
+  // Pull a human message out of an error response (specific validation detail if present, else '').
+  function errMsg(r) {
+    return r.json().catch(function () { return {}; }).then(function (j) {
+      var m = (j && j.errors && j.errors.image && j.errors.image[0]) || (j && j.message) || '';
+      return (m && m !== 'Server Error' && m !== 'The given data was invalid.') ? m : '';
+    });
+  }
+
+  // Add — a file chosen inside a shelf photo wrapper.
+  document.addEventListener('change', function (e) {
+    var input = e.target;
+    if (!input || !input.matches || !input.matches('.js-shelf-photo input[type=file]')) return;
+    var wrap = input.closest('.js-shelf-photo');
+    var file = input.files && input.files[0];
+    if (!wrap || !file) return;
+    var textEl = input.closest('.sp-shelf-addphoto') && input.closest('.sp-shelf-addphoto').querySelector('span');
+    if (textEl) textEl.textContent = 'Uploading…';
+    wrap.style.pointerEvents = 'none';
+
+    var fd = new FormData(); fd.append('image', file);
+    fetch(wrap.getAttribute('data-upload'), {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      body: fd,
+    }).then(function (r) { if (r.ok) return r.json(); return errMsg(r).then(function (m) { throw new Error(m); }); })
+      .then(function () { wrap.style.pointerEvents = ''; wrap.innerHTML = '<span class="sp-shelf-added">✓ Added</span>'; toast('Photo added'); })
+      .catch(function (err) { addLabel(wrap); toast((err && err.message) ? err.message : 'Couldn’t upload — please try again.', 'error'); });
+  });
+})();

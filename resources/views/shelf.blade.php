@@ -48,6 +48,15 @@
               @if ($sub)<div class="sp-shelf-sub">{{ $sub }}</div>@endif
             </div>
             <div class="sp-shelf-meta">
+              @if (! $spec->image_path)
+                <span class="sp-shelf-photo js-shelf-photo" data-upload="{{ route('specs.photo', $spec) }}">
+                  <label class="sp-shelf-addphoto" title="Add a photo">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L19 6h0a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.2"/></svg>
+                    <span>Add photo</span>
+                    <input type="file" accept="image/jpeg,image/png,image/webp" hidden>
+                  </label>
+                </span>
+              @endif
               @if ($spec->is_public)
                 <span class="sp-shelf-chip is-pub"><span class="sp-shelf-dot"></span>Public</span>
               @else
@@ -62,7 +71,12 @@
         @endforeach
       </div>
     @else
-      <p class="sp-muted" style="margin-bottom:1rem;">You haven't created any specs yet. <a href="{{ route('specs.create') }}" class="sp-link">New Spec →</a></p>
+      <div class="sp-empty" style="margin-bottom:1.75rem;">
+        <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14l-7 8v7"/><path d="M8 21h8"/></svg></span>
+        <h3>Your bar is empty</h3>
+        <p>Create your first spec — a cocktail recipe worth remembering.</p>
+        <a href="{{ route('specs.create') }}" class="sp-btn velvet">＋ New Spec</a>
+      </div>
     @endif
 
     <div class="sp-shelf-sec">
@@ -91,7 +105,12 @@
         @endforeach
       </div>
     @else
-      <p class="sp-muted">No saved specs yet. <a href="{{ route('specs.index') }}" class="sp-link">Browse the library →</a></p>
+      <div class="sp-empty">
+        <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 21s-7.5-4.6-10-9.3C.4 8.3 2 4.5 5.5 4.5c2 0 3.3 1.1 4.5 2.6 1.2-1.5 2.5-2.6 4.5-2.6 3.5 0 5.1 3.8 3.5 7.2C19.5 16.4 12 21 12 21z"/></svg></span>
+        <h3>Nothing saved yet</h3>
+        <p>Tap the heart on any spec to keep it on your shelf.</p>
+        <a href="{{ route('specs.index') }}" class="sp-btn sp-btn-outline">Browse the Library →</a>
+      </div>
     @endif
   </div>
 </x-app-layout>

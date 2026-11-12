@@ -274,20 +274,42 @@ class SpecController extends Controller
             $spec->image_path = null;
             $spec->save();
         } elseif ($request->hasFile('image')) {
-            $deleteExisting();
-            $file = $request->file('image');
-            // Normalize: EXIF-orient, downscale, re-encode as JPEG (so we never store a multi-MB original).
-            $bytes = \App\Services\ImageProcessor::process(file_get_contents($file->getRealPath()), $file->getRealPath());
-            if ($bytes !== null) {
-                $path = 'spec-images/'.$spec->id.'/'.Str::random(12).'.jpg';
-                Storage::disk($disk)->put($path, $bytes);
-            } else {
-                // undecodable — fall back to storing the original untouched
-                $path = $file->store('spec-images/'.$spec->id, $disk);
-            }
-            $spec->image_path = $path;
-            $spec->save();
+            $this->storeSpecPhoto($spec, $request->file('image'));
         }
+    }
+
+    /** Process (EXIF-orient + downscale + re-encode JPEG) and store an uploaded photo on a spec, replacing
+     *  any existing one. Shared by the form save and the inline "Add photo" endpoint. */
+    private function storeSpecPhoto(Spec $spec, \Illuminate\Http\UploadedFile $file): void
+    {
+        $disk = config('specs.avatar_disk', 'public');
+        if ($spec->image_path && ! str_starts_with($spec->image_path, 'http')) {
+            Storage::disk($disk)->delete($spec->image_path);
+        }
+        $bytes = \App\Services\ImageProcessor::process(file_get_contents($file->getRealPath()), $file->getRealPath());
+        if ($bytes !== null) {
+            $path = 'spec-images/'.$spec->id.'/'.Str::random(12).'.jpg';
+            Storage::disk($disk)->put($path, $bytes);
+        } else {
+            $path = $file->store('spec-images/'.$spec->id, $disk); // undecodable — store original
+        }
+        $spec->image_path = $path;
+        $spec->save();
+    }
+
+    /** Inline photo upload (from the My Shelf "Add photo" affordance). Owner/admin only; returns the URL. */
+    public function uploadPhoto(Request $request, Spec $spec)
+    {
+        abort_unless($spec->canBeManagedBy(auth()->user()), 403);
+        $request->validate(
+            ['image' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:8192']],
+            $this->imageMessages(),
+        );
+
+        $this->storeSpecPhoto($spec, $request->file('image'));
+        $this->warmShareCard($spec->fresh());
+
+        return response()->json(['image' => $spec->fresh()->imageUrl()]);
     }
 
     /** Pre-generate the share card so the first text/link preview is instant (no cold-start on the scraper). */
@@ -473,7 +495,7 @@ class SpecController extends Controller
             'garnish'                   => ['nullable', 'string', 'max:255'],
             'notes'                     => ['nullable', 'string', 'max:2000'],
             'is_public'                 => ['nullable', 'boolean'],
-            'image'                     => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:4096'],
+            'image'                     => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:8192'],
             'remove_image'              => ['nullable', 'boolean'],
             'ingredients'               => ['required', 'array', 'min:1'],
             'ingredients.*.amount'      => ['nullable', 'numeric', 'min:0'],
@@ -481,7 +503,24 @@ class SpecController extends Controller
             'ingredients.*.spirit_type' => ['nullable', 'string', 'max:100'],
             'ingredients.*.bottle'      => ['nullable', 'string', 'max:150'],
             'ingredients.*.custom'      => ['nullable', 'boolean'],
-        ]);
+        ], $this->imageMessages());
+    }
+
+    /**
+     * Human, specific messages for the photo field — shared by the spec form and the inline
+     * (My Shelf) upload. `uploaded` is Laravel's catch-all for a file that failed at the PHP
+     * layer (almost always too big for the server's upload limit, before `max` can even run),
+     * so it gets the clearest size hint. The generic fallbacks stay last.
+     */
+    protected function imageMessages(): array
+    {
+        return [
+            'image.uploaded' => 'That photo couldn’t be uploaded — it may be too large. Try a photo under 8 MB.',
+            'image.max'      => 'That photo is too large — keep it under 8 MB.',
+            'image.mimes'    => 'That image type isn’t supported — use a JPG, PNG, or WebP.',
+            'image.image'    => 'File type not supported — upload a JPG, PNG, or WebP.',
+            'image.required' => 'Choose a photo to upload.',
+        ];
     }
 
     // Normalize rows and drop any that name neither a spirit type nor a bottle.

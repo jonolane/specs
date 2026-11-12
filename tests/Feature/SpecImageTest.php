@@ -97,6 +97,24 @@ class SpecImageTest extends TestCase
         $this->assertSame(IMAGETYPE_PNG, $info[2]);
     }
 
+    public function test_inline_photo_upload_endpoint_stores_and_authorizes(): void
+    {
+        $disk = config('specs.avatar_disk', 'public');
+        Storage::fake($disk);
+        $owner = $this->user();
+        $spec = Spec::create(['user_id' => $owner->id, 'title' => 'Sour', 'slug' => 's-'.uniqid(), 'is_public' => true]);
+
+        // owner → uploads inline, gets a JSON url, file is hosted
+        $this->actingAs($owner)->post(route('specs.photo', $spec), ['image' => UploadedFile::fake()->image('p.jpg', 600, 400)])
+            ->assertOk()->assertJsonStructure(['image']);
+        $this->assertNotNull($spec->fresh()->image_path);
+        Storage::disk($disk)->assertExists($spec->fresh()->image_path);
+
+        // a non-owner → 403
+        $this->actingAs($this->user())->post(route('specs.photo', $spec), ['image' => UploadedFile::fake()->image('x.jpg', 600, 400)])
+            ->assertForbidden();
+    }
+
     public function test_remove_image_clears_it(): void
     {
         $disk = config('specs.avatar_disk', 'public');

@@ -53,6 +53,10 @@ Route::get('/specs/{spec}/edit', [SpecController::class, 'edit'])
 Route::put('/specs/{spec}', [SpecController::class, 'update'])
     ->middleware(['auth', 'verified'])->name('specs.update');
 
+// Inline "Add photo" shortcut (My Shelf). Owner/admin only. Replace/remove live on the edit form.
+Route::post('/specs/{spec}/photo', [SpecController::class, 'uploadPhoto'])
+    ->middleware(['auth', 'verified'])->name('specs.photo');
+
 Route::delete('/specs/{spec}', [SpecController::class, 'destroy'])
     ->middleware(['auth', 'verified'])->name('specs.destroy');
 

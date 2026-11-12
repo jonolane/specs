@@ -28,7 +28,7 @@
           <div class="sp-search-menu" id="sp-search-menu" role="listbox"></div>
         </div>
 
-        {{-- Stats (placeholders — wired to future functionality) --}}
+        {{-- Live catalog stats --}}
         <div class="sp-meta">
           <span><b>{{ $stats['public'] }}</b> public specs</span>
           <span><b>{{ $stats['saves'] }}</b> saves</span>
@@ -140,7 +140,12 @@
           </div>
         </article>
       @empty
-        <p style="color:var(--sp-text-3);grid-column:1/-1;">No public specs yet.</p>
+        <div class="sp-empty" style="grid-column:1/-1;">
+          <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14l-7 8v7"/><path d="M8 21h8"/></svg></span>
+          <h3>No pours yet</h3>
+          <p>Be the first to add a cocktail spec to the bar.</p>
+          @auth<a href="{{ route('specs.create') }}" class="sp-btn velvet">＋ New Spec</a>@endauth
+        </div>
       @endforelse
       <p id="sp-filter-empty" style="display:none;color:var(--sp-text-3);grid-column:1/-1;">No specs in this category yet.</p>
     </section>

@@ -48,7 +48,10 @@
             @if ($drinkImg)
               <div class="sp-card-img"><img src="{{ $drinkImg }}" alt="{{ $drink->name }}" loading="lazy"></div>
             @else
-              <div class="sp-card-img sp-card-ph" style="--sp-img-accent:{{ $stripColors[$loop->index % 3] }};"><x-glass-icon :glass="$top?->glass" :size="46" /></div>
+              <div class="sp-card-img sp-card-ph" style="--sp-img-accent:{{ $stripColors[$loop->index % 3] }};">
+                <span class="sp-ph-mono" aria-hidden="true">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($drink->name, 0, 1)) }}</span>
+                <x-glass-icon :glass="$top?->glass" :size="44" />
+              </div>
             @endif
             <div class="sp-cardstrip" style="background-image:repeating-conic-gradient({{ $stripColors[$loop->index % 3] }} 0% 25%, transparent 0% 50%);background-size:20px 20px;"></div>
             <div class="sp-cardtop">
