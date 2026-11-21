@@ -7,6 +7,9 @@
     : 'A cocktail spec on Specs by @'.($spec->user->username ?? 'someone').'.';
 @endphp
 <x-app-layout :title="$metaTitle" :seo-description="$metaDesc" :og-image-url="$ogImageUrl ?? null">
+  @push('head')
+    <script type="application/ld+json">{!! json_encode($spec->structuredData(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+  @endpush
   <div class="sp-wrap sp-page" style="max-width:640px; padding-top:2rem; padding-bottom:3rem;">
     <p><a href="{{ route('specs.index') }}" class="sp-link">&larr; The Library</a></p>
 

@@ -67,6 +67,63 @@ class Spec extends Model
         return $token;
     }
 
+    /**
+     * schema.org/Recipe payload for a JSON-LD block on the spec page — the thing that lets a
+     * cocktail turn up as a Google rich result (image + ingredients in search). There's no
+     * dedicated "cocktail" type, so Recipe with recipeCategory "Cocktail" is the convention.
+     * Image borrows the canonical drink photo when the spec has none (metadata, not UI display).
+     */
+    public function structuredData(): array
+    {
+        $this->loadMissing('user', 'ingredients', 'drink');
+
+        $ingredients = $this->ingredients
+            ->map(fn (SpecIngredient $i) => trim($i->formatted_amount.' '.$i->display_name))
+            ->filter()
+            ->values()
+            ->all();
+
+        $data = [
+            '@context'        => 'https://schema.org',
+            '@type'           => 'Recipe',
+            'name'            => $this->title,
+            'url'             => route('specs.show', $this),
+            'recipeCategory'  => 'Cocktail',
+            'recipeYield'     => '1 drink',
+        ];
+
+        if ($ingredients) {
+            $data['recipeIngredient'] = $ingredients;
+        }
+        if ($this->user) {
+            $data['author'] = ['@type' => 'Person', 'name' => $this->user->name ?: ('@'.$this->user->username)];
+        }
+        if ($img = ($this->imageUrl() ?? optional($this->drink)->displayImageUrl())) {
+            $data['image'] = $img;
+        }
+        $steps = [];
+        if ($this->method) {
+            $steps[] = ['@type' => 'HowToStep', 'text' => $this->method];
+        }
+        if ($this->garnish) {
+            $steps[] = ['@type' => 'HowToStep', 'text' => 'Garnish: '.$this->garnish];
+        }
+        if ($steps) {
+            $data['recipeInstructions'] = $steps;
+        }
+        $data['description'] = $this->notes
+            ? Str::limit($this->notes, 300)
+            : $this->title.' — a '.(optional($this->drink)->name ?? 'cocktail').' recipe on Specs.';
+        if ($this->created_at) {
+            $data['datePublished'] = $this->created_at->toDateString();
+        }
+        if (is_array($this->tags) && $this->tags) {
+            $data['keywords'] = implode(', ', $this->tags);
+        }
+
+        return $data;
+    }
+
     protected $casts = [
         'is_public' => 'boolean',
         'tags'      => 'array',

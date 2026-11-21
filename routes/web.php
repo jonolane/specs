@@ -24,6 +24,17 @@ use App\Http\Controllers\SpecShareController;
 // Universal landing feed — public specs, readable by everyone (welcome gate retired).
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
+// XML sitemap (public). URLs derive from APP_URL, so it needs no change on a domain switch.
+Route::get('/sitemap.xml', [\App\Http\Controllers\SitemapController::class, 'index'])->name('sitemap');
+
+// robots.txt served dynamically so the Sitemap: line always points at the live domain (APP_URL),
+// with no manual edit on a domain switch. Replaces the old static public/robots.txt.
+Route::get('/robots.txt', function () {
+    $body = "User-agent: *\nDisallow:\n\nSitemap: ".route('sitemap')."\n";
+
+    return response($body, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+})->name('robots');
+
 // Discover — find people (search + invite + suggestions). Public; following requires auth.
 Route::get('/discover', [DiscoverController::class, 'index'])->name('discover');
 Route::get('/discover/search', [DiscoverController::class, 'search'])->name('discover.search');
