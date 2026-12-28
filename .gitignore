@@ -22,3 +22,6 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Local-only internal notes — kept out of the (public) repo, still read by Claude Code locally
+CLAUDE.md

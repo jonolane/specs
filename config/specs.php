@@ -85,7 +85,7 @@ return [
     */
     'admin_emails' => array_values(array_filter(array_map(
         'trim',
-        explode(',', (string) env('SPECS_ADMIN_EMAILS', 'lane7520@gmail.com'))
+        explode(',', (string) env('SPECS_ADMIN_EMAILS', ''))
     ))),
 
     /*
